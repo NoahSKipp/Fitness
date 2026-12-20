@@ -7,10 +7,10 @@ import { runMigrations } from "../db/migrate.js";
 import { seedDatabase } from "../db/seed.js";
 import { users } from "../db/schema.js";
 import { setAiTransportForTests } from "../services/ai-meal-parser.js";
-import { todayIsoDate } from "@ironspark/shared";
+import { todayIsoDate } from "@anvil/shared";
 
 let app: FastifyInstance;
-const testEmail = `test-${Date.now()}@ironspark.local`;
+const testEmail = `test-${Date.now()}@anvil.local`;
 let jwtToken = "";
 let userId = "";
 let nutReadKey = "";
@@ -37,7 +37,7 @@ afterAll(async () => {
   await closeDb();
 });
 
-describe("IronSpark API Integration", () => {
+describe("Anvil API Integration", () => {
   it("exposes /health and valid OpenAPI 3.1.0 specification + Scalar docs", async () => {
     const health = await app.inject({ method: "GET", url: "/health" });
     expect(health.statusCode).toBe(200);
@@ -84,7 +84,7 @@ describe("IronSpark API Integration", () => {
     });
     expect(k1.statusCode).toBe(201);
     nutReadKey = k1.json().key;
-    expect(nutReadKey.startsWith("isk_")).toBe(true);
+    expect(nutReadKey.startsWith("anv_")).toBe(true);
 
     // Create AI coach key (routines:write + workouts:read + analytics:read + nutrition:read)
     const k2 = await app.inject({

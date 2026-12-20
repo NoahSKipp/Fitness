@@ -42,7 +42,7 @@ import {
   rpeToRir,
   toKg,
   type SetType,
-} from "@ironspark/shared";
+} from "@anvil/shared";
 import { useActiveWorkoutStore, type FinishResult } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
 import { apiPut } from "../../lib/api";

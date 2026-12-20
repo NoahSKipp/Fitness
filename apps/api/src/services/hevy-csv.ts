@@ -8,7 +8,7 @@ import {
   type MuscleGroup,
   type SetType,
   type TrackingType,
-} from "@ironspark/shared";
+} from "@anvil/shared";
 import type { Database } from "../db/client.js";
 import { exercises, workoutExercises, workoutSets, workouts } from "../db/schema.js";
 import { recalculatePersonalRecordsForExercises } from "./pr-engine.js";

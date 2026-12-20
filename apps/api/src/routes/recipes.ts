@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { CreateRecipeSchema, UpdateRecipeSchema, round2 } from "@ironspark/shared";
+import { CreateRecipeSchema, UpdateRecipeSchema, round2 } from "@anvil/shared";
 import { getDb, type Database } from "../db/client.js";
 import { foods, recipeIngredients, recipes } from "../db/schema.js";
 

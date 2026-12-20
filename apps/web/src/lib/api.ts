@@ -1,6 +1,6 @@
 import { isNativeApp, resolveApiUrl } from "./platform";
 
-const TOKEN_KEY = "ironspark_jwt_token";
+const TOKEN_KEY = "anvil_jwt_token";
 
 export function getStoredToken(): string | null {
   try {

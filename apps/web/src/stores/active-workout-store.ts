@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { SetType } from "@ironspark/shared";
+import type { SetType } from "@anvil/shared";
 import { apiDelete, apiGet, apiPost, apiPut } from "../lib/api";
 import type { Exercise, PersonalRecord, PreviousSet, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
 
@@ -461,7 +461,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
       },
     }),
     {
-      name: "ironspark-active-workout-v2",
+      name: "anvil-active-workout-v2",
       partialize: (state) => ({
         workout: state.workout,
         restTimer: state.restTimer,

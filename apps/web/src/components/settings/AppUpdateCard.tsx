@@ -69,7 +69,7 @@ export function AppUpdateCard() {
   const handleInstallUpdate = async () => {
     if (!updateInfo?.apkAsset) {
       window.open(
-        updateInfo?.releaseUrl ?? `https://github.com/${GITHUB_REPO}/releases`,
+        updateInfo?.releaseUrl ?? `https://github.com/${GITHUB_REPO}/releases/latest`,
         "_blank"
       );
       return;
@@ -185,7 +185,7 @@ export function AppUpdateCard() {
           {checking ? "Checking..." : "Check for Updates"}
         </Button>
         <a
-          href={`https://github.com/${GITHUB_REPO}/releases`}
+          href={`https://github.com/${GITHUB_REPO}/releases/latest`}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A2230] border border-white/10 px-3 py-1.5 text-xs font-medium text-[#E5E7EB] hover:bg-[#243044]"
@@ -196,7 +196,7 @@ export function AppUpdateCard() {
           <a
             href={
               updateInfo?.apkAsset?.url ??
-              `https://github.com/${GITHUB_REPO}/releases`
+              `https://github.com/${GITHUB_REPO}/releases/latest`
             }
             target="_blank"
             rel="noreferrer"

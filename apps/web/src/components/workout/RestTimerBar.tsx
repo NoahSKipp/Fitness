@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Timer, X } from "lucide-react";
-import { formatDuration } from "@ironspark/shared";
+import { formatDuration } from "@anvil/shared";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
 import { playRestCompleteAlert } from "../../lib/audio";

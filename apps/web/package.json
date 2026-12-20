@@ -1,6 +1,6 @@
 {
-  "name": "@ironspark/web",
-  "version": "0.1.0",
+  "name": "@anvil/web",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource/chakra-petch": "^5.3.1",
-    "@ironspark/shared": "workspace:*",
+    "@anvil/shared": "workspace:*",
     "@radix-ui/react-dialog": "^1.1.14",
     "@radix-ui/react-dropdown-menu": "^2.1.15",
     "@radix-ui/react-popover": "^1.1.14",

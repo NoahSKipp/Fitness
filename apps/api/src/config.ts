@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AiProviderSchema } from "@ironspark/shared";
+import { AiProviderSchema } from "@anvil/shared";
 
 const boolEnv = (defaultVal: string) =>
   z
@@ -12,12 +12,12 @@ const EnvSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z
     .string()
-    .default("postgresql://ironspark:ironspark_secret_change_me@localhost:5432/ironspark"),
-  JWT_SECRET: z.string().min(16).default("ironspark-dev-jwt-secret-change-in-production-32chars"),
+    .default("postgresql://anvil:anvil_secret_change_me@localhost:5432/anvil"),
+  JWT_SECRET: z.string().min(16).default("anvil-dev-jwt-secret-change-in-production-32chars"),
   APP_ENCRYPTION_KEY: z
     .string()
     .min(16)
-    .default("ironspark-dev-encryption-key-change-in-production"),
+    .default("anvil-dev-encryption-key-change-in-production"),
   ALLOW_REGISTRATION: z
     .string()
     .default("true")

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { calculatePlates, type WeightUnit } from "@ironspark/shared";
+import { calculatePlates, type WeightUnit } from "@anvil/shared";
 import { Button, Input, Label, Modal } from "../ui/primitives";
 
 const PLATE_COLORS: Record<number, { bg: string; h: string; text: string }> = {

@@ -15,8 +15,8 @@ import {
 } from "../services/hevy-csv.js";
 
 let app: FastifyInstance;
-const emailA = `hevy-a-${Date.now()}@ironspark.local`;
-const emailB = `hevy-b-${Date.now()}@ironspark.local`;
+const emailA = `hevy-a-${Date.now()}@anvil.local`;
+const emailB = `hevy-b-${Date.now()}@anvil.local`;
 let userIdA = "";
 let userIdB = "";
 let tokenA = "";

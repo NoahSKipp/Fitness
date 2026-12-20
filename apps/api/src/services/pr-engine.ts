@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
-import { computeSetVolume, epley1RM, type PrRecordType } from "@ironspark/shared";
+import { computeSetVolume, epley1RM, type PrRecordType } from "@anvil/shared";
 import type { Database } from "../db/client.js";
 import { exercises, personalRecords, workoutExercises, workoutSets, workouts } from "../db/schema.js";
 

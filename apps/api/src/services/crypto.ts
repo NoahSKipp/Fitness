@@ -26,7 +26,7 @@ export interface GeneratedApiKey {
 export function generateApiKey(): GeneratedApiKey {
   const prefixId = crypto.randomBytes(4).toString("hex");
   const secret = crypto.randomBytes(16).toString("hex");
-  const prefix = `isk_${prefixId}`;
+  const prefix = `anv_${prefixId}`;
   const rawKey = `${prefix}_${secret}`;
   return {
     rawKey,

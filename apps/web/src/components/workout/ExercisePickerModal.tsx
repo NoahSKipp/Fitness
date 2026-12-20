@@ -10,7 +10,7 @@ import {
   type EquipmentType,
   type MuscleGroup,
   type TrackingType,
-} from "@ironspark/shared";
+} from "@anvil/shared";
 import { apiGet, apiPost } from "../../lib/api";
 import type { Exercise } from "../../lib/types";
 import { Badge, Button, Input, Label, Modal, SelectNative, Textarea, useToast } from "../ui/primitives";

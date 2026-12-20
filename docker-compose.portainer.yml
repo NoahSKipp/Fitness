@@ -1,31 +1,31 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: ironspark-postgres
+    container_name: anvil-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-ironspark}
+      POSTGRES_USER: ${POSTGRES_USER:-anvil}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Portainer stack env vars}
-      POSTGRES_DB: ${POSTGRES_DB:-ironspark}
+      POSTGRES_DB: ${POSTGRES_DB:-anvil}
       TZ: ${TZ:-Europe/Berlin}
     volumes:
-      - ironspark_pgdata:/var/lib/postgresql/data
+      - anvil_pgdata:/var/lib/postgresql/data
     networks:
-      - ironspark_net
+      - anvil_net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ironspark} -d ${POSTGRES_DB:-ironspark}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-anvil} -d ${POSTGRES_DB:-anvil}"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 10s
 
   app:
-    image: ${IRONSPARK_IMAGE:-ghcr.io/noahskipp/fitness:latest}
+    image: ${ANVIL_IMAGE:-ghcr.io/noahskipp/fitness:latest}
     # To build locally instead of pulling from GHCR, uncomment below and comment out `image:`:
     # build:
     #   context: .
     #   dockerfile: Dockerfile
-    container_name: ironspark-app
+    container_name: anvil-app
     restart: unless-stopped
     depends_on:
       postgres:
@@ -34,7 +34,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       TZ: ${TZ:-Europe/Berlin}
-      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-ironspark}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ironspark}}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-anvil}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-anvil}}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (min 32 random chars) in Portainer stack env vars}
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?Set APP_ENCRYPTION_KEY (min 32 random chars) in Portainer stack env vars}
       ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
@@ -60,7 +60,7 @@ services:
     ports:
       - "${APP_PORT:-3000}:3000"
     networks:
-      - ironspark_net
+      - anvil_net
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
@@ -71,9 +71,9 @@ services:
       start_period: 20s
 
 volumes:
-  ironspark_pgdata:
-    name: ironspark_pgdata
+  anvil_pgdata:
+    name: anvil_pgdata
 
 networks:
-  ironspark_net:
+  anvil_net:
     driver: bridge

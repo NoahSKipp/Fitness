@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.ironspark.app",
+  appId: "com.anvil.app",
   appName: "Anvil",
   webDir: "dist",
   server: {

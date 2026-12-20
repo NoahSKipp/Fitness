@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Camera, Mic, MicOff, Sparkles, Trash2 } from "lucide-react";
-import type { AiParsedItem, MealSlot } from "@ironspark/shared";
+import type { AiParsedItem, MealSlot } from "@anvil/shared";
 import { apiPost } from "../../lib/api";
 import { Badge, Button, Input, Label, Modal, SelectNative, Textarea, cn, useToast } from "../ui/primitives";
 

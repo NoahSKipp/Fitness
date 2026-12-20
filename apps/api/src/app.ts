@@ -53,7 +53,7 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
   await app.register(cookie);
   await app.register(jwt, {
     secret: cfg.JWT_SECRET,
-    cookie: { cookieName: "ironspark_token", signed: false },
+    cookie: { cookieName: "anvil_token", signed: false },
   });
 
   await app.register(multipart, {
@@ -69,9 +69,9 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
       openapi: "3.1.0",
       info: {
         title: "Anvil Unified Fitness & Nutrition API",
-        version: "0.1.0",
+        version: "0.1.1",
         description:
-          "AI-first REST API combining SparkyFitness nutrition/AI meal logging with a high-precision Hevy-style strength tracking & routine engine. Authenticate using a Web Session JWT or a scoped API key (`Authorization: Bearer isk_...`).",
+          "AI-first REST API combining SparkyFitness nutrition/AI meal logging with a high-precision Hevy-style strength tracking & routine engine. Authenticate using a Web Session JWT or a scoped API key (`Authorization: Bearer anv_...`).",
       },
       servers: [{ url: "/", description: "Current host" }],
       tags: [
@@ -94,7 +94,7 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
           bearerAuth: {
             type: "http",
             scheme: "bearer",
-            description: "Session JWT token or scoped API Key (isk_...)",
+            description: "Session JWT token or scoped API Key (anv_...)",
           },
         },
       },

@@ -17,7 +17,7 @@ import {
   todayIsoDate,
   type ActiveDayType,
   type MealSlot,
-} from "@ironspark/shared";
+} from "@anvil/shared";
 import { getDb, type Database } from "../db/client.js";
 import {
   dailyDayTypes,

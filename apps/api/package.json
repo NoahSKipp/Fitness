@@ -1,6 +1,6 @@
 {
-  "name": "@ironspark/api",
-  "version": "0.1.0",
+  "name": "@anvil/api",
+  "version": "0.1.1",
   "type": "module",
   "main": "./dist/index.js",
   "scripts": {
@@ -20,7 +20,7 @@
     "@fastify/multipart": "^9.0.3",
     "@fastify/static": "^8.2.0",
     "@fastify/swagger": "^9.6.0",
-    "@ironspark/shared": "workspace:*",
+    "@anvil/shared": "workspace:*",
     "@scalar/fastify-api-reference": "^1.35.0",
     "bcryptjs": "^3.0.2",
     "csv-parse": "^7.0.3",

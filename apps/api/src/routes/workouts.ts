@@ -17,7 +17,7 @@ import {
   epley1RM,
   todayIsoDate,
   type WorkoutExerciseInput,
-} from "@ironspark/shared";
+} from "@anvil/shared";
 import { getDb, type Database } from "../db/client.js";
 import {
   exercises,

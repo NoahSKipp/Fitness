@@ -52,9 +52,9 @@ jobs:
         env:
           CAPACITOR_BUILD: "true"
         run: |
-          pnpm --filter @ironspark/shared build
-          pnpm --filter @ironspark/web build
-          pnpm --filter @ironspark/web exec cap sync android
+          pnpm --filter @anvil/shared build
+          pnpm --filter @anvil/web build
+          pnpm --filter @anvil/web exec cap sync android
 
       - name: Determine version name & code
         id: ver
@@ -68,15 +68,9 @@ jobs:
             TAG_NAME="v${VER_NAME}"
           fi
           VER_CODE=$((200 + GITHUB_RUN_NUMBER))
-          if [[ "$VER_NAME" == 0.* || "$VER_NAME" == *-* ]]; then
-            IS_PRERELEASE="true"
-          else
-            IS_PRERELEASE="false"
-          fi
           echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
           echo "version_code=${VER_CODE}" >> "$GITHUB_OUTPUT"
           echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
-          echo "prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
 
       - name: Decode signing keystore
         env:
@@ -86,12 +80,12 @@ jobs:
             echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing"
             exit 1
           fi
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > "${RUNNER_TEMP}/ironspark-release.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "${RUNNER_TEMP}/anvil-release.jks"
 
       - name: Build signed release APK
         working-directory: apps/web/android
         env:
-          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/ironspark-release.jks
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/anvil-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -115,7 +109,7 @@ jobs:
 
       - name: Cleanup keystore
         if: always()
-        run: rm -f "${RUNNER_TEMP}/ironspark-release.jks"
+        run: rm -f "${RUNNER_TEMP}/anvil-release.jks"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -131,13 +125,13 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.tag_name }}
           name: Anvil ${{ steps.ver.outputs.tag_name }}
-          prerelease: ${{ steps.ver.outputs.prerelease == 'true' }}
+          prerelease: false
+          make_latest: "true"
           generate_release_notes: true
           body: |
-            Signed Android release APK for **Anvil** (`com.ironspark.app`).
+            Signed Android release APK for **Anvil** (`com.anvil.app`).
 
             - **First-time setup:** Open the app, enter your self-hosted Anvil server URL (`https://fitness.yourdomain.com` or `http://<LAN-IP>:3000`), tap **Test & Save Server**, then sign in.
-            - **Upgrading from IronSpark:** Uses the same signing key & package ID (`com.ironspark.app`), so it installs cleanly in-place without losing your server URL or saved drafts.
             - **In-app updates:** Go to **Settings → App Updates & Android APK → Check for Updates** to download and install newer signed releases directly.
             - **Checksum verification:** `sha256sum -c ${{ steps.pkg.outputs.sha_file }}`
           files: |

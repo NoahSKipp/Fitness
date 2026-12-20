@@ -129,7 +129,7 @@ interface GitHubRelease {
 
 export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
   const currentVersion = await getCurrentAppVersion();
-  const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`, {
+  const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
     headers: { Accept: "application/vnd.github+json" },
   });
 
@@ -140,24 +140,7 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
     throw new Error(`Update check failed (HTTP ${res.status})`);
   }
 
-  const allReleases = ((await res.json()) as GitHubRelease[]).filter((r) => !r.draft && Boolean(r.tag_name));
-  if (allReleases.length === 0) {
-    throw new Error("No GitHub release published yet.");
-  }
-
-  const anvilReleases = allReleases.filter((r) => {
-    const hasAnvilApk = (r.assets ?? []).some((a) => {
-      const lower = a.name.toLowerCase();
-      return lower.startsWith("anvil-") && lower.endsWith(".apk");
-    });
-    const isAnvilName = (r.name ?? "").toLowerCase().startsWith("anvil");
-    return hasAnvilApk || isAnvilName;
-  });
-
-  const candidates = anvilReleases.length > 0 ? anvilReleases : allReleases;
-  candidates.sort((a, b) => compareSemver(b.tag_name ?? "0.0.0", a.tag_name ?? "0.0.0"));
-  const data = candidates[0];
-
+  const data = (await res.json()) as GitHubRelease;
   const tagName = data.tag_name ?? `v${currentVersion}`;
   const latestVersion = tagName.replace(/^v/i, "");
   const apk = (data.assets ?? []).find((a) => a.name.toLowerCase().endsWith(".apk")) ?? null;
@@ -168,7 +151,7 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
     tagName,
     prerelease: Boolean(data.prerelease),
     updateAvailable: isNewerVersion(latestVersion, currentVersion),
-    releaseUrl: data.html_url ?? `https://github.com/${GITHUB_REPO}/releases`,
+    releaseUrl: data.html_url ?? `https://github.com/${GITHUB_REPO}/releases/latest`,
     publishedAt: data.published_at ?? null,
     releaseNotes: (data.body ?? "").trim(),
     apkAsset: apk

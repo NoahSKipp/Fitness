@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod";
-import { CreateBodyMetricSchema, IsoDateSchema } from "@ironspark/shared";
+import { CreateBodyMetricSchema, IsoDateSchema } from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import { bodyMetrics } from "../db/schema.js";
 

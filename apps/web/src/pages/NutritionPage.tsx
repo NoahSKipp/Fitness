@@ -24,7 +24,7 @@ import {
   toKg,
   todayIsoDate,
   type MealSlot,
-} from "@ironspark/shared";
+} from "@anvil/shared";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../lib/api";
 import type { BodyMetric, DayNutrition, NutritionLogEntry } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";

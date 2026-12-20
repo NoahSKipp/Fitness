@@ -10,7 +10,7 @@ import {
   Utensils,
   X,
 } from "lucide-react";
-import { formatDuration } from "@ironspark/shared";
+import { formatDuration } from "@anvil/shared";
 import { cn } from "../ui/primitives";
 import { BrandLogo, BrandWordmark } from "../ui/BrandMark";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
@@ -19,8 +19,8 @@ import { checkForAppUpdate } from "../../lib/updater";
 
 export type NavTab = "dashboard" | "nutrition" | "workout" | "analytics" | "settings";
 
-const UPDATE_CHECK_STORAGE_KEY = "ironspark_last_update_check_ts";
-const UPDATE_DISMISSED_KEY = "ironspark_dismissed_update_tag";
+const UPDATE_CHECK_STORAGE_KEY = "anvil_last_update_check_ts";
+const UPDATE_DISMISSED_KEY = "anvil_dismissed_update_tag";
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [

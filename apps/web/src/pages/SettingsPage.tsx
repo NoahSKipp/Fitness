@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, ExternalLink, KeyRound, LogOut, Plus, Sparkles, Trash2 } from "lucide-react";
-import { API_KEY_SCOPES, type AiProvider, type ApiKeyScope } from "@ironspark/shared";
+import { API_KEY_SCOPES, type AiProvider, type ApiKeyScope } from "@anvil/shared";
 import { apiDelete, apiGet, apiPost, apiPut } from "../lib/api";
 import type { AiSettings, ApiKeyItem, NutritionGoal } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";

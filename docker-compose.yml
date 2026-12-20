@@ -1,18 +1,18 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: ironspark-postgres
+    container_name: anvil-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-ironspark}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ironspark_secret_change_me}
-      POSTGRES_DB: ${POSTGRES_DB:-ironspark}
+      POSTGRES_USER: ${POSTGRES_USER:-anvil}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-anvil_secret_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-anvil}
     volumes:
-      - ironspark_pgdata:/var/lib/postgresql/data
+      - anvil_pgdata:/var/lib/postgresql/data
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ironspark} -d ${POSTGRES_DB:-ironspark}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-anvil} -d ${POSTGRES_DB:-anvil}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -21,7 +21,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: ironspark-app
+    container_name: anvil-app
     restart: unless-stopped
     depends_on:
       postgres:
@@ -29,9 +29,9 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: ${PORT:-3000}
-      DATABASE_URL: ${DATABASE_URL:-postgresql://ironspark:ironspark_secret_change_me@postgres:5432/ironspark}
-      JWT_SECRET: ${JWT_SECRET:-ironspark-dev-jwt-secret-change-in-production-32chars}
-      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-ironspark-dev-encryption-key-change-in-production}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://anvil:anvil_secret_change_me@postgres:5432/anvil}
+      JWT_SECRET: ${JWT_SECRET:-anvil-dev-jwt-secret-change-in-production-32chars}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-anvil-dev-encryption-key-change-in-production}
       ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
       USDA_API_KEY: ${USDA_API_KEY:-DEMO_KEY}
@@ -63,4 +63,4 @@ services:
       start_period: 15s
 
 volumes:
-  ironspark_pgdata:
+  anvil_pgdata:

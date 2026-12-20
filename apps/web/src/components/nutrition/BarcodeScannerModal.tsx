@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Html5Qrcode } from "html5-qrcode";
 import { Plus, ScanBarcode } from "lucide-react";
-import type { MealSlot } from "@ironspark/shared";
+import type { MealSlot } from "@anvil/shared";
 import { apiGet, apiPost } from "../../lib/api";
 import type { FoodItem } from "../../lib/types";
 import { Button, Input, Label, Modal, useToast } from "../ui/primitives";
@@ -67,7 +67,7 @@ export function BarcodeScannerModal({
       return;
     }
 
-    const elemId = "ironspark-barcode-reader";
+    const elemId = "anvil-barcode-reader";
     let cancelled = false;
     const timer = setTimeout(async () => {
       if (cancelled || !document.getElementById(elemId)) return;
@@ -136,7 +136,7 @@ export function BarcodeScannerModal({
       <div className="space-y-4">
         {!foundFood && (
           <div className="rounded-xl overflow-hidden bg-[#0B0E14] border border-white/[0.08]">
-            <div id="ironspark-barcode-reader" className="w-full min-h-[180px]" />
+            <div id="anvil-barcode-reader" className="w-full min-h-[180px]" />
             {cameraError && (
               <div className="p-4 text-xs text-[#9CA3AF] text-center flex items-center justify-center gap-2">
                 <ScanBarcode className="w-4 h-4 shrink-0" />

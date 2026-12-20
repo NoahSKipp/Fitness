@@ -15,9 +15,9 @@ COPY packages/shared ./packages/shared
 COPY apps/api ./apps/api
 COPY apps/web ./apps/web
 
-RUN pnpm --filter @ironspark/shared build \
-  && pnpm --filter @ironspark/api build \
-  && pnpm --filter @ironspark/web build
+RUN pnpm --filter @anvil/shared build \
+  && pnpm --filter @anvil/api build \
+  && pnpm --filter @anvil/web build
 
 FROM node:22-alpine AS runtime
 RUN corepack enable && corepack prepare pnpm@10.0.0 --activate

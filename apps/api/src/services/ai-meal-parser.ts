@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { AiParsedItemSchema, type AiParsedItem, type AiProvider } from "@ironspark/shared";
+import { AiParsedItemSchema, type AiParsedItem, type AiProvider } from "@anvil/shared";
 import type { Database } from "../db/client.js";
 import { userAiSettings } from "../db/schema.js";
 import { getConfig } from "../config.js";

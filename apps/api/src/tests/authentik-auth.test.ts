@@ -8,7 +8,7 @@ import { runMigrations } from "../db/migrate.js";
 import { nutritionGoals, users } from "../db/schema.js";
 import { setAuthentikFetchForTests } from "../services/authentik.js";
 
-const ISSUER = "https://auth.home.lan/application/o/ironspark/";
+const ISSUER = "https://auth.home.lan/application/o/anvil/";
 const AUTH_EP = "https://auth.home.lan/application/o/authorize/";
 const TOKEN_EP = "https://auth.home.lan/application/o/token/";
 const UI_EP = "https://auth.home.lan/application/o/userinfo/";
@@ -34,8 +34,8 @@ const savedEnv = { ...process.env };
 beforeAll(async () => {
   process.env.AUTHENTIK_ENABLED = "true";
   process.env.AUTHENTIK_ISSUER_URL = ISSUER;
-  process.env.AUTHENTIK_CLIENT_ID = "ironspark-client";
-  process.env.AUTHENTIK_CLIENT_SECRET = "ironspark-secret";
+  process.env.AUTHENTIK_CLIENT_ID = "anvil-client";
+  process.env.AUTHENTIK_CLIENT_SECRET = "anvil-secret";
   process.env.AUTHENTIK_PUBLIC_BASE_URL = "https://fitness.home.lan";
   process.env.AUTHENTIK_ALLOWED_GROUPS = "fitness,jellyfin + fitness";
   process.env.AUTHENTIK_AUTO_REGISTER = "true";
@@ -181,7 +181,7 @@ describe("Authentik OIDC & Proxy Auth Integration", () => {
     });
     expect(cb.statusCode).toBe(302);
     const loc = cb.headers.location as string;
-    expect(loc.startsWith("com.ironspark.app://auth/callback#auth_token=")).toBe(true);
+    expect(loc.startsWith("com.anvil.app://auth/callback#auth_token=")).toBe(true);
   });
 
   it("rejects Authentik user outside allowed groups", async () => {

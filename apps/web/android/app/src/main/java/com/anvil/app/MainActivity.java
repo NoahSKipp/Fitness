@@ -1,4 +1,4 @@
-package com.ironspark.app;
+package com.anvil.app;
 
 import android.content.Intent;
 import android.net.Uri;
@@ -43,9 +43,7 @@ public class MainActivity extends BridgeActivity {
     private boolean isAuthCallbackUri(Uri data) {
         if (data == null || !"auth".equals(data.getHost())) return false;
         String scheme = data.getScheme();
-        return "com.ironspark.app".equals(scheme)
-                || "com.anvil.app".equals(scheme)
-                || "anvil".equals(scheme);
+        return "com.anvil.app".equals(scheme) || "anvil".equals(scheme);
     }
 
     private void captureAuthCallbackIfPresent(Intent intent) {

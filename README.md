@@ -35,14 +35,14 @@ Database migrations and idempotent seeding of **119+ exercises** and staple whol
 
 ## AI-First API & Scoped API Keys
 
-Create scoped API keys (`isk_...`) in **Settings → Scoped API Keys**. Available scopes:
+Create scoped API keys (`anv_...`) in **Settings → Scoped API Keys**. Available scopes:
 `nutrition:read`, `nutrition:write`, `workouts:read`, `workouts:write`, `routines:read`, `routines:write`, `analytics:read`, `metrics:read`, `metrics:write`.
 
 ### Example: External AI Coach Creating a Routine with Supersets
 
 ```bash
 curl -X POST http://localhost:3000/api/v1/routines \
-  -H "Authorization: Bearer isk_your_prefix_and_secret" \
+  -H "Authorization: Bearer anv_your_prefix_and_secret" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Upper Power A",
@@ -72,7 +72,7 @@ curl -X POST http://localhost:3000/api/v1/routines \
 ### Example: Fetching 30-Day Analytics
 
 ```bash
-curl -H "Authorization: Bearer isk_your_key" \
+curl -H "Authorization: Bearer anv_your_key" \
   "http://localhost:3000/api/v1/workouts/analytics/summary?days=30"
 ```
 
@@ -81,7 +81,7 @@ curl -H "Authorization: Bearer isk_your_key" \
 ```bash
 pnpm install
 docker compose up -d postgres
-pnpm --filter @ironspark/shared build
+pnpm --filter @anvil/shared build
 pnpm db:migrate && pnpm db:seed
 pnpm dev
 ```

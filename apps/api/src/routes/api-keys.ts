@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { CreateApiKeySchema } from "@ironspark/shared";
+import { CreateApiKeySchema } from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import { apiKeys } from "../db/schema.js";
 import { generateApiKey } from "../services/crypto.js";

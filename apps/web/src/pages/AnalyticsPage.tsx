@@ -19,7 +19,7 @@ import {
   YAxis,
 } from "recharts";
 import { Award, Flame, TrendingUp } from "lucide-react";
-import { MUSCLE_GROUP_LABELS, formatWeight, type MuscleGroup } from "@ironspark/shared";
+import { MUSCLE_GROUP_LABELS, formatWeight, type MuscleGroup } from "@anvil/shared";
 import { apiGet } from "../lib/api";
 import { useAuthStore } from "../stores/auth-store";
 import { Badge, Card, SelectNative, cn } from "../components/ui/primitives";

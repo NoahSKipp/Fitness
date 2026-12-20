@@ -10,7 +10,7 @@ import {
   UpdateExerciseSchema,
   brzycki1RM,
   epley1RM,
-} from "@ironspark/shared";
+} from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import {
   exercises,

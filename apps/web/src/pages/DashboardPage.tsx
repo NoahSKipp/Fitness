@@ -10,7 +10,7 @@ import {
   Scale,
   Sparkles,
 } from "lucide-react";
-import { formatDuration, formatWeight, mlToOz, todayIsoDate } from "@ironspark/shared";
+import { formatDuration, formatWeight, mlToOz, todayIsoDate } from "@anvil/shared";
 import { apiGet, apiPost } from "../lib/api";
 import type { BodyMetric, DayNutrition, Routine, Workout } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";

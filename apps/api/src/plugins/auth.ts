@@ -1,7 +1,7 @@
 import fp from "fastify-plugin";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
-import { API_KEY_SCOPES, type ApiKeyScope } from "@ironspark/shared";
+import { API_KEY_SCOPES, type ApiKeyScope } from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import { apiKeys } from "../db/schema.js";
 import { sha256Hex } from "../services/crypto.js";
@@ -53,7 +53,7 @@ function extractBearerOrCookie(request: FastifyRequest): string | null {
     const token = authHeader.slice(7).trim();
     if (token) return token;
   }
-  const cookieToken = request.cookies?.ironspark_token;
+  const cookieToken = request.cookies?.anvil_token;
   if (cookieToken) return cookieToken;
   return null;
 }
@@ -73,7 +73,7 @@ export const authPlugin = fp(async (app) => {
           });
         }
 
-        if (token.startsWith("isk_")) {
+        if (token.startsWith("anv_")) {
           if (options?.jwtOnly) {
             return reply.code(403).send({
               error: "forbidden",

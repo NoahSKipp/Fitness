@@ -11,7 +11,7 @@ import {
   ozToMl,
   rpeToRir,
   rirToRpe,
-} from "@ironspark/shared";
+} from "@anvil/shared";
 import { computeExercisePrCandidates } from "../services/pr-engine.js";
 
 describe("Math utilities", () => {

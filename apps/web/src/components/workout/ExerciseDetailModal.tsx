@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS, formatWeight } from "@ironspark/shared";
+import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS, formatWeight } from "@anvil/shared";
 import { apiGet } from "../../lib/api";
 import type { Exercise } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";

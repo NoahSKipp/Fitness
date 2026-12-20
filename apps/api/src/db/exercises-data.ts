@@ -1,4 +1,4 @@
-import type { EquipmentType, MuscleGroup, TrackingType } from "@ironspark/shared";
+import type { EquipmentType, MuscleGroup, TrackingType } from "@anvil/shared";
 
 export interface SeedExercise {
   slug: string;

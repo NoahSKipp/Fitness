@@ -2,7 +2,7 @@ import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { LoginSchema, RegisterSchema, UpdateProfileSchema } from "@ironspark/shared";
+import { LoginSchema, RegisterSchema, UpdateProfileSchema } from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import { nutritionGoals, users } from "../db/schema.js";
 import { getConfig } from "../config.js";
@@ -48,7 +48,7 @@ function resolvePublicBaseUrl(request: FastifyRequest): string {
 function buildAuthRedirect(platform: "web" | "android", baseOrigin: string, hashParams: URLSearchParams): string {
   const frag = hashParams.toString();
   if (platform === "android") {
-    return `com.ironspark.app://auth/callback#${frag}`;
+    return `com.anvil.app://auth/callback#${frag}`;
   }
   return `${baseOrigin}/#${frag}`;
 }
@@ -200,7 +200,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
 
         if (platform === "web") {
-          reply.setCookie("ironspark_token", token, {
+          reply.setCookie("anvil_token", token, {
             path: "/",
             httpOnly: true,
             sameSite: "lax",
@@ -255,7 +255,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
           cfg
         );
         const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
-        reply.setCookie("ironspark_token", token, {
+        reply.setCookie("anvil_token", token, {
           path: "/",
           httpOnly: true,
           sameSite: "lax",
@@ -359,7 +359,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       });
 
       const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
-      reply.setCookie("ironspark_token", token, {
+      reply.setCookie("anvil_token", token, {
         path: "/",
         httpOnly: true,
         sameSite: "lax",
@@ -399,7 +399,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
-      reply.setCookie("ironspark_token", token, {
+      reply.setCookie("anvil_token", token, {
         path: "/",
         httpOnly: true,
         sameSite: "lax",
@@ -422,7 +422,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       },
     },
     async (_request, reply) => {
-      reply.clearCookie("ironspark_token", { path: "/" });
+      reply.clearCookie("anvil_token", { path: "/" });
       return reply.send({ ok: true });
     }
   );

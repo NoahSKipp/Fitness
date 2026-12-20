@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Anvil</string>
     <string name="title_activity_main">Anvil</string>
-    <string name="package_name">com.ironspark.app</string>
-    <string name="custom_url_scheme">com.ironspark.app</string>
+    <string name="package_name">com.anvil.app</string>
+    <string name="custom_url_scheme">com.anvil.app</string>
 </resources>

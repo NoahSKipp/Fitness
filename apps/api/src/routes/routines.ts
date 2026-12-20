@@ -7,7 +7,7 @@ import {
   ReorderIdsSchema,
   UpdateRoutineSchema,
   type RoutineExerciseInputSchema,
-} from "@ironspark/shared";
+} from "@anvil/shared";
 import { getDb, type Database } from "../db/client.js";
 import {
   exercises,

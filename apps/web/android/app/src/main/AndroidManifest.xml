@@ -29,7 +29,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
-                    android:scheme="com.ironspark.app"
+                    android:scheme="com.anvil.app"
                     android:host="auth"
                     android:pathPrefix="/callback" />
             </intent-filter>

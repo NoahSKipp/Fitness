@@ -6,7 +6,7 @@ import {
   CreateRoutineFolderSchema,
   ReorderIdsSchema,
   UpdateRoutineFolderSchema,
-} from "@ironspark/shared";
+} from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import { routineFolders } from "../db/schema.js";
 

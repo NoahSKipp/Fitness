@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { eq } from "drizzle-orm";
-import { UpdateAiSettingsSchema } from "@ironspark/shared";
+import { UpdateAiSettingsSchema } from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import { userAiSettings } from "../db/schema.js";
 import { getConfig } from "../config.js";

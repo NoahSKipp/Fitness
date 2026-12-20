@@ -22,7 +22,7 @@ import {
   rpeToRir,
   toKg,
   type SetType,
-} from "@ironspark/shared";
+} from "@anvil/shared";
 import { apiPost, apiPut } from "../../lib/api";
 import type { Exercise, Routine, RoutineExercise, RoutineFolder, RoutineSet } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";

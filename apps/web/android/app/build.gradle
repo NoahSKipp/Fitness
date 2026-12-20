@@ -19,15 +19,15 @@ def releaseKeyAlias = resolveSigningProp('ANDROID_KEY_ALIAS', 'keyAlias')
 def releaseKeyPass = resolveSigningProp('ANDROID_KEY_PASSWORD', 'keyPassword')
 def hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exists() && releaseStorePass != null && releaseKeyAlias != null && releaseKeyPass != null
 
-def appVersionName = System.getenv('APP_VERSION_NAME') ?: (project.findProperty('APP_VERSION_NAME') ?: '0.1.0')
+def appVersionName = System.getenv('APP_VERSION_NAME') ?: (project.findProperty('APP_VERSION_NAME') ?: '0.1.1')
 def appVersionCodeRaw = System.getenv('APP_VERSION_CODE') ?: (project.findProperty('APP_VERSION_CODE') ?: '1')
 def appVersionCode = appVersionCodeRaw.toString().toInteger()
 
 android {
-    namespace "com.ironspark.app"
+    namespace "com.anvil.app"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.ironspark.app"
+        applicationId "com.anvil.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode

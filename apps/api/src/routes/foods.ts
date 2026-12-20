@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
-import { CreateFoodSchema, UpdateFoodSchema } from "@ironspark/shared";
+import { CreateFoodSchema, UpdateFoodSchema } from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import { foods } from "../db/schema.js";
 import {
