@@ -1,0 +1,255 @@
+import type { FastifyPluginAsync } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { and, desc, eq, isNull, or } from "drizzle-orm";
+import { z } from "zod";
+import { CreateFoodSchema, UpdateFoodSchema } from "@ironspark/shared";
+import { getDb } from "../db/client.js";
+import { foods } from "../db/schema.js";
+import {
+  cacheExternalFoods,
+  lookupOpenFoodFactsBarcode,
+  searchLocalFoods,
+  searchOpenFoodFacts,
+  searchUsdaFoods,
+} from "../services/food-providers.js";
+
+function serializeFood(f: typeof foods.$inferSelect) {
+  return {
+    id: f.id,
+    user_id: f.userId,
+    source: f.source,
+    external_id: f.externalId,
+    barcode: f.barcode,
+    name: f.name,
+    brand: f.brand,
+    serving_size: f.servingSize,
+    serving_unit: f.servingUnit,
+    calories_kcal: f.caloriesKcal,
+    protein_g: f.proteinG,
+    carbs_g: f.carbsG,
+    fat_g: f.fatG,
+    fiber_g: f.fiberG,
+    sugar_g: f.sugarG,
+    sodium_mg: f.sodiumMg,
+    is_favorite: f.isFavorite,
+    created_at: f.createdAt.toISOString(),
+    updated_at: f.updatedAt.toISOString(),
+  };
+}
+
+export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
+  const app = fastify.withTypeProvider<ZodTypeProvider>();
+
+  app.get(
+    "/search",
+    {
+      preHandler: [app.authenticate(["nutrition:read"])],
+      schema: {
+        tags: ["Nutrition", "Foods"],
+        summary: "Search foods across local DB, OpenFoodFacts, and USDA FoodData Central",
+        security: [{ bearerAuth: [] }],
+        querystring: z.object({
+          q: z.string().default(""),
+          source: z.enum(["all", "custom", "openfoodfacts", "usda"]).default("all"),
+          remote: z
+            .union([z.boolean(), z.enum(["true", "false"])])
+            .optional()
+            .transform((v) => v !== false && v !== "false"),
+        }),
+      },
+    },
+    async (request) => {
+      const db = getDb();
+      const { q, source, remote } = request.query;
+      const local = await searchLocalFoods(db, request.auth.userId, q, source);
+
+      let externalSaved: (typeof foods.$inferSelect)[] = [];
+      if (remote && q.trim().length >= 2 && source !== "custom") {
+        const tasks: Promise<Awaited<ReturnType<typeof searchOpenFoodFacts>>>[] = [];
+        if (source === "all" || source === "openfoodfacts") {
+          tasks.push(searchOpenFoodFacts(q.trim()));
+        }
+        if (source === "all" || source === "usda") {
+          tasks.push(searchUsdaFoods(q.trim()));
+        }
+        const fetched = (await Promise.allSettled(tasks)).flatMap((r) =>
+          r.status === "fulfilled" ? r.value : []
+        );
+        if (fetched.length > 0) {
+          externalSaved = await cacheExternalFoods(db, fetched);
+        }
+      }
+
+      const seen = new Set<string>();
+      const merged = [];
+      for (const item of [...local, ...externalSaved]) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        merged.push(serializeFood(item));
+      }
+
+      return { foods: merged, count: merged.length };
+    }
+  );
+
+  app.get(
+    "/barcode/:code",
+    {
+      preHandler: [app.authenticate(["nutrition:read"])],
+      schema: {
+        tags: ["Nutrition", "Foods"],
+        summary: "Look up a food product by barcode (local cache then OpenFoodFacts)",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ code: z.string().min(4).max(64) }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const code = request.params.code.trim();
+      const [local] = await db
+        .select()
+        .from(foods)
+        .where(
+          and(eq(foods.barcode, code), or(eq(foods.userId, request.auth.userId), isNull(foods.userId)))
+        )
+        .limit(1);
+      if (local) return reply.send({ food: serializeFood(local), cached: true });
+
+      const remote = await lookupOpenFoodFactsBarcode(code);
+      if (!remote) {
+        return reply.code(404).send({
+          error: "barcode_not_found",
+          message: `No product found for barcode "${code}".`,
+        });
+      }
+      const [saved] = await cacheExternalFoods(db, [remote]);
+      return reply.send({ food: serializeFood(saved), cached: false });
+    }
+  );
+
+  app.get(
+    "/",
+    {
+      preHandler: [app.authenticate(["nutrition:read"])],
+      schema: {
+        tags: ["Nutrition", "Foods"],
+        summary: "List user custom foods and favorites",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    async (request) => {
+      const db = getDb();
+      const rows = await db
+        .select()
+        .from(foods)
+        .where(or(eq(foods.userId, request.auth.userId), and(isNull(foods.userId), eq(foods.source, "custom"))))
+        .orderBy(desc(foods.isFavorite), desc(foods.createdAt))
+        .limit(100);
+      return { foods: rows.map(serializeFood) };
+    }
+  );
+
+  app.post(
+    "/",
+    {
+      preHandler: [app.authenticate(["nutrition:write"])],
+      schema: {
+        tags: ["Nutrition", "Foods"],
+        summary: "Create a custom food item",
+        security: [{ bearerAuth: [] }],
+        body: CreateFoodSchema,
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const b = request.body;
+      const [created] = await db
+        .insert(foods)
+        .values({
+          userId: request.auth.userId,
+          source: "custom",
+          name: b.name.trim(),
+          brand: b.brand?.trim() || null,
+          barcode: b.barcode?.trim() || null,
+          servingSize: b.serving_size,
+          servingUnit: b.serving_unit,
+          caloriesKcal: b.calories_kcal,
+          proteinG: b.protein_g,
+          carbsG: b.carbs_g,
+          fatG: b.fat_g,
+          fiberG: b.fiber_g,
+          sugarG: b.sugar_g,
+          sodiumMg: b.sodium_mg,
+          isFavorite: b.is_favorite ?? false,
+        })
+        .returning();
+      return reply.code(201).send({ food: serializeFood(created) });
+    }
+  );
+
+  app.put(
+    "/:id",
+    {
+      preHandler: [app.authenticate(["nutrition:write"])],
+      schema: {
+        tags: ["Nutrition", "Foods"],
+        summary: "Update a custom food item",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.uuid() }),
+        body: UpdateFoodSchema,
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const b = request.body;
+      const updates: Partial<typeof foods.$inferInsert> = { updatedAt: new Date() };
+      if (b.name !== undefined) updates.name = b.name.trim();
+      if (b.brand !== undefined) updates.brand = b.brand;
+      if (b.barcode !== undefined) updates.barcode = b.barcode;
+      if (b.serving_size !== undefined) updates.servingSize = b.serving_size;
+      if (b.serving_unit !== undefined) updates.servingUnit = b.serving_unit;
+      if (b.calories_kcal !== undefined) updates.caloriesKcal = b.calories_kcal;
+      if (b.protein_g !== undefined) updates.proteinG = b.protein_g;
+      if (b.carbs_g !== undefined) updates.carbsG = b.carbs_g;
+      if (b.fat_g !== undefined) updates.fatG = b.fat_g;
+      if (b.fiber_g !== undefined) updates.fiberG = b.fiber_g;
+      if (b.sugar_g !== undefined) updates.sugarG = b.sugar_g;
+      if (b.sodium_mg !== undefined) updates.sodiumMg = b.sodium_mg;
+      if (b.is_favorite !== undefined) updates.isFavorite = b.is_favorite;
+
+      const [updated] = await db
+        .update(foods)
+        .set(updates)
+        .where(and(eq(foods.id, request.params.id), eq(foods.userId, request.auth.userId)))
+        .returning();
+      if (!updated) {
+        return reply.code(404).send({ error: "not_found", message: "Custom food not found." });
+      }
+      return reply.send({ food: serializeFood(updated) });
+    }
+  );
+
+  app.delete(
+    "/:id",
+    {
+      preHandler: [app.authenticate(["nutrition:write"])],
+      schema: {
+        tags: ["Nutrition", "Foods"],
+        summary: "Delete a custom food item",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.uuid() }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const [deleted] = await db
+        .delete(foods)
+        .where(and(eq(foods.id, request.params.id), eq(foods.userId, request.auth.userId)))
+        .returning({ id: foods.id });
+      if (!deleted) {
+        return reply.code(404).send({ error: "not_found", message: "Custom food not found." });
+      }
+      return reply.send({ ok: true, id: deleted.id });
+    }
+  );
+};

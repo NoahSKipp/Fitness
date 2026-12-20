@@ -1,0 +1,555 @@
+import { useEffect, useState } from "react";
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVertical, Link2, Plus, Trash2 } from "lucide-react";
+import {
+  SUPERSET_COLORS,
+  formatWeight,
+  rirToRpe,
+  rpeToRir,
+  toKg,
+  type SetType,
+} from "@ironspark/shared";
+import { apiPost, apiPut } from "../../lib/api";
+import type { Exercise, Routine, RoutineExercise, RoutineFolder, RoutineSet } from "../../lib/types";
+import { useAuthStore } from "../../stores/auth-store";
+import { Button, Input, Label, Modal, SelectNative, Textarea, cn, useToast } from "../ui/primitives";
+import { ExercisePickerModal } from "./ExercisePickerModal";
+
+const SET_TYPE_CYCLE: SetType[] = ["normal", "warmup", "failure", "dropset"];
+const SET_TYPE_BADGE: Record<SetType, { label: string; cls: string }> = {
+  normal: { label: "", cls: "bg-[#1A2230] text-[#E5E7EB]" },
+  warmup: { label: "W", cls: "bg-[#F59E0B]/20 text-[#FBBF24]" },
+  failure: { label: "F", cls: "bg-[#F43F5E]/20 text-[#FB7185]" },
+  dropset: { label: "D", cls: "bg-[#06B6D4]/20 text-[#22D3EE]" },
+};
+
+const REST_OPTIONS = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300];
+
+interface DraftExercise extends RoutineExercise {
+  clientId: string;
+}
+
+function SortableExerciseCard({
+  item,
+  index,
+  unit,
+  rpeMode,
+  onChange,
+  onRemove,
+}: {
+  item: DraftExercise;
+  index: number;
+  unit: "kg" | "lb";
+  rpeMode: "rpe" | "rir";
+  onChange: (next: DraftExercise) => void;
+  onRemove: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
+    id: item.clientId,
+  });
+  const style = { transform: CSS.Transform.toString(transform), transition };
+  const hasSuperset = item.superset_id !== null && item.superset_id !== undefined;
+  const ssColor = hasSuperset
+    ? SUPERSET_COLORS[Math.abs(item.superset_id!) % SUPERSET_COLORS.length]
+    : undefined;
+
+  const updateSet = (idx: number, patch: Partial<RoutineSet>) => {
+    const sets = item.sets.slice();
+    sets[idx] = { ...sets[idx], ...patch };
+    onChange({ ...item, sets });
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        ...style,
+        borderLeftColor: ssColor,
+        borderLeftWidth: ssColor ? 4 : 1,
+      }}
+      className="rounded-xl bg-[#0B0E14] border border-white/[0.08] p-3.5 space-y-3"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            className="p-1 text-[#6B7280] hover:text-white cursor-grab active:cursor-grabbing"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="w-4 h-4" />
+          </button>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-[#60A5FA] truncate">
+              {item.exercise_name}
+            </div>
+            <div className="text-[11px] text-[#6B7280] capitalize">
+              {item.primary_muscle.replace(/_/g, " ")} · {item.equipment.replace(/_/g, " ")}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            title="Cycle Superset Group (0-based: SS A, SS B, ...)"
+            onClick={() => {
+              const nextSs = !hasSuperset ? 0 : item.superset_id! >= 3 ? null : item.superset_id! + 1;
+              onChange({ ...item, superset_id: nextSs });
+            }}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium border cursor-pointer transition-colors",
+              hasSuperset
+                ? "text-white border-white/20"
+                : "text-[#9CA3AF] border-white/8 hover:text-white"
+            )}
+            style={hasSuperset ? { backgroundColor: `${ssColor}33` } : undefined}
+          >
+            <Link2 className="w-3 h-3" />
+            {hasSuperset ? `SS ${String.fromCharCode(65 + item.superset_id!)}` : "SS"}
+          </button>
+          <button
+            type="button"
+            onClick={onRemove}
+            className="p-1.5 text-[#6B7280] hover:text-[#FB7185] rounded-lg hover:bg-[#F43F5E]/10 cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Input
+          placeholder="Exercise notes..."
+          value={item.notes ?? ""}
+          onChange={(e) => onChange({ ...item, notes: e.target.value })}
+          className="h-8 text-xs"
+        />
+        <SelectNative
+          value={item.rest_seconds ?? 0}
+          onChange={(e) => {
+            const val = Number(e.target.value);
+            onChange({ ...item, rest_seconds: val === 0 ? null : val });
+          }}
+          className="h-8 text-xs"
+        >
+          {REST_OPTIONS.map((sec) => (
+            <option key={sec} value={sec}>
+              {sec === 0 ? "Rest Timer: OFF" : `Rest: ${sec}s`}
+            </option>
+          ))}
+        </SelectNative>
+      </div>
+
+      {/* Sets Table */}
+      <div className="space-y-1.5">
+        <div className="grid grid-cols-[44px_1fr_1fr_1fr_32px] gap-1.5 text-[10px] font-semibold uppercase text-[#6B7280] px-1">
+          <span>Set</span>
+          <span>{item.tracking_type === "distance_duration" ? "KM" : unit.toUpperCase()}</span>
+          <span>
+            {item.tracking_type === "duration" || item.tracking_type === "distance_duration"
+              ? "SEC"
+              : "REPS"}
+          </span>
+          <span>{rpeMode.toUpperCase()}</span>
+          <span />
+        </div>
+        {item.sets.map((s, sIdx) => {
+          const badge = SET_TYPE_BADGE[s.set_type];
+          const displayWeight =
+            s.target_weight_kg !== null ? String(formatWeight(s.target_weight_kg, unit)) : "";
+          const displayEffort =
+            s.target_rpe !== null
+              ? String(rpeMode === "rir" ? rpeToRir(s.target_rpe) : s.target_rpe)
+              : "";
+          return (
+            <div
+              key={`${index}-${sIdx}`}
+              className="grid grid-cols-[44px_1fr_1fr_1fr_32px] gap-1.5 items-center"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  const nextType =
+                    SET_TYPE_CYCLE[(SET_TYPE_CYCLE.indexOf(s.set_type) + 1) % SET_TYPE_CYCLE.length];
+                  updateSet(sIdx, { set_type: nextType });
+                }}
+                className={cn(
+                  "h-9 rounded-lg text-xs font-bold font-mono tabular-nums cursor-pointer",
+                  badge.cls
+                )}
+              >
+                {badge.label || sIdx + 1}
+              </button>
+              {item.tracking_type === "distance_duration" ? (
+                <Input
+                  type="number"
+                  step="any"
+                  placeholder="5.0"
+                  value={s.target_distance_km ?? ""}
+                  onChange={(e) =>
+                    updateSet(sIdx, {
+                      target_distance_km: e.target.value === "" ? null : parseFloat(e.target.value) || 0,
+                    })
+                  }
+                  className="h-9 text-center font-mono text-xs tabular-nums px-1"
+                />
+              ) : (
+                <Input
+                  type="number"
+                  step="any"
+                  placeholder="—"
+                  value={displayWeight}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    updateSet(sIdx, {
+                      target_weight_kg: v === "" ? null : toKg(parseFloat(v) || 0, unit),
+                    });
+                  }}
+                  className="h-9 text-center font-mono text-xs tabular-nums px-1"
+                />
+              )}
+              {item.tracking_type === "duration" || item.tracking_type === "distance_duration" ? (
+                <Input
+                  type="number"
+                  placeholder="1800"
+                  value={s.target_duration_seconds ?? ""}
+                  onChange={(e) =>
+                    updateSet(sIdx, {
+                      target_duration_seconds:
+                        e.target.value === "" ? null : parseInt(e.target.value, 10) || 0,
+                    })
+                  }
+                  className="h-9 text-center font-mono text-xs tabular-nums px-1"
+                />
+              ) : (
+                <Input
+                  type="number"
+                  placeholder="10"
+                  value={s.target_reps ?? ""}
+                  onChange={(e) =>
+                    updateSet(sIdx, {
+                      target_reps: e.target.value === "" ? null : parseInt(e.target.value, 10) || 0,
+                    })
+                  }
+                  className="h-9 text-center font-mono text-xs tabular-nums px-1"
+                />
+              )}
+              <Input
+                type="number"
+                step="0.5"
+                placeholder="—"
+                value={displayEffort}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === "") {
+                    updateSet(sIdx, { target_rpe: null });
+                    return;
+                  }
+                  const num = parseFloat(v);
+                  if (!Number.isFinite(num)) return;
+                  updateSet(sIdx, {
+                    target_rpe: rpeMode === "rir" ? rirToRpe(num) : Math.max(5, Math.min(10, num)),
+                  });
+                }}
+                className="h-9 text-center font-mono text-xs tabular-nums px-1"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...item,
+                    sets: item.sets
+                      .filter((_, i) => i !== sIdx)
+                      .map((st, i) => ({ ...st, set_index: i })),
+                  })
+                }
+                className="h-8 w-8 flex items-center justify-center text-[#6B7280] hover:text-[#FB7185] cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          );
+        })}
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          className="w-full mt-1"
+          onClick={() => {
+            const last = item.sets[item.sets.length - 1];
+            onChange({
+              ...item,
+              sets: [
+                ...item.sets,
+                {
+                  set_index: item.sets.length,
+                  set_type: "normal",
+                  target_weight_kg: last?.target_weight_kg ?? null,
+                  target_reps: last?.target_reps ?? 10,
+                  target_distance_km: last?.target_distance_km ?? null,
+                  target_duration_seconds: last?.target_duration_seconds ?? null,
+                  target_rpe: last?.target_rpe ?? null,
+                },
+              ],
+            });
+          }}
+        >
+          <Plus className="w-3.5 h-3.5" /> Add Set
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function RoutineBuilderModal({
+  open,
+  onOpenChange,
+  routine,
+  folders,
+  defaultFolderId,
+  onSaved,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  routine: Routine | null;
+  folders: RoutineFolder[];
+  defaultFolderId?: string | null;
+  onSaved: () => void;
+}) {
+  const user = useAuthStore((s) => s.user);
+  const unit = user?.weight_unit ?? "kg";
+  const rpeMode = user?.rpe_mode ?? "rpe";
+  const { toast } = useToast();
+
+  const [name, setName] = useState("");
+  const [folderId, setFolderId] = useState<string>("");
+  const [notes, setNotes] = useState("");
+  const [exercises, setExercises] = useState<DraftExercise[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+
+  useEffect(() => {
+    if (!open) return;
+    if (routine) {
+      setName(routine.name);
+      setFolderId(routine.folder_id ?? "");
+      setNotes(routine.notes ?? "");
+      setExercises(
+        routine.exercises.map((e, i) => ({
+          ...e,
+          clientId: e.id ?? `draft-${i}-${Date.now()}`,
+        }))
+      );
+    } else {
+      setName("");
+      setFolderId(defaultFolderId ?? "");
+      setNotes("");
+      setExercises([]);
+    }
+  }, [open, routine, defaultFolderId]);
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIdx = exercises.findIndex((e) => e.clientId === active.id);
+    const newIdx = exercises.findIndex((e) => e.clientId === over.id);
+    if (oldIdx >= 0 && newIdx >= 0) {
+      setExercises((prev) => arrayMove(prev, oldIdx, newIdx));
+    }
+  };
+
+  const handleAddExercise = (ex: Exercise) => {
+    setExercises((prev) => [
+      ...prev,
+      {
+        clientId: `draft-new-${Date.now()}-${prev.length}`,
+        exercise_id: ex.id,
+        exercise_slug: ex.slug,
+        exercise_name: ex.name,
+        primary_muscle: ex.primary_muscle,
+        secondary_muscles: ex.secondary_muscles,
+        equipment: ex.equipment,
+        tracking_type: ex.tracking_type,
+        order_index: prev.length,
+        superset_id: null,
+        rest_seconds: user?.default_rest_seconds ?? 90,
+        notes: null,
+        sets: [0, 1, 2].map((idx) => ({
+          set_index: idx,
+          set_type: "normal",
+          target_weight_kg: null,
+          target_reps: 10,
+          target_rpe: null,
+        })),
+      },
+    ]);
+  };
+
+  const handleSave = async () => {
+    if (!name.trim()) {
+      toast("Please enter a routine name.", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = {
+        name: name.trim(),
+        folder_id: folderId || null,
+        notes: notes.trim() || null,
+        exercises: exercises.map((ex, i) => ({
+          exercise_id: ex.exercise_id,
+          order_index: i,
+          superset_id: ex.superset_id,
+          rest_seconds: ex.rest_seconds,
+          notes: ex.notes?.trim() || null,
+          sets: ex.sets.map((s, j) => ({
+            set_index: j,
+            set_type: s.set_type,
+            target_weight_kg: s.target_weight_kg,
+            target_reps: s.target_reps,
+            target_distance_km: s.target_distance_km ?? null,
+            target_duration_seconds: s.target_duration_seconds ?? null,
+            target_rpe: s.target_rpe,
+          })),
+        })),
+      };
+      if (routine) {
+        await apiPut(`/api/v1/routines/${routine.id}`, payload);
+        toast("Routine updated!", "success");
+      } else {
+        await apiPost("/api/v1/routines", payload);
+        toast("Routine created!", "success");
+      }
+      onSaved();
+      onOpenChange(false);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to save routine", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <Modal
+        open={open}
+        onOpenChange={onOpenChange}
+        title={routine ? "Edit Routine" : "Create Routine"}
+        description="Drag to reorder exercises, tap SS to link color-coded supersets."
+        maxWidth="max-w-2xl"
+        fullScreenMobile
+      >
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <Label>Routine Name</Label>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Push Day A"
+              />
+            </div>
+            <div>
+              <Label>Folder</Label>
+              <SelectNative value={folderId} onChange={(e) => setFolderId(e.target.value)}>
+                <option value="">No Folder (My Routines)</option>
+                {folders.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </SelectNative>
+            </div>
+          </div>
+
+          <div>
+            <Label>Routine Notes (optional)</Label>
+            <Textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Progression guidance, warm-up cues..."
+            />
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#9CA3AF] uppercase tracking-wider">
+                Exercises ({exercises.length})
+              </span>
+              <Button size="sm" variant="secondary" onClick={() => setPickerOpen(true)}>
+                <Plus className="w-3.5 h-3.5" /> Add Exercise
+              </Button>
+            </div>
+
+            {exercises.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-[#6B7280]">
+                No exercises added yet. Tap "Add Exercise" to build your routine.
+              </div>
+            ) : (
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={exercises.map((e) => e.clientId)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="space-y-3">
+                    {exercises.map((ex, i) => (
+                      <SortableExerciseCard
+                        key={ex.clientId}
+                        item={ex}
+                        index={i}
+                        unit={unit}
+                        rpeMode={rpeMode}
+                        onChange={(next) =>
+                          setExercises((prev) => prev.map((p, idx) => (idx === i ? next : p)))
+                        }
+                        onRemove={() =>
+                          setExercises((prev) => prev.filter((_, idx) => idx !== i))
+                        }
+                      />
+                    ))}
+                  </div>
+                </SortableContext>
+              </DndContext>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-white/[0.08]">
+            <Button variant="secondary" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? "Saving..." : routine ? "Save Routine" : "Create Routine"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <ExercisePickerModal
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        onSelect={handleAddExercise}
+      />
+    </>
+  );
+}

@@ -1,0 +1,317 @@
+import type {
+  AiProvider,
+  ApiKeyScope,
+  EquipmentType,
+  FoodSource,
+  MealSlot,
+  MeasurementUnit,
+  MuscleGroup,
+  PrRecordType,
+  RpeMode,
+  SetType,
+  TrackingType,
+  WaterUnit,
+  WeightUnit,
+} from "@ironspark/shared";
+
+export interface User {
+  id: string;
+  email: string;
+  display_name: string;
+  weight_unit: WeightUnit;
+  measurement_unit: MeasurementUnit;
+  water_unit: WaterUnit;
+  rpe_mode: RpeMode;
+  default_rest_seconds: number;
+  rest_timer_sound: boolean;
+  timezone: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Exercise {
+  id: string;
+  user_id: string | null;
+  slug: string;
+  name: string;
+  primary_muscle: MuscleGroup;
+  secondary_muscles: MuscleGroup[];
+  equipment: EquipmentType;
+  tracking_type: TrackingType;
+  instructions: string | null;
+  is_custom: boolean;
+}
+
+export interface RoutineFolder {
+  id: string;
+  name: string;
+  sort_order: number;
+  is_archived: boolean;
+}
+
+export interface RoutineSet {
+  id?: string;
+  set_index: number;
+  set_type: SetType;
+  target_weight_kg: number | null;
+  target_reps: number | null;
+  target_reps_min?: number | null;
+  target_reps_max?: number | null;
+  target_distance_km?: number | null;
+  target_duration_seconds?: number | null;
+  target_rpe: number | null;
+}
+
+export interface RoutineExercise {
+  id?: string;
+  exercise_id: string;
+  exercise_slug?: string;
+  exercise_name: string;
+  primary_muscle: MuscleGroup;
+  secondary_muscles: MuscleGroup[];
+  equipment: EquipmentType;
+  tracking_type: TrackingType;
+  order_index: number;
+  superset_id: number | null;
+  rest_seconds: number | null;
+  notes: string | null;
+  sets: RoutineSet[];
+}
+
+export interface Routine {
+  id: string;
+  folder_id: string | null;
+  name: string;
+  notes: string | null;
+  sort_order: number;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+  exercises: RoutineExercise[];
+}
+
+export interface PreviousSet {
+  set_index: number;
+  set_type: SetType;
+  weight_kg: number | null;
+  reps: number | null;
+  distance_km: number | null;
+  duration_seconds: number | null;
+  rpe: number | null;
+}
+
+export interface WorkoutSet {
+  id?: string;
+  clientId?: string;
+  set_index: number;
+  set_type: SetType;
+  weight_kg: number | null;
+  reps: number | null;
+  distance_km: number | null;
+  duration_seconds: number | null;
+  rpe: number | null;
+  is_completed: boolean;
+  completed_at?: string | null;
+  estimated_1rm_kg?: number | null;
+  set_volume_kg?: number | null;
+}
+
+export interface WorkoutExercise {
+  id?: string;
+  clientId?: string;
+  exercise_id: string;
+  exercise_slug?: string;
+  exercise_name: string;
+  primary_muscle: MuscleGroup;
+  secondary_muscles: MuscleGroup[];
+  equipment: EquipmentType;
+  tracking_type: TrackingType;
+  order_index: number;
+  superset_id: number | null;
+  rest_seconds: number | null;
+  notes: string | null;
+  previous_sets: PreviousSet[];
+  sets: WorkoutSet[];
+}
+
+export interface PersonalRecord {
+  id: string;
+  exercise_id: string;
+  exercise_name?: string;
+  workout_id: string;
+  workout_set_id: string | null;
+  record_type: PrRecordType;
+  value: number;
+  previous_value: number | null;
+  achieved_at: string;
+}
+
+export interface Workout {
+  id: string;
+  routine_id: string | null;
+  title: string;
+  description: string | null;
+  status: "in_progress" | "completed" | "discarded";
+  start_time: string;
+  end_time: string | null;
+  duration_seconds: number;
+  total_volume_kg: number;
+  total_sets: number;
+  personal_records: PersonalRecord[];
+  exercises: WorkoutExercise[];
+}
+
+export interface FoodItem {
+  id: string;
+  user_id: string | null;
+  source: FoodSource;
+  external_id: string | null;
+  barcode: string | null;
+  name: string;
+  brand: string | null;
+  serving_size: number;
+  serving_unit: string;
+  calories_kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  fiber_g: number;
+  sugar_g: number;
+  sodium_mg: number;
+  is_favorite: boolean;
+}
+
+export interface Recipe {
+  id: string;
+  name: string;
+  description: string | null;
+  servings: number;
+  calories_per_serving: number;
+  protein_per_serving: number;
+  carbs_per_serving: number;
+  fat_per_serving: number;
+  fiber_per_serving: number;
+  sugar_per_serving: number;
+  sodium_per_serving: number;
+  ingredients: Array<{
+    id: string;
+    food_id: string;
+    food_name: string;
+    brand: string | null;
+    serving_size: number;
+    serving_unit: string;
+    servings_count: number;
+    amount: number | null;
+    unit: string | null;
+    calories_kcal: number;
+    protein_g: number;
+    carbs_g: number;
+    fat_g: number;
+  }>;
+}
+
+export interface NutritionLogEntry {
+  id: string;
+  logged_date: string;
+  logged_at: string;
+  meal_slot: MealSlot;
+  entry_type: "food" | "recipe" | "quick_add" | "ai_parsed";
+  food_id: string | null;
+  recipe_id: string | null;
+  name: string;
+  brand: string | null;
+  quantity: number;
+  serving_size: number;
+  serving_unit: string;
+  calories_kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  fiber_g: number;
+  sugar_g: number;
+  sodium_mg: number;
+  notes: string | null;
+}
+
+export interface DayNutrition {
+  date: string;
+  day_type: "training" | "rest";
+  day_type_source: "override" | "auto_workout" | "default";
+  target: {
+    calories_kcal: number;
+    protein_g: number;
+    carbs_g: number;
+    fat_g: number;
+    fiber_g: number;
+    sugar_g: number;
+    sodium_mg: number;
+    water_ml: number;
+  };
+  totals: {
+    calories_kcal: number;
+    protein_g: number;
+    carbs_g: number;
+    fat_g: number;
+    fiber_g: number;
+    sugar_g: number;
+    sodium_mg: number;
+    water_ml: number;
+  };
+  meals: Record<MealSlot, NutritionLogEntry[]>;
+  water_logs: Array<{ id: string; amount_ml: number; logged_at: string }>;
+}
+
+export interface NutritionGoal {
+  day_type: "default" | "training" | "rest";
+  calories_kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  fiber_g: number;
+  sugar_g: number;
+  sodium_mg: number;
+  water_ml: number;
+}
+
+export interface BodyMetric {
+  id: string;
+  recorded_date: string;
+  recorded_at: string;
+  weight_kg: number | null;
+  body_fat_pct: number | null;
+  chest_cm: number | null;
+  waist_cm: number | null;
+  hips_cm: number | null;
+  bicep_left_cm: number | null;
+  bicep_right_cm: number | null;
+  thigh_left_cm: number | null;
+  thigh_right_cm: number | null;
+  calf_cm: number | null;
+  shoulders_cm: number | null;
+  neck_cm: number | null;
+  notes: string | null;
+}
+
+export interface ApiKeyItem {
+  id: string;
+  name: string;
+  key_prefix: string;
+  scopes: ApiKeyScope[];
+  last_used_at: string | null;
+  expires_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+export interface AiSettings {
+  provider: AiProvider;
+  base_url: string | null;
+  model: string | null;
+  has_api_key: boolean;
+  api_key_preview: string | null;
+  env_fallback_configured: boolean;
+  effective_provider: AiProvider;
+  effective_model: string;
+  effective_configured: boolean;
+  updated_at: string | null;
+}

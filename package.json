@@ -1,0 +1,19 @@
+{
+  "name": "ironspark",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Self-hosted unified fitness & nutrition platform (SparkyFitness + Hevy hybrid)",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @ironspark/api --filter @ironspark/web dev",
+    "build": "pnpm --filter @ironspark/shared build && pnpm --filter @ironspark/api build && pnpm --filter @ironspark/web build",
+    "typecheck": "pnpm --filter @ironspark/shared typecheck && pnpm --filter @ironspark/api typecheck && pnpm --filter @ironspark/web typecheck",
+    "test": "pnpm --filter @ironspark/api test",
+    "db:generate": "pnpm --filter @ironspark/api db:generate",
+    "db:migrate": "pnpm --filter @ironspark/api db:migrate",
+    "db:seed": "pnpm --filter @ironspark/api db:seed"
+  }
+}

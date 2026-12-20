@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ironspark-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ironspark}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Portainer stack env vars}
+      POSTGRES_DB: ${POSTGRES_DB:-ironspark}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - ironspark_pgdata:/var/lib/postgresql/data
+    networks:
+      - ironspark_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ironspark} -d ${POSTGRES_DB:-ironspark}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  app:
+    image: ${IRONSPARK_IMAGE:-ghcr.io/noahskipp/fitness:latest}
+    # To build locally instead of pulling from GHCR, uncomment below and comment out `image:`:
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+    container_name: ironspark-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      TZ: ${TZ:-Europe/Berlin}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-ironspark}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ironspark}}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (min 32 random chars) in Portainer stack env vars}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?Set APP_ENCRYPTION_KEY (min 32 random chars) in Portainer stack env vars}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      USDA_API_KEY: ${USDA_API_KEY:-DEMO_KEY}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      AI_MODEL: ${AI_MODEL:-}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    networks:
+      - ironspark_net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  ironspark_pgdata:
+    name: ironspark_pgdata
+
+networks:
+  ironspark_net:
+    driver: bridge

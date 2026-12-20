@@ -1,0 +1,653 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Droplets,
+  Edit2,
+  Plus,
+  Scale,
+  ScanBarcode,
+  Sparkles,
+  Trash2,
+  UtensilsCrossed,
+} from "lucide-react";
+import {
+  MEAL_SLOTS,
+  addDaysIsoDate,
+  cmToIn,
+  formatWeight,
+  inToCm,
+  mlToOz,
+  ozToMl,
+  toKg,
+  todayIsoDate,
+  type MealSlot,
+} from "@ironspark/shared";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../lib/api";
+import type { BodyMetric, DayNutrition, NutritionLogEntry } from "../lib/types";
+import { useAuthStore } from "../stores/auth-store";
+import { Badge, Button, Card, Input, Label, Modal, SelectNative, cn, useToast } from "../components/ui/primitives";
+import { MacroRings } from "../components/nutrition/MacroRings";
+import { FoodSearchModal } from "../components/nutrition/FoodSearchModal";
+import { BarcodeScannerModal } from "../components/nutrition/BarcodeScannerModal";
+import { RecipeBuilderModal } from "../components/nutrition/RecipeBuilderModal";
+import { AiMealParserModal } from "../components/nutrition/AiMealParserModal";
+
+const SLOT_LABELS: Record<MealSlot, string> = {
+  breakfast: "Breakfast",
+  lunch: "Lunch",
+  dinner: "Dinner",
+  snacks: "Snacks",
+};
+
+export function NutritionPage({
+  onOpenSettings,
+}: {
+  onOpenSettings: () => void;
+}) {
+  const user = useAuthStore((s) => s.user);
+  const weightUnit = user?.weight_unit ?? "kg";
+  const waterUnit = user?.water_unit ?? "ml";
+  const measUnit = user?.measurement_unit ?? "cm";
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const [date, setDate] = useState(todayIsoDate());
+  const [searchModal, setSearchModal] = useState<{ open: boolean; slot: MealSlot }>({
+    open: false,
+    slot: "breakfast",
+  });
+  const [barcodeModal, setBarcodeModal] = useState<{ open: boolean; slot: MealSlot }>({
+    open: false,
+    slot: "lunch",
+  });
+  const [aiModal, setAiModal] = useState<{ open: boolean; slot: MealSlot }>({
+    open: false,
+    slot: "lunch",
+  });
+  const [recipeModalOpen, setRecipeModalOpen] = useState(false);
+  const [metricModalOpen, setMetricModalOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<NutritionLogEntry | null>(null);
+  const [editingQty, setEditingQty] = useState("1");
+  const [editingSlot, setEditingSlot] = useState<MealSlot>("lunch");
+  const [copyingYesterday, setCopyingYesterday] = useState(false);
+
+  // Body metric form state
+  const [mWeight, setMWeight] = useState("");
+  const [mFat, setMFat] = useState("");
+  const [mWaist, setMWaist] = useState("");
+  const [mChest, setMChest] = useState("");
+  const [mHips, setMHips] = useState("");
+  const [mBicepL, setMBicepL] = useState("");
+  const [mBicepR, setMBicepR] = useState("");
+  const [mThighL, setMThighL] = useState("");
+  const [mThighR, setMThighR] = useState("");
+
+  const { data: dayData } = useQuery({
+    queryKey: ["nutrition", "day", date],
+    queryFn: () =>
+      apiGet<{ days: DayNutrition[] }>(`/api/v1/nutrition/logs?from=${date}&to=${date}`),
+  });
+
+  const { data: metricsData } = useQuery({
+    queryKey: ["body-metrics"],
+    queryFn: () => apiGet<{ metrics: BodyMetric[] }>("/api/v1/metrics/body?limit=10"),
+  });
+
+  const day = dayData?.days?.[0];
+  const latestMetric = metricsData?.metrics?.[0];
+
+  const logWaterMutation = useMutation({
+    mutationFn: (amountMl: number) =>
+      apiPost("/api/v1/nutrition/water", { logged_date: date, amount_ml: amountMl }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+      toast("Water logged", "success");
+    },
+  });
+
+  const handleCopyYesterday = async () => {
+    const yesterday = addDaysIsoDate(date, -1);
+    setCopyingYesterday(true);
+    try {
+      const prev = await apiGet<{ days: DayNutrition[] }>(
+        `/api/v1/nutrition/logs?from=${yesterday}&to=${yesterday}`
+      );
+      const yDay = prev.days?.[0];
+      const allEntries = yDay ? MEAL_SLOTS.flatMap((slot) => yDay.meals?.[slot] ?? []) : [];
+      if (allEntries.length === 0) {
+        toast("No meals logged yesterday to copy", "info");
+        return;
+      }
+      await apiPost("/api/v1/nutrition/logs", {
+        entries: allEntries.map((e) => ({
+          logged_date: date,
+          meal_slot: e.meal_slot,
+          entry_type: e.entry_type,
+          food_id: e.food_id ?? null,
+          recipe_id: e.recipe_id ?? null,
+          name: e.name,
+          brand: e.brand ?? null,
+          quantity: e.quantity,
+          serving_size: e.serving_size,
+          serving_unit: e.serving_unit,
+          calories_kcal: e.calories_kcal,
+          protein_g: e.protein_g,
+          carbs_g: e.carbs_g,
+          fat_g: e.fat_g,
+          fiber_g: e.fiber_g,
+          sugar_g: e.sugar_g,
+          sodium_mg: e.sodium_mg,
+          notes: e.notes ?? null,
+        })),
+      });
+      await queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+      toast(`Copied ${allEntries.length} item${allEntries.length === 1 ? "" : "s"} from yesterday`, "success");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to copy yesterday's meals", "error");
+    } finally {
+      setCopyingYesterday(false);
+    }
+  };
+
+  const toggleDayType = async () => {
+    if (!day) return;
+    const nextType = day.day_type === "training" ? "rest" : "training";
+    await apiPut("/api/v1/nutrition/day-type", { date, day_type: nextType });
+    queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+    toast(`Switched to ${nextType} day targets`, "info");
+  };
+
+  const saveMetricMutation = useMutation({
+    mutationFn: () => {
+      const toCmVal = (s: string) =>
+        s.trim() === "" ? null : measUnit === "in" ? inToCm(Number(s)) : Number(s);
+      return apiPost("/api/v1/metrics/body", {
+        recorded_date: date,
+        weight_kg: mWeight.trim() ? toKg(Number(mWeight), weightUnit) : null,
+        body_fat_pct: mFat.trim() ? Number(mFat) : null,
+        waist_cm: toCmVal(mWaist),
+        chest_cm: toCmVal(mChest),
+        hips_cm: toCmVal(mHips),
+        bicep_left_cm: toCmVal(mBicepL),
+        bicep_right_cm: toCmVal(mBicepR),
+        thigh_left_cm: toCmVal(mThighL),
+        thigh_right_cm: toCmVal(mThighR),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["body-metrics"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      toast("Body metrics saved!", "success");
+      setMetricModalOpen(false);
+      setMWeight("");
+      setMFat("");
+      setMWaist("");
+      setMChest("");
+      setMHips("");
+      setMBicepL("");
+      setMBicepR("");
+      setMThighL("");
+      setMThighR("");
+    },
+    onError: (err: Error) => toast(err.message, "error"),
+  });
+
+  const waterTarget = day?.target.water_ml ?? 3000;
+  const waterConsumed = day?.totals.water_ml ?? 0;
+  const waterPct = Math.min(100, (waterConsumed / Math.max(1, waterTarget)) * 100);
+  const waterDisplay = (ml: number) =>
+    waterUnit === "oz" ? `${mlToOz(ml)} oz` : `${ml} ml`;
+
+  return (
+    <div className="space-y-5">
+      {/* Header & Date Picker */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-white">Nutrition</h1>
+          <p className="text-xs text-[#9CA3AF] mt-0.5">
+            Track calories, macros, hydration, barcodes, recipes & AI meal logs.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="primary" onClick={() => setAiModal({ open: true, slot: "lunch" })}>
+            <Sparkles className="w-3.5 h-3.5" /> AI Log
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setBarcodeModal({ open: true, slot: "lunch" })}>
+            <ScanBarcode className="w-3.5 h-3.5" /> Scan
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setRecipeModalOpen(true)}>
+            <UtensilsCrossed className="w-3.5 h-3.5" /> Recipe
+          </Button>
+        </div>
+      </div>
+
+      {/* Date Bar + Training/Rest Target Switch */}
+      <Card className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Button size="icon" variant="ghost" onClick={() => setDate(addDaysIsoDate(date, -1))}>
+            <ChevronLeft className="w-4 h-4" />
+          </Button>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => e.target.value && setDate(e.target.value)}
+            className="bg-transparent text-sm font-semibold text-white font-mono cursor-pointer focus:outline-none"
+          />
+          <Button size="icon" variant="ghost" onClick={() => setDate(addDaysIsoDate(date, 1))}>
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+          {date !== todayIsoDate() && (
+            <Button size="sm" variant="ghost" onClick={() => setDate(todayIsoDate())}>
+              Today
+            </Button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={copyingYesterday}
+            onClick={handleCopyYesterday}
+            title="Copy all meals logged yesterday into today"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            {copyingYesterday ? "Copying..." : "Copy Yesterday"}
+          </Button>
+          {day && (
+            <button
+              onClick={toggleDayType}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold border cursor-pointer transition-colors",
+                day.day_type === "training"
+                  ? "bg-[#3B82F6]/15 border-[#3B82F6]/35 text-[#60A5FA]"
+                  : "bg-[#1A2230] border-white/10 text-[#9CA3AF]"
+              )}
+            >
+              <span
+                className={cn(
+                  "w-2 h-2 rounded-full",
+                  day.day_type === "training" ? "bg-[#3B82F6]" : "bg-[#6B7280]"
+                )}
+              />
+              {day.day_type === "training" ? "Training Day Targets" : "Rest Day Targets"}
+              <span className="text-[10px] opacity-65">
+                ({day.day_type_source === "auto_workout" ? "auto" : "tap"})
+              </span>
+            </button>
+          )}
+        </div>
+      </Card>
+
+      {/* Main Macro Rings Card */}
+      {day && (
+        <Card className="p-5">
+          <MacroRings totals={day.totals} target={day.target} />
+        </Card>
+      )}
+
+      {/* Water & Body Metrics Row */}
+      <div className="grid sm:grid-cols-2 gap-4">
+        <Card className="p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Droplets className="w-4 h-4 text-[#06B6D4]" />
+              <span className="text-sm font-semibold text-white">Water Intake</span>
+            </div>
+            <span className="font-mono text-xs tabular-nums">
+              <span className="text-[#22D3EE] font-semibold">{waterDisplay(waterConsumed)}</span>
+              <span className="text-[#6B7280]"> / {waterDisplay(waterTarget)}</span>
+            </span>
+          </div>
+          {/* 8-segment hydration cup indicator */}
+          <div className="grid grid-cols-8 gap-1.5">
+            {Array.from({ length: 8 }).map((_, idx) => {
+              const segStart = (idx / 8) * 100;
+              const segFill = Math.max(0, Math.min(100, ((waterPct - segStart) / 12.5) * 100));
+              return (
+                <div
+                  key={idx}
+                  className="h-3.5 rounded bg-white/[0.06] overflow-hidden border border-white/[0.05]"
+                >
+                  <div
+                    className="h-full bg-gradient-to-t from-[#06B6D4] to-[#3B82F6] transition-all duration-300"
+                    style={{ width: `${segFill}%` }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(waterUnit === "oz" ? [8, 16, 24] : [250, 500, 750]).map((amt) => (
+              <Button
+                key={amt}
+                size="sm"
+                variant="secondary"
+                onClick={() => logWaterMutation.mutate(waterUnit === "oz" ? ozToMl(amt) : amt)}
+              >
+                +{amt}
+                {waterUnit}
+              </Button>
+            ))}
+            {(day?.water_logs.length ?? 0) > 0 && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={async () => {
+                  const last = day!.water_logs[day!.water_logs.length - 1];
+                  await apiDelete(`/api/v1/nutrition/water/${last.id}`);
+                  queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+                }}
+              >
+                Undo
+              </Button>
+            )}
+          </div>
+        </Card>
+
+        <Card className="p-4 flex flex-col justify-between gap-3">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-2">
+              <Scale className="w-4 h-4 text-[#10B981]" />
+              <span className="text-sm font-semibold text-white">Body Weight & Measurements</span>
+            </div>
+            <Button size="sm" variant="secondary" onClick={() => setMetricModalOpen(true)}>
+              <Plus className="w-3.5 h-3.5" /> Log
+            </Button>
+          </div>
+          {latestMetric ? (
+            <div className="flex items-baseline gap-4">
+              <div>
+                <div className="font-mono text-2xl font-bold text-white tabular-nums">
+                  {latestMetric.weight_kg !== null
+                    ? `${formatWeight(latestMetric.weight_kg, weightUnit)} ${weightUnit}`
+                    : "—"}
+                </div>
+                <div className="text-[11px] text-[#6B7280]">
+                  Last logged {latestMetric.recorded_date}
+                </div>
+              </div>
+              {latestMetric.body_fat_pct !== null && (
+                <Badge tone="emerald">{latestMetric.body_fat_pct}% BF</Badge>
+              )}
+              {latestMetric.waist_cm !== null && (
+                <span className="text-xs font-mono text-[#9CA3AF] tabular-nums">
+                  Waist: {measUnit === "in" ? cmToIn(latestMetric.waist_cm) : latestMetric.waist_cm}{" "}
+                  {measUnit}
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className="text-xs text-[#6B7280]">
+              No body metrics logged yet. Tap Log to record weight, body fat %, or circumferences.
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {/* Categorized Meal Slots */}
+      <div className="grid lg:grid-cols-2 gap-4">
+        {MEAL_SLOTS.map((slot) => {
+          const entries = day?.meals?.[slot] ?? [];
+          const slotCal = Math.round(entries.reduce((s, e) => s + e.calories_kcal, 0));
+          const slotPro = Math.round(entries.reduce((s, e) => s + e.protein_g, 0));
+          const slotCarb = Math.round(entries.reduce((s, e) => s + e.carbs_g, 0));
+          const slotFat = Math.round(entries.reduce((s, e) => s + e.fat_g, 0));
+
+          return (
+            <Card key={slot} className="overflow-hidden flex flex-col">
+              <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2 bg-[#161C28]/60">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">{SLOT_LABELS[slot]}</h3>
+                  <div className="text-[11px] font-mono text-[#9CA3AF] tabular-nums">
+                    {slotCal} kcal · P {slotPro}g · C {slotCarb}g · F {slotFat}g
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    title="AI log"
+                    onClick={() => setAiModal({ open: true, slot })}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#60A5FA]" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    title="Scan barcode"
+                    onClick={() => setBarcodeModal({ open: true, slot })}
+                  >
+                    <ScanBarcode className="w-3.5 h-3.5 text-[#22D3EE]" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setSearchModal({ open: true, slot })}
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add
+                  </Button>
+                </div>
+              </div>
+
+              <div className="divide-y divide-white/[0.05] flex-1">
+                {entries.length === 0 ? (
+                  <div className="px-4 py-5 text-xs text-[#6B7280] text-center">
+                    Nothing logged for {SLOT_LABELS[slot].toLowerCase()}.
+                  </div>
+                ) : (
+                  entries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-white/[0.02]"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-sm font-medium text-[#E5E7EB]">
+                            {entry.name}
+                          </span>
+                          {entry.entry_type === "ai_parsed" && <Badge tone="blue">AI</Badge>}
+                          {entry.entry_type === "recipe" && <Badge tone="emerald">Recipe</Badge>}
+                        </div>
+                        <div className="text-[11px] font-mono text-[#6B7280] tabular-nums">
+                          <button
+                            type="button"
+                            title="Edit entry"
+                            onClick={() => {
+                              setEditingEntry(entry);
+                              setEditingQty(String(entry.quantity));
+                              setEditingSlot(entry.meal_slot);
+                            }}
+                            className="underline decoration-dotted hover:text-white cursor-pointer"
+                          >
+                            {entry.quantity}×
+                          </button>{" "}
+                          {entry.serving_size}
+                          {entry.serving_unit} · P {Math.round(entry.protein_g)}g · C{" "}
+                          {Math.round(entry.carbs_g)}g · F {Math.round(entry.fat_g)}g
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="font-mono text-xs font-semibold text-white tabular-nums">
+                          {Math.round(entry.calories_kcal)}
+                        </span>
+                        <button
+                          type="button"
+                          title="Edit entry"
+                          onClick={() => {
+                            setEditingEntry(entry);
+                            setEditingQty(String(entry.quantity));
+                            setEditingSlot(entry.meal_slot);
+                          }}
+                          className="p-1 text-[#6B7280] hover:text-white cursor-pointer"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await apiDelete(`/api/v1/nutrition/logs/${entry.id}`);
+                            queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+                          }}
+                          className="p-1 text-[#6B7280] hover:text-[#FB7185] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Edit Serving Quantity & Meal Slot Modal */}
+      <Modal
+        open={Boolean(editingEntry)}
+        onOpenChange={(o) => !o && setEditingEntry(null)}
+        title="Edit Log Entry"
+        description={editingEntry ? `${editingEntry.name} (${editingEntry.serving_size}${editingEntry.serving_unit})` : undefined}
+        maxWidth="max-w-xs"
+      >
+        <form
+          className="space-y-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!editingEntry) return;
+            const q = parseFloat(editingQty);
+            if (!Number.isFinite(q) || q <= 0) {
+              toast("Enter a valid positive quantity.", "error");
+              return;
+            }
+            try {
+              await apiPatch(`/api/v1/nutrition/logs/${editingEntry.id}`, {
+                quantity: q,
+                meal_slot: editingSlot,
+              });
+              queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+              toast("Updated log entry", "success");
+              setEditingEntry(null);
+            } catch (err) {
+              toast(err instanceof Error ? err.message : "Failed to update entry", "error");
+            }
+          }}
+        >
+          <div>
+            <Label>Meal Slot</Label>
+            <SelectNative
+              value={editingSlot}
+              onChange={(e) => setEditingSlot(e.target.value as MealSlot)}
+            >
+              {MEAL_SLOTS.map((s) => (
+                <option key={s} value={s}>
+                  {SLOT_LABELS[s]}
+                </option>
+              ))}
+            </SelectNative>
+          </div>
+          <div>
+            <Label>Servings</Label>
+            <Input
+              autoFocus
+              type="number"
+              inputMode="decimal"
+              step="0.25"
+              min="0.1"
+              value={editingQty}
+              onChange={(e) => setEditingQty(e.target.value)}
+              className="font-mono tabular-nums"
+            />
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {["0.5", "1", "1.5", "2"].map((p) => (
+              <Button key={p} type="button" size="sm" variant={editingQty === p ? "primary" : "secondary"} onClick={() => setEditingQty(p)}>
+                {p}
+              </Button>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setEditingEntry(null)}>Cancel</Button>
+            <Button type="submit">Update</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Body Metrics Modal */}
+      <Modal
+        open={metricModalOpen}
+        onOpenChange={setMetricModalOpen}
+        title="Log Body Metrics"
+        description={`Date: ${date}`}
+        maxWidth="max-w-md"
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveMetricMutation.mutate();
+          }}
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>Weight ({weightUnit})</Label>
+              <Input type="number" step="0.1" value={mWeight} onChange={(e) => setMWeight(e.target.value)} placeholder="80.0" />
+            </div>
+            <div>
+              <Label>Body Fat (%)</Label>
+              <Input type="number" step="0.1" value={mFat} onChange={(e) => setMFat(e.target.value)} placeholder="15.0" />
+            </div>
+          </div>
+          <div className="pt-2 border-t border-white/[0.06]">
+            <div className="text-[11px] font-semibold uppercase text-[#9CA3AF] mb-2">
+              Circumferences ({measUnit}) — optional
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div><Label>Waist</Label><Input type="number" step="0.1" value={mWaist} onChange={(e) => setMWaist(e.target.value)} /></div>
+              <div><Label>Chest</Label><Input type="number" step="0.1" value={mChest} onChange={(e) => setMChest(e.target.value)} /></div>
+              <div><Label>Hips</Label><Input type="number" step="0.1" value={mHips} onChange={(e) => setMHips(e.target.value)} /></div>
+              <div><Label>Bicep L</Label><Input type="number" step="0.1" value={mBicepL} onChange={(e) => setMBicepL(e.target.value)} /></div>
+              <div><Label>Bicep R</Label><Input type="number" step="0.1" value={mBicepR} onChange={(e) => setMBicepR(e.target.value)} /></div>
+              <div><Label>Thigh L</Label><Input type="number" step="0.1" value={mThighL} onChange={(e) => setMThighL(e.target.value)} /></div>
+              <div><Label>Thigh R</Label><Input type="number" step="0.1" value={mThighR} onChange={(e) => setMThighR(e.target.value)} /></div>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setMetricModalOpen(false)}>Cancel</Button>
+            <Button type="submit" disabled={saveMetricMutation.isPending}>Save Metrics</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <FoodSearchModal
+        open={searchModal.open}
+        onOpenChange={(open) => setSearchModal((p) => ({ ...p, open }))}
+        mealSlot={searchModal.slot}
+        loggedDate={date}
+        onLogged={() => queryClient.invalidateQueries({ queryKey: ["nutrition"] })}
+      />
+
+      <BarcodeScannerModal
+        open={barcodeModal.open}
+        onOpenChange={(open) => setBarcodeModal((p) => ({ ...p, open }))}
+        mealSlot={barcodeModal.slot}
+        loggedDate={date}
+      />
+
+      <RecipeBuilderModal open={recipeModalOpen} onOpenChange={setRecipeModalOpen} />
+
+      <AiMealParserModal
+        open={aiModal.open}
+        onOpenChange={(open) => setAiModal((p) => ({ ...p, open }))}
+        mealSlot={aiModal.slot}
+        loggedDate={date}
+        onOpenSettings={onOpenSettings}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,16 @@
+node_modules
+.git
+.env
+.env.*
+!.env.example
+dist
+coverage
+*.log
+apps/web/dev-dist
+apps/web/android
+*.apk
+*.apk.sha256
+*.jks
+*.keystore
+keystore.properties
+.github
