@@ -25,7 +25,8 @@ const fitnessEmail = `ak-fitness-${ts}@home.lan`;
 const comboEmail = `ak-combo-${ts}@home.lan`;
 const localEmail = `ak-local-${ts}@home.lan`;
 const proxyEmail = `ak-proxy-${ts}@home.lan`;
-const createdEmails = [fitnessEmail, comboEmail, localEmail, proxyEmail];
+const openGroupEmail = `ak-open-${ts}@home.lan`;
+const createdEmails = [fitnessEmail, comboEmail, localEmail, proxyEmail, openGroupEmail];
 
 let currentMockClaims: Record<string, unknown> = {};
 const savedEnv = { ...process.env };
@@ -263,5 +264,43 @@ describe("Authentik OIDC & Proxy Auth Integration", () => {
       },
     });
     expect(denied.statusCode).toBe(403);
+  });
+
+  it("allows any Authentik user when AUTHENTIK_ALLOWED_GROUPS is empty (default)", async () => {
+    const prevGroups = process.env.AUTHENTIK_ALLOWED_GROUPS;
+    process.env.AUTHENTIK_ALLOWED_GROUPS = "";
+    resetConfigForTests();
+    try {
+      const state = await startOidc("web");
+      currentMockClaims = {
+        sub: `ak-sub-open-${ts}`,
+        email: openGroupEmail,
+        name: "Open Group Member",
+        groups: [],
+      };
+
+      const cb = await app.inject({
+        method: "GET",
+        url: `/api/v1/auth/authentik/callback?code=codeopen&state=${encodeURIComponent(state)}`,
+      });
+      expect(cb.statusCode).toBe(302);
+      const loc = cb.headers.location as string;
+      expect(loc.startsWith("https://fitness.home.lan/#auth_token=")).toBe(true);
+      const hashParams = new URLSearchParams(loc.split("#")[1]);
+      const token = hashParams.get("auth_token")!;
+      expect(token).toBeTruthy();
+
+      const me = await app.inject({
+        method: "GET",
+        url: "/api/v1/auth/me",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(me.statusCode).toBe(200);
+      expect(me.json().user.email).toBe(openGroupEmail);
+    } finally {
+      if (prevGroups === undefined) delete process.env.AUTHENTIK_ALLOWED_GROUPS;
+      else process.env.AUTHENTIK_ALLOWED_GROUPS = prevGroups;
+      resetConfigForTests();
+    }
   });
 });

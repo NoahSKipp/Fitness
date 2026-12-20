@@ -101,7 +101,7 @@ export function HevyImportExportCard() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "ironspark-hevy-export.csv";
+      a.download = "anvil-hevy-export.csv";
       document.body.appendChild(a);
       a.click();
       a.remove();

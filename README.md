@@ -1,4 +1,4 @@
-# IronSpark — Unified Fitness & Nutrition Platform
+# Anvil — Unified Fitness & Nutrition Platform
 
 A self-hosted, dark-mode-first PWA combining **SparkyFitness-style nutrition & AI meal logging** with a faithful **Hevy-style strength training logger, routine builder, PR engine, and analytics suite**, backed by a **first-class OpenAPI 3.1 REST API** with scoped API keys.
 

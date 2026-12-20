@@ -222,7 +222,7 @@ export async function provisionOrLinkAuthentikUser(
   const allowedGroups = parseAllowedGroups(cfg.AUTHENTIK_ALLOWED_GROUPS);
   if (!isUserInAllowedGroups(profile.groups, allowedGroups)) {
     const err: AuthentikError = new Error(
-      "Access denied: your Authentik account is not in an allowed group for IronSpark."
+      "Access denied: your Authentik account is not in an allowed group for Anvil."
     );
     err.statusCode = 403;
     err.code = "group_not_allowed";

@@ -12,7 +12,7 @@ const isCapacitor = process.env.CAPACITOR_BUILD === "true";
 
 export default defineConfig({
   define: {
-    __APP_VERSION__: JSON.stringify(pkg.version ?? "1.0.0"),
+    __APP_VERSION__: JSON.stringify(pkg.version ?? "0.1.0"),
   },
   plugins: [
     react(),
@@ -23,9 +23,9 @@ export default defineConfig({
             registerType: "autoUpdate",
             includeAssets: ["icons/logo.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"],
             manifest: {
-              name: "IronSpark",
-              short_name: "IronSpark",
-              description: "Strength & Nutrition",
+              name: "Anvil",
+              short_name: "Anvil",
+              description: "Anvil",
               theme_color: "#000000",
               background_color: "#000000",
               display: "standalone",

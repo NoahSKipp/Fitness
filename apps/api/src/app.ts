@@ -68,8 +68,8 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
     openapi: {
       openapi: "3.1.0",
       info: {
-        title: "IronSpark Unified Fitness & Nutrition API",
-        version: "1.1.0",
+        title: "Anvil Unified Fitness & Nutrition API",
+        version: "0.1.0",
         description:
           "AI-first REST API combining SparkyFitness nutrition/AI meal logging with a high-precision Hevy-style strength tracking & routine engine. Authenticate using a Web Session JWT or a scoped API key (`Authorization: Bearer isk_...`).",
       },
@@ -115,7 +115,7 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
     configuration: {
       url: "/api/openapi.json",
       theme: "kepler",
-      metaData: { title: "IronSpark API Reference" },
+      metaData: { title: "Anvil API Reference" },
     },
   });
 

@@ -69,7 +69,7 @@ export function AppUpdateCard() {
   const handleInstallUpdate = async () => {
     if (!updateInfo?.apkAsset) {
       window.open(
-        updateInfo?.releaseUrl ?? `https://github.com/${GITHUB_REPO}/releases/latest`,
+        updateInfo?.releaseUrl ?? `https://github.com/${GITHUB_REPO}/releases`,
         "_blank"
       );
       return;
@@ -89,7 +89,7 @@ export function AppUpdateCard() {
       if (!perm.granted) {
         setNeedsPermission(true);
         setDownloading(false);
-        toast("Allow IronSpark to install unknown apps, then tap Install again.", "info");
+        toast("Allow Anvil to install unknown apps, then tap Install again.", "info");
         return;
       }
       listener = await AppUpdater.addListener("downloadProgress", (evt) => {
@@ -185,7 +185,7 @@ export function AppUpdateCard() {
           {checking ? "Checking..." : "Check for Updates"}
         </Button>
         <a
-          href={`https://github.com/${GITHUB_REPO}/releases/latest`}
+          href={`https://github.com/${GITHUB_REPO}/releases`}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A2230] border border-white/10 px-3 py-1.5 text-xs font-medium text-[#E5E7EB] hover:bg-[#243044]"
@@ -196,7 +196,7 @@ export function AppUpdateCard() {
           <a
             href={
               updateInfo?.apkAsset?.url ??
-              `https://github.com/${GITHUB_REPO}/releases/latest`
+              `https://github.com/${GITHUB_REPO}/releases`
             }
             target="_blank"
             rel="noreferrer"
@@ -217,7 +217,7 @@ export function AppUpdateCard() {
       {updateInfo && (
         <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
               {updateInfo.updateAvailable ? (
                 <>
                   <Download className="w-4 h-4 text-[#34D399]" />
@@ -228,6 +228,9 @@ export function AppUpdateCard() {
                   <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
                   Up to date ({updateInfo.tagName})
                 </>
+              )}
+              {updateInfo.prerelease && (
+                <Badge tone="amber">Pre-release</Badge>
               )}
             </div>
             {updateInfo.apkAsset && (
@@ -262,7 +265,7 @@ export function AppUpdateCard() {
             <div className="rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 p-3 space-y-2">
               <div className="flex items-center gap-2 text-xs font-medium text-[#FBBF24]">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
-                Android requires permission to install updates from IronSpark.
+                Android requires permission to install updates from Anvil.
               </div>
               <Button
                 size="sm"

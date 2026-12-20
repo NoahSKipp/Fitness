@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
+import type { PluginListenerHandle } from "@capacitor/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAuthStore } from "./stores/auth-store";
 import { useActiveWorkoutStore } from "./stores/active-workout-store";
+import { isNativeAndroid } from "./lib/platform";
+import { AppUpdater } from "./lib/updater";
 import { AppShell, type NavTab } from "./components/layout/AppShell";
 import { ToastProvider } from "./components/ui/primitives";
 import { BrandLogo, BrandWordmark } from "./components/ui/BrandMark";
@@ -23,8 +26,8 @@ const queryClient = new QueryClient({
   },
 });
 
-function IronSparkApp() {
-  const { user, initialized, hydrate, completeExternalLogin, setExternalError } = useAuthStore();
+function AnvilApp() {
+  const { user, initialized, hydrate, handleAuthCallbackUrl } = useAuthStore();
   const hydrateActiveWorkout = useActiveWorkoutStore((s) => s.hydrateFromServer);
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [detailExerciseId, setDetailExerciseId] = useState<string | null>(null);
@@ -33,24 +36,90 @@ function IronSparkApp() {
     void hydrate();
   }, [hydrate]);
 
-  // Listen for Android deep-link Authentik SSO callbacks from MainActivity
+  // Resilient Android deep-link Authentik SSO callback handling (window buffer + native buffer + plugin/window events + resume polling)
   useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent<{ url?: string }>).detail;
-      const rawUrl = detail?.url;
-      if (!rawUrl || !rawUrl.includes("#")) return;
-      const params = new URLSearchParams(rawUrl.split("#")[1] ?? "");
-      const token = params.get("auth_token");
-      const error = params.get("auth_error");
-      if (error) {
-        setExternalError(error);
-      } else if (token) {
-        void completeExternalLogin(token);
+    let active = true;
+    let pluginListener: PluginListenerHandle | null = null;
+
+    const drainPending = async () => {
+      if (!active) return;
+      if (window.__pendingAnvilAuthUrl) {
+        const url = window.__pendingAnvilAuthUrl;
+        delete window.__pendingAnvilAuthUrl;
+        await handleAuthCallbackUrl(url);
+      }
+      if (isNativeAndroid()) {
+        try {
+          const res = await AppUpdater.getPendingAuthCallback();
+          if (res?.url) {
+            await handleAuthCallbackUrl(res.url);
+          }
+        } catch {
+          // ignore if plugin unavailable
+        }
       }
     };
-    window.addEventListener("ironsparkAuthCallback", handler);
-    return () => window.removeEventListener("ironsparkAuthCallback", handler);
-  }, [completeExternalLogin, setExternalError]);
+
+    const onWindowAuthEvent = (event: Event) => {
+      const url =
+        (event as CustomEvent<{ url?: string }>).detail?.url ??
+        (event as Event & { url?: string }).url;
+      if (isNativeAndroid()) {
+        void AppUpdater.getPendingAuthCallback().catch(() => {});
+      }
+      if (url) {
+        void handleAuthCallbackUrl(url);
+      } else {
+        void drainPending();
+      }
+    };
+
+    const onResume = () => {
+      void drainPending();
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void drainPending();
+      }
+    };
+
+    void drainPending();
+    window.addEventListener("anvilAuthCallback", onWindowAuthEvent);
+    window.addEventListener("anvilAppResume", onResume);
+    window.addEventListener("focus", onResume);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    if (isNativeAndroid()) {
+      void AppUpdater.addListener("authCallback", (evt) => {
+        void AppUpdater.getPendingAuthCallback().catch(() => {});
+        if (evt?.url) {
+          void handleAuthCallbackUrl(evt.url);
+        } else {
+          void drainPending();
+        }
+      })
+        .then((handle) => {
+          if (!active) {
+            void handle.remove();
+          } else {
+            pluginListener = handle;
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      active = false;
+      window.removeEventListener("anvilAuthCallback", onWindowAuthEvent);
+      window.removeEventListener("anvilAppResume", onResume);
+      window.removeEventListener("focus", onResume);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (pluginListener) {
+        void pluginListener.remove().catch(() => {});
+      }
+    };
+  }, [handleAuthCallbackUrl]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -103,7 +172,7 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <IronSparkApp />
+        <AnvilApp />
       </ToastProvider>
     </QueryClientProvider>
   );

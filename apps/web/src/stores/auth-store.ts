@@ -1,6 +1,14 @@
 import { create } from "zustand";
 import { apiGet, apiPatch, apiPost, getStoredToken, setStoredToken } from "../lib/api";
+import { isNativeAndroid } from "../lib/platform";
+import { AppUpdater } from "../lib/updater";
 import type { User } from "../lib/types";
+
+declare global {
+  interface Window {
+    __pendingAnvilAuthUrl?: string;
+  }
+}
 
 export interface AuthProvidersInfo {
   local_enabled: boolean;
@@ -21,6 +29,7 @@ interface AuthState {
   clearExternalError: () => void;
   setExternalError: (msg: string | null) => void;
   hydrate: () => Promise<void>;
+  handleAuthCallbackUrl: (rawUrl: string | null | undefined) => Promise<boolean>;
   completeExternalLogin: (token: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
@@ -28,17 +37,37 @@ interface AuthState {
   updatePreferences: (patch: Partial<User>) => Promise<User>;
 }
 
+let lastHandledAuthCallbackUrl: string | null = null;
+
+function parseAuthCallbackUrl(rawUrl: string): { authToken: string | null; authError: string | null } {
+  let paramStr = "";
+  const hashIdx = rawUrl.indexOf("#");
+  if (hashIdx >= 0) {
+    paramStr = rawUrl.slice(hashIdx + 1);
+  } else {
+    const queryIdx = rawUrl.indexOf("?");
+    if (queryIdx >= 0) {
+      paramStr = rawUrl.slice(queryIdx + 1);
+    }
+  }
+  if (!paramStr || (!paramStr.includes("auth_token=") && !paramStr.includes("auth_error="))) {
+    return { authToken: null, authError: null };
+  }
+  const params = new URLSearchParams(paramStr);
+  return {
+    authToken: params.get("auth_token"),
+    authError: params.get("auth_error"),
+  };
+}
+
 function consumeAuthHash(): { authToken: string | null; authError: string | null } {
   if (typeof window === "undefined" || !window.location.hash) {
     return { authToken: null, authError: null };
   }
-  const rawHash = window.location.hash.replace(/^#/, "");
-  if (!rawHash.includes("auth_token=") && !rawHash.includes("auth_error=")) {
+  const { authToken, authError } = parseAuthCallbackUrl(window.location.hash);
+  if (!authToken && !authError) {
     return { authToken: null, authError: null };
   }
-  const params = new URLSearchParams(rawHash);
-  const authToken = params.get("auth_token");
-  const authError = params.get("auth_error");
   try {
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
   } catch {
@@ -47,7 +76,24 @@ function consumeAuthHash(): { authToken: string | null; authError: string | null
   return { authToken, authError };
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+async function drainPendingNativeAuthUrl(): Promise<string | null> {
+  let found: string | null = null;
+  if (typeof window !== "undefined" && window.__pendingAnvilAuthUrl) {
+    found = window.__pendingAnvilAuthUrl;
+    delete window.__pendingAnvilAuthUrl;
+  }
+  if (isNativeAndroid()) {
+    try {
+      const res = await AppUpdater.getPendingAuthCallback();
+      if (res?.url) found = res.url;
+    } catch {
+      // ignore if plugin call unavailable
+    }
+  }
+  return found;
+}
+
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   token: getStoredToken(),
   initialized: false,
@@ -56,6 +102,22 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   clearExternalError: () => set({ externalError: null }),
   setExternalError: (msg) => set({ externalError: msg }),
+
+  handleAuthCallbackUrl: async (rawUrl) => {
+    if (!rawUrl || rawUrl === lastHandledAuthCallbackUrl) return false;
+    const { authToken, authError } = parseAuthCallbackUrl(rawUrl);
+    if (!authToken && !authError) return false;
+    lastHandledAuthCallbackUrl = rawUrl;
+    if (typeof window !== "undefined") {
+      delete window.__pendingAnvilAuthUrl;
+    }
+    if (authError) {
+      set({ externalError: authError, initialized: true });
+    } else if (authToken) {
+      await get().completeExternalLogin(authToken);
+    }
+    return true;
+  },
 
   completeExternalLogin: async (token: string) => {
     set({ loading: true, externalError: null });
@@ -76,7 +138,19 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   hydrate: async () => {
-    const { authToken, authError } = consumeAuthHash();
+    let { authToken, authError } = consumeAuthHash();
+    if (!authToken && !authError) {
+      const pendingUrl = await drainPendingNativeAuthUrl();
+      if (pendingUrl) {
+        const parsed = parseAuthCallbackUrl(pendingUrl);
+        if (parsed.authToken || parsed.authError) {
+          lastHandledAuthCallbackUrl = pendingUrl;
+          authToken = parsed.authToken;
+          authError = parsed.authError;
+        }
+      }
+    }
+
     if (authError) {
       set({ user: null, token: null, initialized: true, externalError: authError });
       return;
@@ -108,6 +182,12 @@ export const useAuthStore = create<AuthState>((set) => ({
       }
     } catch {
       // ignore if offline or proxy headers absent
+    }
+
+    // Guard against clobbering a concurrent deep-link external login that completed during hydrate
+    if (get().user || get().token || get().loading) {
+      set({ initialized: true });
+      return;
     }
 
     set({ user: null, token: null, initialized: true });
@@ -149,6 +229,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       await apiPost("/api/v1/auth/logout");
     } catch {
       // ignore
+    }
+    lastHandledAuthCallbackUrl = null;
+    if (typeof window !== "undefined") {
+      delete window.__pendingAnvilAuthUrl;
     }
     setStoredToken(null);
     set({ user: null, token: null });

@@ -21,7 +21,7 @@ export interface NormalizedExternalFood {
 }
 
 const FETCH_TIMEOUT_MS = 6500;
-const USER_AGENT = "IronSpark-Fitness/1.0 (self-hosted nutrition tracker)";
+const USER_AGENT = "Anvil-Fitness/0.1 (self-hosted nutrition tracker)";
 
 function num(val: unknown): number {
   const n = typeof val === "string" ? parseFloat(val) : typeof val === "number" ? val : 0;

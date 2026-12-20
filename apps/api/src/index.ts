@@ -28,12 +28,12 @@ async function start() {
   process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
   await app.listen({ port: cfg.PORT, host: "0.0.0.0" });
-  console.log(`IronSpark API listening on http://0.0.0.0:${cfg.PORT}`);
+  console.log(`Anvil API listening on http://0.0.0.0:${cfg.PORT}`);
   console.log(`API docs available at http://localhost:${cfg.PORT}/api/docs`);
 }
 
 start().catch(async (err) => {
-  console.error("Failed to start IronSpark server:", err);
+  console.error("Failed to start Anvil server:", err);
   await closeDb();
   process.exit(1);
 });

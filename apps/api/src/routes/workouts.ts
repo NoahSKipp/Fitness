@@ -434,7 +434,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       const csv = await exportHevyCsvForUser(getDb(), request.auth.userId);
       reply.header("Content-Type", "text/csv; charset=utf-8");
-      reply.header("Content-Disposition", 'attachment; filename="ironspark-hevy-export.csv"');
+      reply.header("Content-Disposition", 'attachment; filename="anvil-hevy-export.csv"');
       return reply.send(csv);
     }
   );

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build/publish (e.g. v1.0.1)"
+        description: "Release tag to build/publish (e.g. v0.1.0)"
         required: false
         type: string
 
@@ -67,10 +67,16 @@ jobs:
             VER_NAME="$(node -p "require('./apps/web/package.json').version")"
             TAG_NAME="v${VER_NAME}"
           fi
-          VER_CODE=$((100 + GITHUB_RUN_NUMBER))
+          VER_CODE=$((200 + GITHUB_RUN_NUMBER))
+          if [[ "$VER_NAME" == 0.* || "$VER_NAME" == *-* ]]; then
+            IS_PRERELEASE="true"
+          else
+            IS_PRERELEASE="false"
+          fi
           echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
           echo "version_code=${VER_CODE}" >> "$GITHUB_OUTPUT"
           echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
 
       - name: Decode signing keystore
         env:
@@ -99,7 +105,7 @@ jobs:
         id: pkg
         run: |
           APK_SRC="apps/web/android/app/build/outputs/apk/release/app-release.apk"
-          APK_OUT="ironspark-${{ steps.ver.outputs.tag_name }}-release.apk"
+          APK_OUT="anvil-${{ steps.ver.outputs.tag_name }}-release.apk"
           cp "$APK_SRC" "$APK_OUT"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --verbose --print-certs "$APK_OUT"
@@ -124,12 +130,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag_name }}
-          name: IronSpark ${{ steps.ver.outputs.tag_name }}
+          name: Anvil ${{ steps.ver.outputs.tag_name }}
+          prerelease: ${{ steps.ver.outputs.prerelease == 'true' }}
           generate_release_notes: true
           body: |
-            Signed Android release APK for **IronSpark** (`com.ironspark.app`).
+            Signed Android release APK for **Anvil** (`com.ironspark.app`).
 
-            - **First-time setup:** Open the app, enter your self-hosted IronSpark server URL (`https://fitness.yourdomain.com` or `http://<LAN-IP>:3000`), tap **Test & Save Server**, then sign in.
+            - **First-time setup:** Open the app, enter your self-hosted Anvil server URL (`https://fitness.yourdomain.com` or `http://<LAN-IP>:3000`), tap **Test & Save Server**, then sign in.
+            - **Upgrading from IronSpark:** Uses the same signing key & package ID (`com.ironspark.app`), so it installs cleanly in-place without losing your server URL or saved drafts.
             - **In-app updates:** Go to **Settings → App Updates & Android APK → Check for Updates** to download and install newer signed releases directly.
             - **Checksum verification:** `sha256sum -c ${{ steps.pkg.outputs.sha_file }}`
           files: |

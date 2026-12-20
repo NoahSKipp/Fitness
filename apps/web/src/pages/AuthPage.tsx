@@ -77,7 +77,7 @@ export function AuthPage() {
     clearExternalError();
     setError(null);
     if (native && !connectedUrl) {
-      setError("Connect to your IronSpark server URL above first.");
+      setError("Connect to your Anvil server URL above first.");
       return;
     }
     const platform = isNativeAndroid() ? "android" : "web";
@@ -98,7 +98,7 @@ export function AuthPage() {
     setError(null);
     clearExternalError();
     if (native && !connectedUrl) {
-      setError("Connect to your IronSpark server URL above first.");
+      setError("Connect to your Anvil server URL above first.");
       return;
     }
     try {

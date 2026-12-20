@@ -19,6 +19,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Arrays;
@@ -38,7 +39,36 @@ public class AppUpdaterPlugin extends Plugin {
             "github-releases.githubusercontent.com"
     ));
 
+    private static volatile WeakReference<AppUpdaterPlugin> activeInstance = new WeakReference<>(null);
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    @Override
+    public void load() {
+        super.load();
+        activeInstance = new WeakReference<>(this);
+        String pending = MainActivity.peekPendingAuthCallback();
+        if (pending != null) {
+            emitAuthCallback(pending);
+        }
+    }
+
+    public static void emitAuthCallback(String url) {
+        if (url == null || url.isEmpty()) return;
+        AppUpdaterPlugin inst = activeInstance.get();
+        if (inst != null) {
+            JSObject data = new JSObject();
+            data.put("url", url);
+            inst.notifyListeners("authCallback", data, true);
+        }
+    }
+
+    @PluginMethod
+    public void getPendingAuthCallback(PluginCall call) {
+        String url = MainActivity.consumePendingAuthCallback();
+        JSObject ret = new JSObject();
+        ret.put("url", url);
+        call.resolve(ret);
+    }
 
     private boolean isTrustedHost(String host) {
         if (host == null) return false;
@@ -57,7 +87,7 @@ public class AppUpdaterPlugin extends Plugin {
                     ? info.getLongVersionCode()
                     : info.versionCode;
             JSObject ret = new JSObject();
-            ret.put("versionName", info.versionName != null ? info.versionName : "1.0.0");
+            ret.put("versionName", info.versionName != null ? info.versionName : "0.1.0");
             ret.put("versionCode", versionCode);
             ret.put("packageName", ctx.getPackageName());
             call.resolve(ret);
@@ -118,7 +148,7 @@ public class AppUpdaterPlugin extends Plugin {
     @PluginMethod
     public void downloadAndInstall(PluginCall call) {
         String rawUrl = call.getString("url");
-        String fileName = call.getString("fileName", "ironspark-update.apk");
+        String fileName = call.getString("fileName", "anvil-update.apk");
         if (rawUrl == null || rawUrl.trim().isEmpty()) {
             call.reject("Missing APK download URL");
             return;
@@ -158,7 +188,7 @@ public class AppUpdaterPlugin extends Plugin {
                     conn.setInstanceFollowRedirects(false);
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(30000);
-                    conn.setRequestProperty("User-Agent", "IronSpark-Android-Updater");
+                    conn.setRequestProperty("User-Agent", "Anvil-Android-Updater");
                     conn.connect();
 
                     int code = conn.getResponseCode();
@@ -262,6 +292,7 @@ public class AppUpdaterPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
+        activeInstance = new WeakReference<>(null);
         executor.shutdownNow();
         super.handleOnDestroy();
     }

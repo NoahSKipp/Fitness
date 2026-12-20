@@ -9,6 +9,7 @@ export interface DownloadProgressEvent {
 
 export interface AppUpdaterPlugin {
   getAppInfo(): Promise<{ versionName: string; versionCode: number; packageName: string }>;
+  getPendingAuthCallback(): Promise<{ url: string | null }>;
   canInstallPackages(): Promise<{ granted: boolean }>;
   openInstallPermissionSettings(): Promise<void>;
   openExternalUrl(options: { url: string }): Promise<void>;
@@ -20,6 +21,10 @@ export interface AppUpdaterPlugin {
   addListener(
     eventName: "downloadProgress",
     listenerFunc: (event: DownloadProgressEvent) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: "authCallback",
+    listenerFunc: (event: { url?: string }) => void
   ): Promise<PluginListenerHandle>;
 }
 
@@ -35,6 +40,7 @@ export interface UpdateCheckResult {
   currentVersion: string;
   latestVersion: string;
   tagName: string;
+  prerelease: boolean;
   updateAvailable: boolean;
   releaseUrl: string;
   publishedAt: string | null;
@@ -42,21 +48,54 @@ export interface UpdateCheckResult {
   apkAsset: ReleaseAssetInfo | null;
 }
 
-function parseSemver(v: string): [number, number, number] {
-  const cleaned = v.trim().replace(/^v/i, "").split("-")[0];
-  const parts = cleaned.split(".").map((p) => parseInt(p, 10));
-  return [
-    Number.isFinite(parts[0]) ? parts[0] : 0,
-    Number.isFinite(parts[1]) ? parts[1] : 0,
-    Number.isFinite(parts[2]) ? parts[2] : 0,
-  ];
+interface ParsedSemver {
+  major: number;
+  minor: number;
+  patch: number;
+  prerelease: string[];
+}
+
+function parseSemver(v: string): ParsedSemver {
+  const withoutPrefix = v.trim().replace(/^v/i, "");
+  const [corePart, prePart] = withoutPrefix.split("-", 2);
+  const core = corePart.split(".").map((p) => parseInt(p, 10));
+  return {
+    major: Number.isFinite(core[0]) ? core[0] : 0,
+    minor: Number.isFinite(core[1]) ? core[1] : 0,
+    patch: Number.isFinite(core[2]) ? core[2] : 0,
+    prerelease: prePart ? prePart.split(".").filter(Boolean) : [],
+  };
 }
 
 export function compareSemver(a: string, b: string): number {
   const pa = parseSemver(a);
   const pb = parseSemver(b);
-  for (let i = 0; i < 3; i++) {
-    if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  if (pa.major !== pb.major) return pa.major - pb.major;
+  if (pa.minor !== pb.minor) return pa.minor - pb.minor;
+  if (pa.patch !== pb.patch) return pa.patch - pb.patch;
+
+  const aPre = pa.prerelease;
+  const bPre = pb.prerelease;
+  if (aPre.length === 0 && bPre.length === 0) return 0;
+  if (aPre.length === 0) return 1;
+  if (bPre.length === 0) return -1;
+
+  const len = Math.max(aPre.length, bPre.length);
+  for (let i = 0; i < len; i++) {
+    const ai = aPre[i];
+    const bi = bPre[i];
+    if (ai === undefined) return -1;
+    if (bi === undefined) return 1;
+    const aNum = /^\d+$/.test(ai);
+    const bNum = /^\d+$/.test(bi);
+    if (aNum && bNum) {
+      const diff = Number(ai) - Number(bi);
+      if (diff !== 0) return diff;
+    } else if (aNum !== bNum) {
+      return aNum ? -1 : 1;
+    } else if (ai !== bi) {
+      return ai < bi ? -1 : 1;
+    }
   }
   return 0;
 }
@@ -77,9 +116,20 @@ export async function getCurrentAppVersion(): Promise<string> {
   return APP_VERSION;
 }
 
+interface GitHubRelease {
+  tag_name?: string;
+  name?: string;
+  draft?: boolean;
+  prerelease?: boolean;
+  html_url?: string;
+  body?: string;
+  published_at?: string;
+  assets?: Array<{ name: string; browser_download_url: string; size: number }>;
+}
+
 export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
   const currentVersion = await getCurrentAppVersion();
-  const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+  const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`, {
     headers: { Accept: "application/vnd.github+json" },
   });
 
@@ -90,13 +140,23 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
     throw new Error(`Update check failed (HTTP ${res.status})`);
   }
 
-  const data = (await res.json()) as {
-    tag_name?: string;
-    html_url?: string;
-    body?: string;
-    published_at?: string;
-    assets?: Array<{ name: string; browser_download_url: string; size: number }>;
-  };
+  const allReleases = ((await res.json()) as GitHubRelease[]).filter((r) => !r.draft && Boolean(r.tag_name));
+  if (allReleases.length === 0) {
+    throw new Error("No GitHub release published yet.");
+  }
+
+  const anvilReleases = allReleases.filter((r) => {
+    const hasAnvilApk = (r.assets ?? []).some((a) => {
+      const lower = a.name.toLowerCase();
+      return lower.startsWith("anvil-") && lower.endsWith(".apk");
+    });
+    const isAnvilName = (r.name ?? "").toLowerCase().startsWith("anvil");
+    return hasAnvilApk || isAnvilName;
+  });
+
+  const candidates = anvilReleases.length > 0 ? anvilReleases : allReleases;
+  candidates.sort((a, b) => compareSemver(b.tag_name ?? "0.0.0", a.tag_name ?? "0.0.0"));
+  const data = candidates[0];
 
   const tagName = data.tag_name ?? `v${currentVersion}`;
   const latestVersion = tagName.replace(/^v/i, "");
@@ -106,8 +166,9 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
     currentVersion,
     latestVersion,
     tagName,
+    prerelease: Boolean(data.prerelease),
     updateAvailable: isNewerVersion(latestVersion, currentVersion),
-    releaseUrl: data.html_url ?? `https://github.com/${GITHUB_REPO}/releases/latest`,
+    releaseUrl: data.html_url ?? `https://github.com/${GITHUB_REPO}/releases`,
     publishedAt: data.published_at ?? null,
     releaseNotes: (data.body ?? "").trim(),
     apkAsset: apk

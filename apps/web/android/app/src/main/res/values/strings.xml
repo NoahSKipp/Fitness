@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">IronSpark</string>
-    <string name="title_activity_main">IronSpark</string>
+    <string name="app_name">Anvil</string>
+    <string name="title_activity_main">Anvil</string>
     <string name="package_name">com.ironspark.app</string>
     <string name="custom_url_scheme">com.ironspark.app</string>
 </resources>
