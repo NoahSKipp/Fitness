@@ -1,17 +1,28 @@
-import type { FastifyPluginAsync } from "fastify";
+import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { LoginSchema, RegisterSchema, UpdateProfileSchema } from "@ironspark/shared";
 import { getDb } from "../db/client.js";
 import { nutritionGoals, users } from "../db/schema.js";
 import { getConfig } from "../config.js";
-import { hashPassword, verifyPassword } from "../services/crypto.js";
+import { decryptSecret, encryptSecret, hashPassword, verifyPassword } from "../services/crypto.js";
+import {
+  discoverOidcMetadata,
+  exchangeCodeForProfile,
+  extractGroups,
+  generatePkcePair,
+  isAuthentikConfigured,
+  provisionOrLinkAuthentikUser,
+  type AuthentikError,
+} from "../services/authentik.js";
 
 function serializeUser(u: typeof users.$inferSelect) {
   return {
     id: u.id,
     email: u.email,
     display_name: u.displayName,
+    auth_provider: u.authProvider,
     weight_unit: u.weightUnit,
     measurement_unit: u.measurementUnit,
     water_unit: u.waterUnit,
@@ -24,8 +35,242 @@ function serializeUser(u: typeof users.$inferSelect) {
   };
 }
 
+function resolvePublicBaseUrl(request: FastifyRequest): string {
+  const configured = getConfig().AUTHENTIK_PUBLIC_BASE_URL.trim().replace(/\/+$/, "");
+  if (configured) return configured;
+  const protoHeader = request.headers["x-forwarded-proto"];
+  const hostHeader = request.headers["x-forwarded-host"] ?? request.headers.host ?? "localhost:3000";
+  const proto = (Array.isArray(protoHeader) ? protoHeader[0] : protoHeader)?.split(",")[0]?.trim() || request.protocol || "http";
+  const host = (Array.isArray(hostHeader) ? hostHeader[0] : hostHeader)?.split(",")[0]?.trim();
+  return `${proto}://${host}`;
+}
+
+function buildAuthRedirect(platform: "web" | "android", baseOrigin: string, hashParams: URLSearchParams): string {
+  const frag = hashParams.toString();
+  if (platform === "android") {
+    return `com.ironspark.app://auth/callback#${frag}`;
+  }
+  return `${baseOrigin}/#${frag}`;
+}
+
+function headerStr(val: string | string[] | undefined): string {
+  if (!val) return "";
+  return (Array.isArray(val) ? val[0] : val).trim();
+}
+
 export const authRoutes: FastifyPluginAsync = async (fastify) => {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
+
+  app.get(
+    "/providers",
+    {
+      schema: {
+        tags: ["Auth"],
+        summary: "List enabled authentication providers (local + Authentik OIDC/proxy)",
+      },
+    },
+    async () => {
+      const cfg = getConfig();
+      return {
+        local_enabled: true,
+        registration_enabled: cfg.ALLOW_REGISTRATION,
+        authentik: {
+          enabled: isAuthentikConfigured(cfg),
+          label: cfg.AUTHENTIK_BUTTON_LABEL,
+          proxy_auth: cfg.AUTHENTIK_TRUST_PROXY_HEADERS,
+        },
+      };
+    }
+  );
+
+  app.get(
+    "/authentik/start",
+    {
+      schema: {
+        tags: ["Auth"],
+        summary: "Start Authentik OIDC Authorization Code + PKCE login flow",
+        querystring: z.object({
+          platform: z.enum(["web", "android"]).default("web"),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const cfg = getConfig();
+      if (!isAuthentikConfigured(cfg)) {
+        return reply.code(404).send({
+          error: "authentik_disabled",
+          message: "Authentik OIDC is not enabled on this server.",
+        });
+      }
+
+      const baseOrigin = resolvePublicBaseUrl(request);
+      const redirectUri = `${baseOrigin}/api/v1/auth/authentik/callback`;
+      const { codeVerifier, codeChallenge } = generatePkcePair();
+      const state = app.jwt.sign(
+        {
+          kind: "oidc_state",
+          cv: encryptSecret(codeVerifier),
+          platform: request.query.platform,
+          redirect_uri: redirectUri,
+          base_origin: baseOrigin,
+        },
+        { expiresIn: "10m" }
+      );
+
+      const meta = await discoverOidcMetadata(cfg.AUTHENTIK_ISSUER_URL);
+      const authUrl = new URL(meta.authorization_endpoint);
+      authUrl.searchParams.set("response_type", "code");
+      authUrl.searchParams.set("client_id", cfg.AUTHENTIK_CLIENT_ID.trim());
+      authUrl.searchParams.set("redirect_uri", redirectUri);
+      authUrl.searchParams.set("scope", cfg.AUTHENTIK_SCOPES.trim() || "openid profile email groups");
+      authUrl.searchParams.set("state", state);
+      authUrl.searchParams.set("code_challenge", codeChallenge);
+      authUrl.searchParams.set("code_challenge_method", "S256");
+
+      return reply.redirect(authUrl.toString());
+    }
+  );
+
+  app.get(
+    "/authentik/callback",
+    {
+      schema: {
+        tags: ["Auth"],
+        summary: "Authentik OIDC callback endpoint (redirects back to Web or Android deep link)",
+        querystring: z.object({
+          code: z.string().optional(),
+          state: z.string().optional(),
+          error: z.string().optional(),
+          error_description: z.string().optional(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const cfg = getConfig();
+      const fallbackBase = resolvePublicBaseUrl(request);
+      let platform: "web" | "android" = "web";
+      let baseOrigin = fallbackBase;
+
+      const failRedirect = (msg: string) =>
+        reply.redirect(buildAuthRedirect(platform, baseOrigin, new URLSearchParams({ auth_error: msg })));
+
+      if (!isAuthentikConfigured(cfg)) {
+        return failRedirect("Authentik OIDC is not enabled on this server.");
+      }
+
+      if (!request.query.state) {
+        return failRedirect("Missing OAuth state parameter.");
+      }
+
+      let statePayload: {
+        kind?: string;
+        cv?: string;
+        platform?: "web" | "android";
+        redirect_uri?: string;
+        base_origin?: string;
+      };
+      try {
+        statePayload = app.jwt.verify<typeof statePayload>(request.query.state);
+        if (statePayload.kind !== "oidc_state" || !statePayload.cv || !statePayload.redirect_uri) {
+          throw new Error("Invalid state payload");
+        }
+        platform = statePayload.platform === "android" ? "android" : "web";
+        if (statePayload.base_origin) baseOrigin = statePayload.base_origin;
+      } catch {
+        return failRedirect("Login session expired or state was invalid. Please try again.");
+      }
+
+      if (request.query.error) {
+        return failRedirect(request.query.error_description || request.query.error);
+      }
+
+      if (!request.query.code) {
+        return failRedirect("Authentik did not return an authorization code.");
+      }
+
+      try {
+        const codeVerifier = decryptSecret(statePayload.cv);
+        const profile = await exchangeCodeForProfile({
+          cfg,
+          code: request.query.code,
+          codeVerifier,
+          redirectUri: statePayload.redirect_uri,
+        });
+        const user = await provisionOrLinkAuthentikUser(getDb(), profile, cfg);
+        const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
+
+        if (platform === "web") {
+          reply.setCookie("ironspark_token", token, {
+            path: "/",
+            httpOnly: true,
+            sameSite: "lax",
+            maxAge: 60 * 60 * 24 * 30,
+          });
+        }
+
+        return reply.redirect(
+          buildAuthRedirect(platform, baseOrigin, new URLSearchParams({ auth_token: token }))
+        );
+      } catch (err) {
+        const e = err as AuthentikError;
+        return failRedirect(e?.message || "Authentik sign-in failed.");
+      }
+    }
+  );
+
+  app.post(
+    "/authentik/proxy",
+    {
+      schema: {
+        tags: ["Auth"],
+        summary: "Authenticate via Authentik forward-auth proxy headers (opt-in)",
+      },
+    },
+    async (request, reply) => {
+      const cfg = getConfig();
+      if (!cfg.AUTHENTIK_TRUST_PROXY_HEADERS) {
+        return reply.code(404).send({
+          error: "proxy_auth_disabled",
+          message: "Authentik forward-auth header login is disabled.",
+        });
+      }
+
+      const email = headerStr(request.headers["x-authentik-email"]);
+      const sub = headerStr(request.headers["x-authentik-uid"]) || email;
+      const username = headerStr(request.headers["x-authentik-username"]);
+      const displayName = headerStr(request.headers["x-authentik-name"]) || username || email.split("@")[0];
+      const groups = extractGroups(request.headers["x-authentik-groups"]);
+
+      if (!email || !sub) {
+        return reply.code(401).send({
+          error: "missing_proxy_headers",
+          message: "Missing X-authentik-email / X-authentik-uid headers.",
+        });
+      }
+
+      try {
+        const user = await provisionOrLinkAuthentikUser(
+          getDb(),
+          { sub, email: email.toLowerCase(), displayName: displayName || "Athlete", groups },
+          cfg
+        );
+        const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
+        reply.setCookie("ironspark_token", token, {
+          path: "/",
+          httpOnly: true,
+          sameSite: "lax",
+          maxAge: 60 * 60 * 24 * 30,
+        });
+        return reply.send({ token, user: serializeUser(user) });
+      } catch (err) {
+        const e = err as AuthentikError;
+        return reply.code(e.statusCode ?? 403).send({
+          error: e.code ?? "proxy_auth_failed",
+          message: e.message,
+        });
+      }
+    }
+  );
 
   app.post(
     "/register",

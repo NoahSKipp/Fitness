@@ -15,6 +15,13 @@
       "when": 1797789400000,
       "tag": "0001_hevy_alignment",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797793000000,
+      "tag": "0002_authentik_oidc",
+      "breakpoints": true
     }
   ]
 }

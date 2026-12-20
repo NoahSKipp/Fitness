@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Flame } from "lucide-react";
 import { useAuthStore } from "./stores/auth-store";
 import { useActiveWorkoutStore } from "./stores/active-workout-store";
 import { AppShell, type NavTab } from "./components/layout/AppShell";
 import { ToastProvider } from "./components/ui/primitives";
+import { BrandLogo, BrandWordmark } from "./components/ui/BrandMark";
 import { AuthPage } from "./pages/AuthPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { NutritionPage } from "./pages/NutritionPage";
@@ -24,7 +24,7 @@ const queryClient = new QueryClient({
 });
 
 function IronSparkApp() {
-  const { user, initialized, hydrate } = useAuthStore();
+  const { user, initialized, hydrate, completeExternalLogin, setExternalError } = useAuthStore();
   const hydrateActiveWorkout = useActiveWorkoutStore((s) => s.hydrateFromServer);
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [detailExerciseId, setDetailExerciseId] = useState<string | null>(null);
@@ -32,6 +32,25 @@ function IronSparkApp() {
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  // Listen for Android deep-link Authentik SSO callbacks from MainActivity
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ url?: string }>).detail;
+      const rawUrl = detail?.url;
+      if (!rawUrl || !rawUrl.includes("#")) return;
+      const params = new URLSearchParams(rawUrl.split("#")[1] ?? "");
+      const token = params.get("auth_token");
+      const error = params.get("auth_error");
+      if (error) {
+        setExternalError(error);
+      } else if (token) {
+        void completeExternalLogin(token);
+      }
+    };
+    window.addEventListener("ironsparkAuthCallback", handler);
+    return () => window.removeEventListener("ironsparkAuthCallback", handler);
+  }, [completeExternalLogin, setExternalError]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -45,11 +64,9 @@ function IronSparkApp() {
 
   if (!initialized) {
     return (
-      <div className="min-h-screen bg-[#0B0E14] flex flex-col items-center justify-center gap-3">
-        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#10B981] flex items-center justify-center animate-pulse">
-          <Flame className="w-6 h-6 text-white" />
-        </div>
-        <div className="text-xs text-[#6B7280]">Loading IronSpark...</div>
+      <div className="min-h-screen bg-[#000000] flex flex-col items-center justify-center gap-4">
+        <BrandLogo className="w-16 h-16 animate-pulse" />
+        <BrandWordmark size="md" />
       </div>
     );
   }

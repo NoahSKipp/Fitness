@@ -14,7 +14,12 @@
   --color-danger: #F43F5E;
   --color-cyan: #06B6D4;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Chakra Petch", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.font-display {
+  font-family: "Chakra Petch", "Inter", system-ui, sans-serif;
 }
 
 @layer base {

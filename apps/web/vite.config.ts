@@ -21,13 +21,13 @@ export default defineConfig({
       ? [
           VitePWA({
             registerType: "autoUpdate",
-            includeAssets: ["icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"],
+            includeAssets: ["icons/logo.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"],
             manifest: {
-              name: "IronSpark — Fitness & Nutrition",
+              name: "IronSpark",
               short_name: "IronSpark",
-              description: "Self-hosted SparkyFitness nutrition & Hevy-style strength training platform",
-              theme_color: "#0B0E14",
-              background_color: "#0B0E14",
+              description: "Strength & Nutrition",
+              theme_color: "#000000",
+              background_color: "#000000",
               display: "standalone",
               orientation: "portrait",
               start_url: "/",

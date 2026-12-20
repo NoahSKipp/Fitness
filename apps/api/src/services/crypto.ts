@@ -9,6 +9,7 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  if (!hash.startsWith("$2")) return false;
   return bcrypt.compare(password, hash);
 }
 

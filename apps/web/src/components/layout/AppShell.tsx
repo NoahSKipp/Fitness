@@ -4,7 +4,6 @@ import {
   BarChart3,
   Download,
   Dumbbell,
-  Flame,
   LayoutDashboard,
   Play,
   Settings,
@@ -13,6 +12,7 @@ import {
 } from "lucide-react";
 import { formatDuration } from "@ironspark/shared";
 import { cn } from "../ui/primitives";
+import { BrandLogo, BrandWordmark } from "../ui/BrandMark";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
 import { checkForAppUpdate } from "../../lib/updater";
@@ -102,13 +102,8 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/[0.08] bg-[#0F141E]">
         <div className="flex items-center gap-3 px-5 py-5 border-b border-white/[0.06]">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#10B981] flex items-center justify-center shadow-lg shadow-[#2563EB]/20">
-            <Flame className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <div className="text-base font-bold tracking-tight text-white">IronSpark</div>
-            <div className="text-[11px] text-[#9CA3AF]">Fitness &amp; Nutrition</div>
-          </div>
+          <BrandLogo className="w-9 h-9" />
+          <BrandWordmark size="md" />
         </div>
 
         <nav className="flex-1 px-3 py-4 space-y-1">
@@ -170,10 +165,8 @@ export function AppShell({
         {/* Mobile Top Brand Header */}
         <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[#0B0E14]/90 backdrop-blur-md border-b border-white/[0.06] safe-pt">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#2563EB] to-[#10B981] flex items-center justify-center">
-              <Flame className="w-4 h-4 text-white" />
-            </div>
-            <span className="text-sm font-bold tracking-tight text-white">IronSpark</span>
+            <BrandLogo className="w-7 h-7" />
+            <BrandWordmark size="sm" />
           </div>
           <span className="text-xs font-medium text-[#9CA3AF] capitalize">{activeTab}</span>
         </header>

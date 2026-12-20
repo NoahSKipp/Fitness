@@ -91,21 +91,31 @@ export const prRecordTypeEnum = pgEnum("pr_record_type", [
 ]);
 
 // 1. Core, Auth & Settings
-export const users = pgTable("users", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
-  displayName: text("display_name").notNull(),
-  weightUnit: weightUnitEnum("weight_unit").notNull().default("kg"),
-  measurementUnit: measurementUnitEnum("measurement_unit").notNull().default("cm"),
-  waterUnit: waterUnitEnum("water_unit").notNull().default("ml"),
-  rpeMode: rpeModeEnum("rpe_mode").notNull().default("rpe"),
-  defaultRestSeconds: integer("default_rest_seconds").notNull().default(90),
-  restTimerSound: boolean("rest_timer_sound").notNull().default(true),
-  timezone: text("timezone").notNull().default("UTC"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    email: text("email").notNull().unique(),
+    passwordHash: text("password_hash").notNull(),
+    authProvider: text("auth_provider").notNull().default("local"),
+    oidcSubject: text("oidc_subject"),
+    displayName: text("display_name").notNull(),
+    weightUnit: weightUnitEnum("weight_unit").notNull().default("kg"),
+    measurementUnit: measurementUnitEnum("measurement_unit").notNull().default("cm"),
+    waterUnit: waterUnitEnum("water_unit").notNull().default("ml"),
+    rpeMode: rpeModeEnum("rpe_mode").notNull().default("rpe"),
+    defaultRestSeconds: integer("default_rest_seconds").notNull().default(90),
+    restTimerSound: boolean("rest_timer_sound").notNull().default(true),
+    timezone: text("timezone").notNull().default("UTC"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("users_provider_subject_uq")
+      .on(table.authProvider, table.oidcSubject)
+      .where(sql`${table.oidcSubject} IS NOT NULL`),
+  ]
+);
 
 export const apiKeys = pgTable(
   "api_keys",

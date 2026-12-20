@@ -11,6 +11,7 @@ export interface AppUpdaterPlugin {
   getAppInfo(): Promise<{ versionName: string; versionCode: number; packageName: string }>;
   canInstallPackages(): Promise<{ granted: boolean }>;
   openInstallPermissionSettings(): Promise<void>;
+  openExternalUrl(options: { url: string }): Promise<void>;
   downloadAndInstall(options: { url: string; fileName: string }): Promise<{
     started: boolean;
     needsPermission?: boolean;

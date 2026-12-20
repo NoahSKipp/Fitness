@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { AiProviderSchema } from "@ironspark/shared";
 
+const boolEnv = (defaultVal: string) =>
+  z
+    .string()
+    .default(defaultVal)
+    .transform((v) => v.toLowerCase() === "true" || v === "1");
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
@@ -24,6 +30,21 @@ const EnvSchema = z.object({
   OPENAI_BASE_URL: z.string().default("https://api.openai.com/v1"),
   OLLAMA_BASE_URL: z.string().default("http://host.docker.internal:11434"),
   AI_MODEL: z.string().default(""),
+
+  // Authentik OIDC & Forward-Auth Proxy
+  AUTHENTIK_ENABLED: boolEnv("false"),
+  AUTHENTIK_ISSUER_URL: z.string().default(""),
+  AUTHENTIK_CLIENT_ID: z.string().default(""),
+  AUTHENTIK_CLIENT_SECRET: z.string().default(""),
+  AUTHENTIK_PUBLIC_BASE_URL: z.string().default(""),
+  AUTHENTIK_SCOPES: z.string().default("openid profile email groups"),
+  AUTHENTIK_ALLOWED_GROUPS: z.string().default(""),
+  AUTHENTIK_AUTO_REGISTER: z
+    .string()
+    .default("true")
+    .transform((v) => v.toLowerCase() !== "false" && v !== "0"),
+  AUTHENTIK_BUTTON_LABEL: z.string().default("Sign in with Authentik"),
+  AUTHENTIK_TRUST_PROXY_HEADERS: boolEnv("false"),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;
