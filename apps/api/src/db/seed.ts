@@ -11,6 +11,7 @@ export async function seedDatabase(): Promise<{ exercisesSeeded: number; foodsSe
 
   let exercisesSeeded = 0;
   for (const ex of SEED_EXERCISES) {
+    const imgs = ex.imageUrls ?? [];
     const result = await db
       .insert(exercises)
       .values({
@@ -22,6 +23,7 @@ export async function seedDatabase(): Promise<{ exercisesSeeded: number; foodsSe
         equipment: ex.equipment,
         trackingType: ex.trackingType,
         instructions: ex.instructions,
+        imageUrls: imgs,
         isCustom: false,
       })
       .onConflictDoNothing({
@@ -29,7 +31,16 @@ export async function seedDatabase(): Promise<{ exercisesSeeded: number; foodsSe
         where: sql`${exercises.userId} IS NULL`,
       })
       .returning({ id: exercises.id });
-    if (result.length > 0) exercisesSeeded++;
+    if (result.length > 0) {
+      exercisesSeeded++;
+    } else if (imgs.length > 0) {
+      await db
+        .update(exercises)
+        .set({ imageUrls: imgs })
+        .where(
+          sql`${exercises.userId} IS NULL AND ${exercises.slug} = ${ex.slug} AND cardinality(${exercises.imageUrls}) = 0`
+        );
+    }
   }
 
   let foodsSeeded = 0;

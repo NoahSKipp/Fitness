@@ -31,6 +31,7 @@ function serializeExercise(ex: typeof exercises.$inferSelect) {
     equipment: ex.equipment,
     tracking_type: ex.trackingType,
     instructions: ex.instructions,
+    image_urls: ex.imageUrls ?? [],
     is_custom: ex.isCustom,
     created_at: ex.createdAt.toISOString(),
     updated_at: ex.updatedAt.toISOString(),
@@ -185,6 +186,7 @@ export const exercisesRoutes: FastifyPluginAsync = async (fastify) => {
           equipment: b.equipment,
           trackingType: b.tracking_type,
           instructions: b.instructions ?? null,
+          imageUrls: b.image_urls ?? [],
           isCustom: true,
         })
         .returning();
@@ -215,6 +217,7 @@ export const exercisesRoutes: FastifyPluginAsync = async (fastify) => {
       if (b.equipment !== undefined) updates.equipment = b.equipment;
       if (b.tracking_type !== undefined) updates.trackingType = b.tracking_type;
       if (b.instructions !== undefined) updates.instructions = b.instructions;
+      if (b.image_urls !== undefined) updates.imageUrls = b.image_urls;
 
       const [updated] = await db
         .update(exercises)

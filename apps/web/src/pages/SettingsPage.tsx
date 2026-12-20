@@ -1,14 +1,37 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, ExternalLink, KeyRound, LogOut, Plus, Sparkles, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  KeyRound,
+  LogOut,
+  Plus,
+  Shield,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { API_KEY_SCOPES, type AiProvider, type ApiKeyScope } from "@anvil/shared";
 import { apiDelete, apiGet, apiPost, apiPut } from "../lib/api";
 import type { AiSettings, ApiKeyItem, NutritionGoal } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
-import { Badge, Button, Card, Input, Label, Modal, SelectNative, useToast } from "../components/ui/primitives";
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  Label,
+  Modal,
+  SelectNative,
+  Textarea,
+  useToast,
+} from "../components/ui/primitives";
 import { HevyImportExportCard } from "../components/settings/HevyImportExportCard";
+import { HealthConnectCard } from "../components/settings/HealthConnectCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
+import { AvatarUploader } from "../components/social/AvatarUploader";
 import { getPublicBaseUrl, resolveApiUrl } from "../lib/platform";
 
 export function SettingsPage() {
@@ -19,6 +42,9 @@ export function SettingsPage() {
 
   // Profile Preferences
   const [displayName, setDisplayName] = useState(user?.display_name ?? "");
+  const [username, setUsername] = useState(user?.username ?? "");
+  const [bio, setBio] = useState(user?.bio ?? "");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.avatar_url ?? null);
   const [weightUnit, setWeightUnit] = useState(user?.weight_unit ?? "kg");
   const [measUnit, setMeasUnit] = useState(user?.measurement_unit ?? "cm");
   const [waterUnit, setWaterUnit] = useState(user?.water_unit ?? "ml");
@@ -35,26 +61,38 @@ export function SettingsPage() {
   useEffect(() => {
     if (goalsData?.goals?.length) {
       const order = ["default", "training", "rest"];
-      const sorted = goalsData.goals.slice().sort((a, b) => order.indexOf(a.day_type) - order.indexOf(b.day_type));
+      const sorted = goalsData.goals
+        .slice()
+        .sort((a, b) => order.indexOf(a.day_type) - order.indexOf(b.day_type));
       setGoalsDraft(sorted);
     }
   }, [goalsData]);
 
-  // AI Settings
+  // AI Settings (Server Admin + Personal Override)
   const { data: aiData } = useQuery({
     queryKey: ["settings", "ai"],
     queryFn: () => apiGet<AiSettings>("/api/v1/settings/ai"),
   });
+  const [srvProvider, setSrvProvider] = useState<AiProvider>("gemini");
+  const [srvBaseUrl, setSrvBaseUrl] = useState("");
+  const [srvModel, setSrvModel] = useState("");
+  const [srvApiKey, setSrvApiKey] = useState("");
+
   const [aiProvider, setAiProvider] = useState<AiProvider>("gemini");
   const [aiBaseUrl, setAiBaseUrl] = useState("");
   const [aiModel, setAiModel] = useState("");
   const [aiApiKey, setAiApiKey] = useState("");
+  const [showPersonalOverride, setShowPersonalOverride] = useState(false);
 
   useEffect(() => {
     if (aiData) {
       setAiProvider(aiData.provider);
       setAiBaseUrl(aiData.base_url ?? "");
       setAiModel(aiData.model ?? "");
+      if (aiData.server_provider) setSrvProvider(aiData.server_provider);
+      setSrvBaseUrl(aiData.server_base_url ?? "");
+      setSrvModel(aiData.server_source === "admin_db" ? aiData.server_model ?? "" : "");
+      if (aiData.has_personal_override) setShowPersonalOverride(true);
     }
   }, [aiData]);
 
@@ -76,6 +114,9 @@ export function SettingsPage() {
     mutationFn: () =>
       updatePreferences({
         display_name: displayName.trim() || user?.display_name,
+        username: username.trim() || undefined,
+        bio: bio.trim() || null,
+        avatar_url: avatarUrl,
         weight_unit: weightUnit,
         measurement_unit: measUnit,
         water_unit: waterUnit,
@@ -96,18 +137,50 @@ export function SettingsPage() {
     onError: (err: Error) => toast(err.message, "error"),
   });
 
+  const saveServerAiMutation = useMutation({
+    mutationFn: (opts?: { clear?: boolean }) =>
+      apiPut(
+        "/api/v1/settings/server/ai",
+        opts?.clear
+          ? { provider: srvProvider, use_server_default: true }
+          : {
+              provider: srvProvider,
+              base_url: srvBaseUrl.trim() || null,
+              model: srvModel.trim() || null,
+              api_key: srvApiKey.trim() || undefined,
+            }
+      ),
+    onSuccess: (_, opts) => {
+      setSrvApiKey("");
+      queryClient.invalidateQueries({ queryKey: ["settings", "ai"] });
+      toast(
+        opts?.clear ? "Cleared server AI override." : "Server-wide AI settings saved!",
+        "success"
+      );
+    },
+    onError: (err: Error) => toast(err.message, "error"),
+  });
+
   const saveAiMutation = useMutation({
-    mutationFn: () =>
-      apiPut("/api/v1/settings/ai", {
-        provider: aiProvider,
-        base_url: aiBaseUrl.trim() || null,
-        model: aiModel.trim() || null,
-        api_key: aiApiKey.trim() || undefined,
-      }),
-    onSuccess: () => {
+    mutationFn: (opts?: { reset?: boolean }) =>
+      apiPut(
+        "/api/v1/settings/ai",
+        opts?.reset
+          ? { provider: aiProvider, use_server_default: true }
+          : {
+              provider: aiProvider,
+              base_url: aiBaseUrl.trim() || null,
+              model: aiModel.trim() || null,
+              api_key: aiApiKey.trim() || undefined,
+            }
+      ),
+    onSuccess: (_, opts) => {
       setAiApiKey("");
       queryClient.invalidateQueries({ queryKey: ["settings", "ai"] });
-      toast("AI provider settings saved!", "success");
+      toast(
+        opts?.reset ? "Reset to server-wide AI default!" : "Personal AI override saved!",
+        "success"
+      );
     },
     onError: (err: Error) => toast(err.message, "error"),
   });
@@ -155,11 +228,30 @@ export function SettingsPage() {
 
       {/* Preferences */}
       <Card className="p-5 space-y-4">
-        <h2 className="text-base font-semibold text-white">Profile & Preferences</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-white">Profile & Preferences</h2>
+          {user?.is_admin && <Badge tone="blue"><Shield className="w-3 h-3" /> Server Admin</Badge>}
+        </div>
+
+        <AvatarUploader
+          name={displayName || user?.display_name}
+          value={avatarUrl}
+          onChange={(url) => setAvatarUrl(url)}
+          size="md"
+        />
+
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           <div>
             <Label>Display Name</Label>
             <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+          </div>
+          <div>
+            <Label>Username (@handle)</Label>
+            <Input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="athlete_name"
+            />
           </div>
           <div>
             <Label>Weight Unit</Label>
@@ -192,6 +284,15 @@ export function SettingsPage() {
           <div>
             <Label>Default Rest Timer (sec)</Label>
             <Input type="number" value={defaultRest} onChange={(e) => setDefaultRest(e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>Profile Bio</Label>
+            <Textarea
+              rows={2}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Training goals, split, or favorite lift..."
+            />
           </div>
         </div>
         <div className="flex items-center justify-between pt-2">
@@ -269,71 +370,232 @@ export function SettingsPage() {
 
       {/* AI Provider Settings */}
       <Card className="p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-[#60A5FA]" />
             <h2 className="text-base font-semibold text-white">AI Meal Parser Provider</h2>
           </div>
           <Badge tone={aiData?.effective_configured ? "emerald" : "amber"}>
             {aiData?.effective_configured
-              ? `Active: ${aiData.effective_provider} (${aiData.effective_model})`
+              ? `${
+                  aiData.effective_source === "user"
+                    ? "Personal"
+                    : aiData.effective_source === "server_admin"
+                    ? "Server Admin"
+                    : "Server Env"
+                }: ${aiData.effective_provider} (${aiData.effective_model})`
               : "Not Configured"}
           </Badge>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-3.5">
-          <div>
-            <Label>Provider</Label>
-            <SelectNative value={aiProvider} onChange={(e) => setAiProvider(e.target.value as AiProvider)}>
-              <option value="gemini">Google Gemini API</option>
-              <option value="openai_compatible">OpenAI-Compatible (OpenAI / OpenRouter / Groq)</option>
-              <option value="ollama">Local Ollama (Vision / Text)</option>
-            </SelectNative>
+        {/* Admin: Server-Wide AI Config */}
+        {aiData?.is_admin && (
+          <div className="rounded-xl bg-[#0B0E14] border border-[#1780EA]/35 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Shield className="w-4 h-4 text-[#1780EA]" />
+                <div>
+                  <div className="text-sm font-semibold text-white">Server-Wide AI Provider (Admin)</div>
+                  <div className="text-[11px] text-[#9CA3AF]">
+                    Shared automatically with all users on this server. API keys are encrypted and never exposed to non-admins.
+                  </div>
+                </div>
+              </div>
+              {aiData.server_source === "admin_db" && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={saveServerAiMutation.isPending}
+                  onClick={() => saveServerAiMutation.mutate({ clear: true })}
+                >
+                  Clear Override
+                </Button>
+              )}
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <Label>Provider</Label>
+                <SelectNative value={srvProvider} onChange={(e) => setSrvProvider(e.target.value as AiProvider)}>
+                  <option value="gemini">Google Gemini API</option>
+                  <option value="openai_compatible">OpenAI-Compatible (OpenAI / OpenRouter / Groq)</option>
+                  <option value="ollama">Local Ollama (Vision / Text)</option>
+                </SelectNative>
+              </div>
+              <div>
+                <Label>Model Name (optional)</Label>
+                <Input
+                  value={srvModel}
+                  onChange={(e) => setSrvModel(e.target.value)}
+                  placeholder={
+                    srvProvider === "gemini"
+                      ? "gemini-2.5-flash"
+                      : srvProvider === "ollama"
+                      ? "llava:latest"
+                      : "gpt-4o-mini"
+                  }
+                />
+              </div>
+              <div>
+                <Label>Base URL (Ollama / custom endpoints)</Label>
+                <Input
+                  value={srvBaseUrl}
+                  onChange={(e) => setSrvBaseUrl(e.target.value)}
+                  placeholder={
+                    srvProvider === "ollama"
+                      ? "http://host.docker.internal:11434"
+                      : "https://api.openai.com/v1"
+                  }
+                />
+              </div>
+              <div>
+                <Label>
+                  Server API Key{" "}
+                  {aiData.server_api_key_preview
+                    ? `(Saved: ${aiData.server_api_key_preview})`
+                    : "(encrypted at rest)"}
+                </Label>
+                <Input
+                  type="password"
+                  value={srvApiKey}
+                  onChange={(e) => setSrvApiKey(e.target.value)}
+                  placeholder={srvProvider === "ollama" ? "Optional for Ollama" : "Paste shared API key"}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                size="sm"
+                onClick={() => saveServerAiMutation.mutate(undefined)}
+                disabled={saveServerAiMutation.isPending}
+              >
+                {saveServerAiMutation.isPending ? "Saving..." : "Save Server AI Config"}
+              </Button>
+            </div>
           </div>
-          <div>
-            <Label>Model Name (optional override)</Label>
-            <Input
-              value={aiModel}
-              onChange={(e) => setAiModel(e.target.value)}
-              placeholder={
-                aiProvider === "gemini"
-                  ? "gemini-2.5-flash"
-                  : aiProvider === "ollama"
-                  ? "llava:latest"
-                  : "gpt-4o-mini"
-              }
-            />
+        )}
+
+        {/* Non-admin status callout */}
+        {!aiData?.is_admin && (
+          <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3.5 text-xs">
+            {aiData?.server_configured ? (
+              <div className="flex items-center justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="font-semibold text-[#34D399]">Configured by Server Admin</div>
+                  <div className="text-[#9CA3AF]">
+                    AI meal logging uses <span className="text-white font-mono">{aiData.server_provider}</span> ({aiData.server_model}) automatically — no personal API key required.
+                  </div>
+                </div>
+                {aiData.has_personal_override && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => saveAiMutation.mutate({ reset: true })}
+                  >
+                    Use Server Default
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="text-[#9CA3AF]">
+                No server-wide AI provider is configured yet. Ask your server admin to enable one, or configure your own personal key below.
+              </div>
+            )}
           </div>
-          <div>
-            <Label>Base URL (required for Ollama / custom endpoints)</Label>
-            <Input
-              value={aiBaseUrl}
-              onChange={(e) => setAiBaseUrl(e.target.value)}
-              placeholder={
-                aiProvider === "ollama"
-                  ? "http://host.docker.internal:11434"
-                  : "https://api.openai.com/v1"
-              }
-            />
-          </div>
-          <div>
-            <Label>
-              API Key {aiData?.has_api_key ? `(Saved: ${aiData.api_key_preview})` : "(encrypted at rest)"}
-            </Label>
-            <Input
-              type="password"
-              value={aiApiKey}
-              onChange={(e) => setAiApiKey(e.target.value)}
-              placeholder={aiProvider === "ollama" ? "Optional for local Ollama" : "Paste API key to save/replace"}
-            />
-          </div>
-        </div>
-        <div className="flex justify-end">
-          <Button size="sm" onClick={() => saveAiMutation.mutate()} disabled={saveAiMutation.isPending}>
-            Save AI Settings
-          </Button>
+        )}
+
+        {/* Collapsible Personal Override */}
+        <div className="border-t border-white/[0.06] pt-3">
+          <button
+            type="button"
+            onClick={() => setShowPersonalOverride((v) => !v)}
+            className="flex items-center gap-1.5 text-xs font-semibold text-[#9CA3AF] hover:text-white cursor-pointer"
+          >
+            {showPersonalOverride ? (
+              <ChevronDown className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5" />
+            )}
+            Use Personal API Key Override (Optional)
+          </button>
+
+          {showPersonalOverride && (
+            <div className="mt-3 space-y-3">
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <Label>Provider</Label>
+                  <SelectNative value={aiProvider} onChange={(e) => setAiProvider(e.target.value as AiProvider)}>
+                    <option value="gemini">Google Gemini API</option>
+                    <option value="openai_compatible">OpenAI-Compatible (OpenAI / OpenRouter / Groq)</option>
+                    <option value="ollama">Local Ollama (Vision / Text)</option>
+                  </SelectNative>
+                </div>
+                <div>
+                  <Label>Model Name (optional override)</Label>
+                  <Input
+                    value={aiModel}
+                    onChange={(e) => setAiModel(e.target.value)}
+                    placeholder={
+                      aiProvider === "gemini"
+                        ? "gemini-2.5-flash"
+                        : aiProvider === "ollama"
+                        ? "llava:latest"
+                        : "gpt-4o-mini"
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>Base URL</Label>
+                  <Input
+                    value={aiBaseUrl}
+                    onChange={(e) => setAiBaseUrl(e.target.value)}
+                    placeholder={
+                      aiProvider === "ollama"
+                        ? "http://host.docker.internal:11434"
+                        : "https://api.openai.com/v1"
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>
+                    Personal API Key{" "}
+                    {aiData?.has_api_key ? `(Saved: ${aiData.api_key_preview})` : "(encrypted at rest)"}
+                  </Label>
+                  <Input
+                    type="password"
+                    value={aiApiKey}
+                    onChange={(e) => setAiApiKey(e.target.value)}
+                    placeholder={aiProvider === "ollama" ? "Optional for local Ollama" : "Paste personal API key"}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                {aiData?.has_personal_override && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={saveAiMutation.isPending}
+                    onClick={() => saveAiMutation.mutate({ reset: true })}
+                  >
+                    Use Server Default
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => saveAiMutation.mutate(undefined)}
+                  disabled={saveAiMutation.isPending}
+                >
+                  Save Personal Override
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </Card>
+
+      <HealthConnectCard />
 
       <HevyImportExportCard />
 

@@ -198,6 +198,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
           secondary_muscles: ex.secondary_muscles,
           equipment: ex.equipment,
           tracking_type: ex.tracking_type,
+          image_urls: ex.image_urls ?? [],
           order_index: w.exercises.length,
           superset_id: null,
           rest_seconds: defaultRestSeconds ?? 90,
@@ -230,6 +231,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
           secondary_muscles: newEx.secondary_muscles,
           equipment: newEx.equipment,
           tracking_type: newEx.tracking_type,
+          image_urls: newEx.image_urls ?? [],
           previous_sets: previousSets,
           sets: next[exerciseIndex].sets.map((s) => ({ ...s, is_completed: false })),
         };

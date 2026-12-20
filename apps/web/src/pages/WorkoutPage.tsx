@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   DndContext,
@@ -57,11 +57,16 @@ import {
   useToast,
 } from "../components/ui/primitives";
 import { RoutineBuilderModal } from "../components/workout/RoutineBuilderModal";
+import { ExerciseThumbnail } from "../components/workout/ExerciseMedia";
 
 export function WorkoutPage({
   onOpenExerciseDetail,
+  openBuilderSignal,
+  onBuilderSignalConsumed,
 }: {
   onOpenExerciseDetail: (exerciseId: string) => void;
+  openBuilderSignal?: number;
+  onBuilderSignalConsumed?: () => void;
 }) {
   const unit = useAuthStore((s) => s.user?.weight_unit ?? "kg");
   const { startWorkout, startFromHistory, workout: activeWorkout, openSheet } =
@@ -77,6 +82,16 @@ export function WorkoutPage({
   const [builderOpen, setBuilderOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const [defaultFolderId, setDefaultFolderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (openBuilderSignal) {
+      setSection("routines");
+      setEditingRoutine(null);
+      setDefaultFolderId(null);
+      setBuilderOpen(true);
+      onBuilderSignalConsumed?.();
+    }
+  }, [openBuilderSignal, onBuilderSignalConsumed]);
 
   const [folderModalOpen, setFolderModalOpen] = useState(false);
   const [folderName, setFolderName] = useState("");
@@ -408,14 +423,17 @@ export function WorkoutPage({
               <button
                 key={ex.id}
                 onClick={() => onOpenExerciseDetail(ex.id)}
-                className="text-left rounded-xl bg-[#121721] border border-white/[0.08] p-3.5 hover:border-[#3B82F6]/40 hover:bg-[#171E2C] transition-colors cursor-pointer"
+                className="flex items-center gap-3 text-left rounded-xl bg-[#121721] border border-white/[0.08] p-3 hover:border-[#1780EA]/50 hover:bg-[#171E2C] transition-colors cursor-pointer"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-white truncate">{ex.name}</div>
-                  {ex.is_custom && <Badge tone="cyan">Custom</Badge>}
-                </div>
-                <div className="text-[11px] text-[#9CA3AF] mt-1">
-                  {MUSCLE_GROUP_LABELS[ex.primary_muscle]} · {EQUIPMENT_LABELS[ex.equipment]}
+                <ExerciseThumbnail name={ex.name} imageUrls={ex.image_urls} className="w-11 h-11" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-sm font-semibold text-white truncate">{ex.name}</div>
+                    {ex.is_custom && <Badge tone="cyan">Custom</Badge>}
+                  </div>
+                  <div className="text-[11px] text-[#9CA3AF] mt-0.5 truncate">
+                    {MUSCLE_GROUP_LABELS[ex.primary_muscle]} · {EQUIPMENT_LABELS[ex.equipment]}
+                  </div>
                 </div>
               </button>
             ))}

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Mic, MicOff, Sparkles, Trash2 } from "lucide-react";
 import type { AiParsedItem, MealSlot } from "@anvil/shared";
-import { apiPost } from "../../lib/api";
+import { apiGet, apiPost } from "../../lib/api";
+import { maybeAutoWriteNutrition } from "../../lib/health-connect";
+import type { AiSettings } from "../../lib/types";
 import { Badge, Button, Input, Label, Modal, SelectNative, Textarea, cn, useToast } from "../ui/primitives";
 
 interface EditableItem extends AiParsedItem {
@@ -38,6 +40,12 @@ export function AiMealParserModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [items, setItems] = useState<EditableItem[] | null>(null);
   const [providerUsed, setProviderUsed] = useState<string | null>(null);
+
+  const { data: aiStatus } = useQuery({
+    queryKey: ["settings", "ai"],
+    queryFn: () => apiGet<AiSettings>("/api/v1/settings/ai"),
+    enabled: open,
+  });
 
   useEffect(() => {
     if (open) {
@@ -134,6 +142,19 @@ export function AiMealParserModal({
           sodium_mg: it.sodium_mg,
         })),
       });
+      for (const it of selected) {
+        void maybeAutoWriteNutrition({
+          name: it.name,
+          mealSlot: slot,
+          calories: it.calories_kcal,
+          protein: it.protein_g,
+          carbs: it.carbs_g,
+          fat: it.fat_g,
+          fiber: it.fiber_g,
+          sugar: it.sugar_g,
+          sodiumMg: it.sodium_mg,
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ["nutrition"] });
       toast(`Logged ${selected.length} AI meal item${selected.length > 1 ? "s" : ""}`, "success");
       setItems(null);
@@ -167,7 +188,31 @@ export function AiMealParserModal({
       maxWidth="max-w-2xl"
       fullScreenMobile
     >
-      <div className="space-y-4">
+      <div className="space-y-4 font-nutrition">
+        {aiStatus && (
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-[#0B0E14] border border-white/[0.06] px-3 py-1.5 text-[11px]">
+            <span className="text-[#9CA3AF]">AI Backend</span>
+            {aiStatus.effective_configured ? (
+              <Badge tone="emerald">
+                {aiStatus.effective_source === "user"
+                  ? "Personal AI"
+                  : "Server AI"}{" "}
+                · {aiStatus.effective_provider} ({aiStatus.effective_model})
+              </Badge>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenChange(false);
+                  onOpenSettings?.();
+                }}
+                className="text-[#FBBF24] hover:underline cursor-pointer"
+              >
+                Not configured — open Settings
+              </button>
+            )}
+          </div>
+        )}
         {!items ? (
           <>
             <div className="grid grid-cols-2 gap-2">

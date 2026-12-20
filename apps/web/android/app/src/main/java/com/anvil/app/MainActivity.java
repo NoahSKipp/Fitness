@@ -1,14 +1,29 @@
 package com.anvil.app;
 
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.health.connect.client.PermissionController;
 import com.getcapacitor.BridgeActivity;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final AtomicReference<String> PENDING_AUTH_CALLBACK_URL = new AtomicReference<>(null);
+    private ActivityResultLauncher<Set<String>> healthConnectPermissionLauncher;
+    private Consumer<Set<String>> pendingHealthCallback;
 
     public static String consumePendingAuthCallback() {
         return PENDING_AUTH_CALLBACK_URL.getAndSet(null);
@@ -18,11 +33,98 @@ public class MainActivity extends BridgeActivity {
         return PENDING_AUTH_CALLBACK_URL.get();
     }
 
+    public void launchHealthConnectPermissions(Set<String> permissions, Consumer<Set<String>> callback) {
+        runOnUiThread(() -> {
+            if (healthConnectPermissionLauncher == null) {
+                callback.accept(Set.of());
+                return;
+            }
+            if (pendingHealthCallback != null) {
+                Consumer<Set<String>> stale = pendingHealthCallback;
+                pendingHealthCallback = null;
+                stale.accept(Set.of());
+            }
+            pendingHealthCallback = callback;
+            try {
+                healthConnectPermissionLauncher.launch(permissions);
+            } catch (Exception e) {
+                Consumer<Set<String>> failed = pendingHealthCallback;
+                pendingHealthCallback = null;
+                if (failed != null) {
+                    failed.accept(Set.of());
+                }
+            }
+        });
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Pre-register Health Connect permission contract before STARTED state
+        healthConnectPermissionLauncher = registerForActivityResult(
+                PermissionController.createRequestPermissionResultContract(),
+                granted -> {
+                    Consumer<Set<String>> cb = pendingHealthCallback;
+                    pendingHealthCallback = null;
+                    if (cb != null) {
+                        cb.accept(granted != null ? granted : Set.of());
+                    }
+                }
+        );
+
         registerPlugin(AppUpdaterPlugin.class);
+        registerPlugin(HealthConnectPlugin.class);
         super.onCreate(savedInstanceState);
+
+        configureEdgeToEdgeInsets();
+        configureBackHandler();
         captureAuthCallbackIfPresent(getIntent());
+    }
+
+    private void configureEdgeToEdgeInsets() {
+        Window window = getWindow();
+        if (window != null) {
+            View decor = window.getDecorView();
+            decor.setBackgroundColor(Color.BLACK);
+            WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decor);
+            if (controller != null) {
+                controller.setAppearanceLightStatusBars(false);
+                controller.setAppearanceLightNavigationBars(false);
+            }
+        }
+        View contentView = findViewById(android.R.id.content);
+        if (contentView != null) {
+            contentView.setBackgroundColor(Color.BLACK);
+            ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, insets) -> {
+                Insets bars = insets.getInsets(
+                        WindowInsetsCompat.Type.systemBars()
+                                | WindowInsetsCompat.Type.displayCutout()
+                                | WindowInsetsCompat.Type.ime()
+                );
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return WindowInsetsCompat.CONSUMED;
+            });
+            ViewCompat.requestApplyInsets(contentView);
+        }
+    }
+
+    private void configureBackHandler() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (bridge != null && bridge.getWebView() != null) {
+                    bridge.getWebView().evaluateJavascript(
+                            "window.__handleAnvilBack ? String(window.__handleAnvilBack()) : 'false'",
+                            value -> {
+                                if (!"\"true\"".equals(value) && !"true".equals(value)) {
+                                    runOnUiThread(() -> moveTaskToBack(true));
+                                }
+                            }
+                    );
+                } else {
+                    moveTaskToBack(true);
+                }
+            }
+        });
     }
 
     @Override
@@ -85,3 +187,4 @@ public class MainActivity extends BridgeActivity {
         }
     }
 }
+

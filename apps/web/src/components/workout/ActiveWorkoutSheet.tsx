@@ -30,6 +30,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Share2,
   Timer,
   Trash2,
   X,
@@ -45,31 +46,17 @@ import {
 } from "@anvil/shared";
 import { useActiveWorkoutStore, type FinishResult } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
-import { apiPut } from "../../lib/api";
+import { apiPost, apiPut } from "../../lib/api";
+import { useBackHandler } from "../../lib/back-navigation";
+import { maybeAutoWriteWorkout } from "../../lib/health-connect";
 import type { Exercise, WorkoutExercise } from "../../lib/types";
-import { Badge, Button, Input, Modal, SelectNative, cn, useToast } from "../ui/primitives";
+import { Badge, Button, Input, Modal, SelectNative, Textarea, cn, useToast } from "../ui/primitives";
 import { ExercisePickerModal } from "./ExercisePickerModal";
+import { ExerciseThumbnail } from "./ExerciseMedia";
 import { PlateCalculatorModal } from "./PlateCalculatorModal";
 import { RestTimerBar } from "./RestTimerBar";
 
 const REST_PRESETS = [0, 30, 60, 90, 120, 150, 180, 240, 300];
-
-const MUSCLE_TINT: Record<string, string> = {
-  chest: "bg-[#3B82F6]/15 text-[#60A5FA]",
-  lats: "bg-[#06B6D4]/15 text-[#22D3EE]",
-  upper_back: "bg-[#06B6D4]/15 text-[#22D3EE]",
-  lower_back: "bg-[#06B6D4]/15 text-[#22D3EE]",
-  shoulders: "bg-[#F59E0B]/15 text-[#FBBF24]",
-  biceps: "bg-[#10B981]/15 text-[#34D399]",
-  triceps: "bg-[#10B981]/15 text-[#34D399]",
-  forearms: "bg-[#10B981]/15 text-[#34D399]",
-  quads: "bg-[#F43F5E]/15 text-[#FB7185]",
-  hamstrings: "bg-[#F43F5E]/15 text-[#FB7185]",
-  glutes: "bg-[#F43F5E]/15 text-[#FB7185]",
-  calves: "bg-[#F43F5E]/15 text-[#FB7185]",
-  abs: "bg-[#F59E0B]/15 text-[#FBBF24]",
-  cardio: "bg-[#10B981]/15 text-[#34D399]",
-};
 
 function formatRestLabel(secs: number): string {
   if (secs <= 0) return "Off";
@@ -134,7 +121,6 @@ function SortableActiveExercise({
   const isDuration = ex.tracking_type === "duration";
   const isDistDur = ex.tracking_type === "distance_duration";
   const restSecs = ex.rest_seconds ?? 0;
-  const muscleTint = MUSCLE_TINT[ex.primary_muscle] ?? "bg-[#1A2230] text-[#60A5FA]";
 
   const suggestedPlateWeight = (() => {
     const lastWithWeight = [...ex.sets].reverse().find((s) => s.weight_kg !== null && s.weight_kg > 0);
@@ -171,9 +157,18 @@ function SortableActiveExercise({
             >
               <GripVertical className="w-4 h-4" />
             </button>
-            <div className={cn("w-8 h-8 rounded-full flex items-center justify-center shrink-0", muscleTint)}>
-              <Dumbbell className="w-4 h-4" />
-            </div>
+            <button
+              type="button"
+              onClick={onOpenDetail}
+              className="shrink-0 cursor-pointer"
+              aria-label={`View ${ex.exercise_name} demo`}
+            >
+              <ExerciseThumbnail
+                name={ex.exercise_name}
+                imageUrls={ex.image_urls}
+                className="w-9 h-9 rounded-lg"
+              />
+            </button>
             <button
               type="button"
               onClick={onOpenDetail}
@@ -640,6 +635,15 @@ export function ActiveWorkoutSheet({
   const [finishSummary, setFinishSummary] = useState<FinishResult | null>(null);
   const [updatingRoutine, setUpdatingRoutine] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [shareCaption, setShareCaption] = useState("");
+  const [shareVisibility, setShareVisibility] = useState<"friends" | "public" | "private">("friends");
+  const [sharingPost, setSharingPost] = useState(false);
+  const [sharedDone, setSharedDone] = useState(false);
+
+  useBackHandler(Boolean(workout && sheetOpen && !finishSummary && !confirmDiscard && !pickerMode.open && plateWeight === null), () => {
+    closeSheet();
+    return true;
+  });
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
@@ -693,6 +697,15 @@ export function ActiveWorkoutSheet({
     try {
       const result = await finishWorkout(false);
       setFinishSummary(result);
+      setShareCaption(result.workout.description ?? "");
+      setSharedDone(false);
+      void maybeAutoWriteWorkout({
+        id: result.workout.id,
+        title: result.workout.title,
+        startTime: result.workout.start_time,
+        endTime: result.workout.end_time ?? new Date().toISOString(),
+        notes: result.workout.description,
+      });
       queryClient.invalidateQueries({ queryKey: ["workouts"] });
       queryClient.invalidateQueries({ queryKey: ["analytics"] });
       queryClient.invalidateQueries({ queryKey: ["nutrition"] });
@@ -700,6 +713,26 @@ export function ActiveWorkoutSheet({
       toast(err instanceof Error ? err.message : "Could not finish workout", "error");
     } finally {
       setFinishing(false);
+    }
+  };
+
+  const handleShareToFeed = async () => {
+    if (!finishSummary) return;
+    setSharingPost(true);
+    try {
+      await apiPost("/api/v1/social/posts", {
+        workout_id: finishSummary.workout.id,
+        title: finishSummary.workout.title,
+        caption: shareCaption.trim() || null,
+        visibility: shareVisibility,
+      });
+      setSharedDone(true);
+      queryClient.invalidateQueries({ queryKey: ["social-feed"] });
+      toast("Shared workout to social feed!", "success");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to share workout", "error");
+    } finally {
+      setSharingPost(false);
     }
   };
 
@@ -739,7 +772,7 @@ export function ActiveWorkoutSheet({
   return (
     <>
       {workout && sheetOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0B0E14] flex flex-col safe-pt">
+        <div className="fixed inset-0 h-[100dvh] z-50 bg-[#0B0E14] flex flex-col safe-pt safe-pb">
           <header className="border-b border-white/[0.08] bg-[#0F141E] px-4 py-3 shrink-0">
             <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
               <button
@@ -995,6 +1028,49 @@ export function ActiveWorkoutSheet({
                 </div>
               </div>
             )}
+
+            <div className="rounded-xl bg-[#0B0E14] border border-white/[0.08] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-white">
+                  <Share2 className="w-3.5 h-3.5 text-[#1780EA]" />
+                  Share to Social Feed
+                </div>
+                {sharedDone ? (
+                  <Badge tone="emerald">Posted!</Badge>
+                ) : (
+                  <SelectNative
+                    value={shareVisibility}
+                    onChange={(e) => setShareVisibility(e.target.value as "friends" | "public" | "private")}
+                    className="h-7 text-[11px] w-auto px-2"
+                  >
+                    <option value="friends">Friends</option>
+                    <option value="public">Public</option>
+                    <option value="private">Only Me</option>
+                  </SelectNative>
+                )}
+              </div>
+              {!sharedDone && (
+                <>
+                  <Textarea
+                    rows={2}
+                    placeholder="Add a note about how the session felt..."
+                    value={shareCaption}
+                    onChange={(e) => setShareCaption(e.target.value)}
+                    className="text-xs"
+                  />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="w-full"
+                    disabled={sharingPost}
+                    onClick={handleShareToFeed}
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    {sharingPost ? "Posting..." : "Post Workout"}
+                  </Button>
+                </>
+              )}
+            </div>
 
             <Button className="w-full" onClick={() => setFinishSummary(null)}>
               Done

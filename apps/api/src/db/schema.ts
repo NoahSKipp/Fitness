@@ -100,6 +100,11 @@ export const users = pgTable(
     authProvider: text("auth_provider").notNull().default("local"),
     oidcSubject: text("oidc_subject"),
     displayName: text("display_name").notNull(),
+    username: text("username"),
+    bio: text("bio"),
+    avatarUrl: text("avatar_url"),
+    isAdmin: boolean("is_admin").notNull().default(false),
+    dashboardLayout: jsonb("dashboard_layout").$type<Array<{ id: string; visible: boolean; size?: "half" | "full" }> | null>(),
     weightUnit: weightUnitEnum("weight_unit").notNull().default("kg"),
     measurementUnit: measurementUnitEnum("measurement_unit").notNull().default("cm"),
     waterUnit: waterUnitEnum("water_unit").notNull().default("ml"),
@@ -114,6 +119,9 @@ export const users = pgTable(
     uniqueIndex("users_provider_subject_uq")
       .on(table.authProvider, table.oidcSubject)
       .where(sql`${table.oidcSubject} IS NOT NULL`),
+    uniqueIndex("users_username_lower_uq")
+      .on(sql`lower(${table.username})`)
+      .where(sql`${table.username} IS NOT NULL`),
   ]
 );
 
@@ -344,6 +352,7 @@ export const exercises = pgTable(
     equipment: equipmentTypeEnum("equipment").notNull(),
     trackingType: trackingTypeEnum("tracking_type").notNull().default("weight_reps"),
     instructions: text("instructions"),
+    imageUrls: text("image_urls").array().notNull().default(sql`'{}'::text[]`),
     isCustom: boolean("is_custom").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -529,4 +538,108 @@ export const personalRecords = pgTable(
     ),
     index("personal_records_workout_idx").on(table.workoutId),
   ]
+);
+
+// 4. Server Settings (Admin-Managed AI Key & Global Config)
+export const serverSettings = pgTable("server_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<Record<string, unknown>>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+// 5. Android Health Connect Daily Sync
+export const healthConnectDaily = pgTable(
+  "health_connect_daily",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    recordedDate: date("recorded_date", { mode: "string" }).notNull(),
+    steps: integer("steps").notNull().default(0),
+    activeCaloriesKcal: doublePrecision("active_calories_kcal").notNull().default(0),
+    totalCaloriesKcal: doublePrecision("total_calories_kcal").notNull().default(0),
+    sleepMinutes: integer("sleep_minutes").notNull().default(0),
+    restingHeartRateBpm: integer("resting_heart_rate_bpm"),
+    distanceMeters: doublePrecision("distance_meters").notNull().default(0),
+    source: text("source").notNull().default("health_connect"),
+    syncedAt: timestamp("synced_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("health_connect_daily_user_date_uq").on(table.userId, table.recordedDate),
+  ]
+);
+
+// 6. Social (Friends, Workout Posts, Likes, Comments)
+export const friendships = pgTable(
+  "friendships",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    requesterId: uuid("requester_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    addresseeId: uuid("addressee_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("friendships_pair_uq").on(table.requesterId, table.addresseeId),
+    index("friendships_addressee_idx").on(table.addresseeId),
+  ]
+);
+
+export const workoutPosts = pgTable(
+  "workout_posts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    workoutId: uuid("workout_id").references(() => workouts.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    caption: text("caption"),
+    photoUrl: text("photo_url"),
+    visibility: text("visibility").notNull().default("friends"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("workout_posts_user_created_idx").on(table.userId, table.createdAt),
+    uniqueIndex("workout_posts_workout_uq")
+      .on(table.workoutId)
+      .where(sql`${table.workoutId} IS NOT NULL`),
+  ]
+);
+
+export const postLikes = pgTable(
+  "post_likes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => workoutPosts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("post_likes_post_user_uq").on(table.postId, table.userId)]
+);
+
+export const postComments = pgTable(
+  "post_comments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => workoutPosts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("post_comments_post_created_idx").on(table.postId, table.createdAt)]
 );

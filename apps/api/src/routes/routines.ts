@@ -109,6 +109,7 @@ export async function hydrateRoutines(db: Database, routineRows: (typeof routine
         secondary_muscles: x.exercise.secondaryMuscles,
         equipment: x.exercise.equipment,
         tracking_type: x.exercise.trackingType,
+        image_urls: x.exercise.imageUrls ?? [],
         order_index: x.re.orderIndex,
         superset_id: x.re.supersetId,
         rest_seconds: x.re.restSeconds,

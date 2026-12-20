@@ -199,6 +199,7 @@ export async function hydrateWorkouts(
         secondary_muscles: x.ex.secondaryMuscles,
         equipment: x.ex.equipment,
         tracking_type: x.ex.trackingType,
+        image_urls: x.ex.imageUrls ?? [],
         order_index: x.we.orderIndex,
         superset_id: x.we.supersetId,
         rest_seconds: x.we.restSeconds,

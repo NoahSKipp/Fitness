@@ -14,10 +14,22 @@ import type {
   WeightUnit,
 } from "@anvil/shared";
 
+export interface DashboardWidgetConfig {
+  id: string;
+  visible: boolean;
+  size?: "half" | "full";
+}
+
 export interface User {
   id: string;
   email: string;
   display_name: string;
+  username?: string | null;
+  bio?: string | null;
+  avatar_url?: string | null;
+  is_admin?: boolean;
+  dashboard_layout?: DashboardWidgetConfig[] | null;
+  auth_provider?: string;
   weight_unit: WeightUnit;
   measurement_unit: MeasurementUnit;
   water_unit: WaterUnit;
@@ -39,6 +51,7 @@ export interface Exercise {
   equipment: EquipmentType;
   tracking_type: TrackingType;
   instructions: string | null;
+  image_urls?: string[];
   is_custom: boolean;
 }
 
@@ -71,6 +84,7 @@ export interface RoutineExercise {
   secondary_muscles: MuscleGroup[];
   equipment: EquipmentType;
   tracking_type: TrackingType;
+  image_urls?: string[];
   order_index: number;
   superset_id: number | null;
   rest_seconds: number | null;
@@ -126,6 +140,7 @@ export interface WorkoutExercise {
   secondary_muscles: MuscleGroup[];
   equipment: EquipmentType;
   tracking_type: TrackingType;
+  image_urls?: string[];
   order_index: number;
   superset_id: number | null;
   rest_seconds: number | null;
@@ -304,14 +319,119 @@ export interface ApiKeyItem {
 }
 
 export interface AiSettings {
+  is_admin?: boolean;
+  has_personal_override?: boolean;
   provider: AiProvider;
   base_url: string | null;
   model: string | null;
   has_api_key: boolean;
   api_key_preview: string | null;
   env_fallback_configured: boolean;
+  server_configured?: boolean;
+  server_source?: "admin_db" | "env" | "none";
+  server_provider?: AiProvider;
+  server_model?: string;
+  server_base_url?: string | null;
+  server_api_key_preview?: string | null;
   effective_provider: AiProvider;
   effective_model: string;
   effective_configured: boolean;
+  effective_source?: "user" | "server_admin" | "server_env" | "none";
   updated_at: string | null;
+}
+
+export interface HealthConnectDay {
+  date: string;
+  steps: number;
+  active_calories_kcal: number;
+  total_calories_kcal: number;
+  sleep_minutes: number;
+  resting_heart_rate_bpm: number | null;
+  distance_meters: number;
+  source: string;
+  synced_at: string;
+}
+
+export interface HealthConnectSummary {
+  today: HealthConnectDay | null;
+  days: HealthConnectDay[];
+  last_synced_at: string | null;
+  averages: {
+    steps: number;
+    active_calories_kcal: number;
+    sleep_minutes: number;
+    resting_heart_rate_bpm: number | null;
+  };
+}
+
+export interface SocialUser {
+  id: string;
+  display_name: string;
+  username: string | null;
+  bio: string | null;
+  avatar_url: string | null;
+}
+
+export interface SocialComment {
+  id: string;
+  content: string;
+  created_at: string;
+  author: Pick<SocialUser, "id" | "display_name" | "username" | "avatar_url">;
+}
+
+export interface SocialPostExercise {
+  exercise_id: string;
+  name: string;
+  primary_muscle: string;
+  image_urls: string[];
+  sets_count: number;
+  best_set_label: string;
+}
+
+export interface SocialPost {
+  id: string;
+  title: string;
+  caption: string | null;
+  photo_url: string | null;
+  visibility: "friends" | "public" | "private";
+  created_at: string;
+  author: SocialUser;
+  workout: {
+    id: string;
+    title: string;
+    duration_seconds: number;
+    total_volume_kg: number;
+    total_sets: number;
+    pr_count: number;
+    exercises: SocialPostExercise[];
+  } | null;
+  like_count: number;
+  liked_by_me: boolean;
+  comment_count: number;
+  recent_comments: SocialComment[];
+}
+
+export interface SocialFriendEntry {
+  friendship_id: string;
+  user: SocialUser;
+}
+
+export interface FriendsResponse {
+  friends: SocialFriendEntry[];
+  incoming_requests: SocialFriendEntry[];
+  outgoing_requests: SocialFriendEntry[];
+  discover: SocialUser[];
+}
+
+export interface PublicProfile {
+  user: SocialUser;
+  stats: {
+    total_workouts: number;
+    total_volume_kg: number;
+    friends_count: number;
+    weekly_workouts: number;
+  };
+  friendship_status: "self" | "friends" | "pending_outgoing" | "pending_incoming" | "none";
+  friendship_id: string | null;
+  posts: SocialPost[];
 }

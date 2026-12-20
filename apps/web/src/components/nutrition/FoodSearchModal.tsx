@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Star, Trash2 } from "lucide-react";
 import type { MealSlot } from "@anvil/shared";
 import { apiDelete, apiGet, apiPost, apiPut } from "../../lib/api";
+import { maybeAutoWriteNutrition } from "../../lib/health-connect";
 import type { FoodItem, Recipe } from "../../lib/types";
 import { Badge, Button, Input, Label, Modal, SelectNative, cn, useToast } from "../ui/primitives";
 
@@ -84,7 +85,20 @@ export function FoodSearchModal({
 
   const logFoodMutation = useMutation({
     mutationFn: (payload: Record<string, unknown>) => apiPost("/api/v1/nutrition/logs", payload),
-    onSuccess: () => {
+    onSuccess: (_, payload) => {
+      const name = String(payload.name ?? "Meal");
+      const slot = String(payload.meal_slot ?? mealSlot);
+      void maybeAutoWriteNutrition({
+        name,
+        mealSlot: slot,
+        calories: Number(payload.calories_kcal ?? 0),
+        protein: Number(payload.protein_g ?? 0),
+        carbs: Number(payload.carbs_g ?? 0),
+        fat: Number(payload.fat_g ?? 0),
+        fiber: Number(payload.fiber_g ?? 0),
+        sugar: Number(payload.sugar_g ?? 0),
+        sodiumMg: Number(payload.sodium_mg ?? 0),
+      });
       queryClient.invalidateQueries({ queryKey: ["nutrition"] });
       toast(`Logged to ${mealSlot}`, "success");
       setSelectedFood(null);
@@ -163,7 +177,7 @@ export function FoodSearchModal({
       maxWidth="max-w-xl"
       fullScreenMobile
     >
-      <div className="space-y-4">
+      <div className="space-y-4 font-nutrition">
         <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#0B0E14] p-1 border border-white/[0.06]">
           {[
             { id: "search", label: "Search" },

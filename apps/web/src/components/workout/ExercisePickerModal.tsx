@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Dumbbell } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import {
   EQUIPMENT_LABELS,
   EQUIPMENT_TYPES,
@@ -14,6 +14,7 @@ import {
 import { apiGet, apiPost } from "../../lib/api";
 import type { Exercise } from "../../lib/types";
 import { Badge, Button, Input, Label, Modal, SelectNative, Textarea, useToast } from "../ui/primitives";
+import { ExerciseThumbnail } from "./ExerciseMedia";
 
 export function ExercisePickerModal({
   open,
@@ -179,9 +180,7 @@ export function ExercisePickerModal({
                   className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#1A2230] transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-[#1A2230] border border-white/6 flex items-center justify-center shrink-0 text-[#60A5FA]">
-                      <Dumbbell className="w-4 h-4" />
-                    </div>
+                    <ExerciseThumbnail name={ex.name} imageUrls={ex.image_urls} className="w-10 h-10" />
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium text-white">{ex.name}</div>
                       <div className="flex items-center gap-2 mt-0.5">

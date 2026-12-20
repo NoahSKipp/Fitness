@@ -2,9 +2,11 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { AiParsedItemSchema, type AiParsedItem, type AiProvider } from "@anvil/shared";
 import type { Database } from "../db/client.js";
-import { userAiSettings } from "../db/schema.js";
+import { serverSettings, userAiSettings } from "../db/schema.js";
 import { getConfig } from "../config.js";
 import { decryptSecret } from "./crypto.js";
+
+export type AiConfigSource = "user" | "server_admin" | "server_env" | "none";
 
 export interface ResolvedAiConfig {
   provider: AiProvider;
@@ -12,6 +14,15 @@ export interface ResolvedAiConfig {
   model: string;
   apiKey: string;
   configured: boolean;
+  source: AiConfigSource;
+}
+
+export interface StoredServerAiConfig {
+  provider?: AiProvider;
+  baseUrl?: string | null;
+  model?: string | null;
+  apiKeyEncrypted?: string | null;
+  updatedAt?: string | null;
 }
 
 const DEFAULT_MODELS: Record<AiProvider, string> = {
@@ -47,6 +58,92 @@ const ParsedPayloadSchema = z.object({
   items: z.array(AiParsedItemSchema),
 });
 
+export async function getServerAiSetting(db: Database): Promise<StoredServerAiConfig | null> {
+  const [row] = await db
+    .select()
+    .from(serverSettings)
+    .where(eq(serverSettings.key, "ai_config"))
+    .limit(1);
+  if (!row || !row.value || typeof row.value !== "object") return null;
+  return row.value as StoredServerAiConfig;
+}
+
+export function resolveServerAiConfigFromSources(
+  stored: StoredServerAiConfig | null
+): {
+  provider: AiProvider;
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  configured: boolean;
+  serverSource: "admin_db" | "env" | "none";
+} {
+  const cfg = getConfig();
+
+  if (stored?.provider) {
+    const provider = stored.provider;
+    let apiKey = "";
+    if (stored.apiKeyEncrypted) {
+      try {
+        apiKey = decryptSecret(stored.apiKeyEncrypted);
+      } catch {
+        apiKey = "";
+      }
+    }
+    const baseUrl = (
+      stored.baseUrl?.trim() ||
+      (provider === "openai_compatible"
+        ? cfg.OPENAI_BASE_URL
+        : provider === "ollama"
+        ? cfg.OLLAMA_BASE_URL
+        : "https://generativelanguage.googleapis.com")
+    ).replace(/\/+$/, "");
+    const model = stored.model?.trim() || cfg.AI_MODEL.trim() || DEFAULT_MODELS[provider];
+    const configured = provider === "ollama" ? Boolean(baseUrl) : Boolean(apiKey);
+    if (configured) {
+      return { provider, baseUrl, model, apiKey, configured: true, serverSource: "admin_db" };
+    }
+  }
+
+  // Fallback to server environment variables
+  const envProvider = cfg.AI_PROVIDER;
+  const envKey =
+    envProvider === "gemini"
+      ? cfg.GEMINI_API_KEY
+      : envProvider === "openai_compatible"
+      ? cfg.OPENAI_API_KEY
+      : "";
+  const envBase = (
+    envProvider === "openai_compatible"
+      ? cfg.OPENAI_BASE_URL
+      : envProvider === "ollama"
+      ? cfg.OLLAMA_BASE_URL
+      : "https://generativelanguage.googleapis.com"
+  ).replace(/\/+$/, "");
+  const envModel = cfg.AI_MODEL.trim() || DEFAULT_MODELS[envProvider];
+  const envConfigured = envProvider === "ollama" ? Boolean(envBase) : Boolean(envKey);
+
+  if (envConfigured) {
+    return {
+      provider: envProvider,
+      baseUrl: envBase,
+      model: envModel,
+      apiKey: envKey,
+      configured: true,
+      serverSource: "env",
+    };
+  }
+
+  return {
+    provider: stored?.provider ?? envProvider,
+    baseUrl: envBase,
+    model: stored?.model?.trim() || envModel,
+    apiKey: "",
+    configured: false,
+    serverSource: "none",
+  };
+}
+
 export async function resolveUserAiConfig(
   db: Database,
   userId: string
@@ -58,36 +155,52 @@ export async function resolveUserAiConfig(
     .where(eq(userAiSettings.userId, userId))
     .limit(1);
 
-  const provider: AiProvider = row?.provider ?? cfg.AI_PROVIDER;
-  let apiKey = "";
-  if (row?.apiKeyEncrypted) {
-    try {
-      apiKey = decryptSecret(row.apiKeyEncrypted);
-    } catch {
-      apiKey = "";
+  if (row) {
+    const provider: AiProvider = row.provider;
+    let apiKey = "";
+    if (row.apiKeyEncrypted) {
+      try {
+        apiKey = decryptSecret(row.apiKeyEncrypted);
+      } catch {
+        apiKey = "";
+      }
+    }
+    const hasExplicitUserOllama = provider === "ollama" && Boolean(row.baseUrl?.trim());
+    if (apiKey || hasExplicitUserOllama) {
+      const baseUrl = (
+        row.baseUrl?.trim() ||
+        (provider === "openai_compatible"
+          ? cfg.OPENAI_BASE_URL
+          : provider === "ollama"
+          ? cfg.OLLAMA_BASE_URL
+          : "https://generativelanguage.googleapis.com")
+      ).replace(/\/+$/, "");
+      const model = row.model?.trim() || cfg.AI_MODEL.trim() || DEFAULT_MODELS[provider];
+      return {
+        provider,
+        baseUrl,
+        model,
+        apiKey,
+        configured: true,
+        source: "user",
+      };
     }
   }
-  if (!apiKey) {
-    if (provider === "gemini") apiKey = cfg.GEMINI_API_KEY;
-    else if (provider === "openai_compatible") apiKey = cfg.OPENAI_API_KEY;
-  }
 
-  let baseUrl = row?.baseUrl?.trim() || "";
-  if (!baseUrl) {
-    if (provider === "openai_compatible") baseUrl = cfg.OPENAI_BASE_URL;
-    else if (provider === "ollama") baseUrl = cfg.OLLAMA_BASE_URL;
-    else baseUrl = "https://generativelanguage.googleapis.com";
-  }
-
-  const model = row?.model?.trim() || cfg.AI_MODEL.trim() || DEFAULT_MODELS[provider];
-  const configured = provider === "ollama" ? Boolean(baseUrl) : Boolean(apiKey);
-
+  const serverStored = await getServerAiSetting(db);
+  const server = resolveServerAiConfigFromSources(serverStored);
   return {
-    provider,
-    baseUrl: baseUrl.replace(/\/+$/, ""),
-    model,
-    apiKey,
-    configured,
+    provider: server.provider,
+    baseUrl: server.baseUrl,
+    model: server.model,
+    apiKey: server.apiKey,
+    configured: server.configured,
+    source:
+      server.serverSource === "admin_db"
+        ? "server_admin"
+        : server.serverSource === "env"
+        ? "server_env"
+        : "none",
   };
 }
 

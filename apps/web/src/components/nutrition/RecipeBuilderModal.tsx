@@ -87,7 +87,7 @@ export function RecipeBuilderModal({
       maxWidth="max-w-xl"
       fullScreenMobile
     >
-      <div className="space-y-4">
+      <div className="space-y-4 font-nutrition">
         <div className="grid sm:grid-cols-[1fr_110px] gap-3">
           <div>
             <Label>Recipe Name</Label>

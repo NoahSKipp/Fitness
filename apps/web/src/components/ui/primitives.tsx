@@ -1,8 +1,9 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X, CheckCircle2, AlertCircle, Info } from "lucide-react";
+import { X, ArrowLeft, CheckCircle2, AlertCircle, Info } from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { useBackHandler } from "../../lib/back-navigation";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -145,6 +146,11 @@ export function Modal({
   maxWidth?: string;
   fullScreenMobile?: boolean;
 }) {
+  useBackHandler(open, () => {
+    onOpenChange(false);
+    return true;
+  });
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -152,34 +158,48 @@ export function Modal({
         <DialogPrimitive.Content
           aria-describedby={description ? undefined : undefined}
           className={cn(
-            "fixed z-50 flex flex-col bg-[#121721] border border-white/10 shadow-2xl shadow-black/60 focus:outline-none",
+            "fixed z-50 flex flex-col bg-[#121721] border border-white/10 shadow-2xl shadow-black/60 focus:outline-none overflow-hidden",
             fullScreenMobile
-              ? "inset-0 sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[94vw] sm:max-h-[90vh] sm:rounded-2xl"
-              : "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[94vw] max-h-[90vh] rounded-2xl",
+              ? "inset-0 h-[100dvh] w-full rounded-none border-x-0 border-t-0 safe-pt safe-pb sm:inset-auto sm:h-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[94vw] sm:max-h-[90vh] sm:rounded-2xl sm:border sm:pt-0 sm:pb-0"
+              : "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[94vw] max-h-[88dvh] rounded-2xl",
             maxWidth
           )}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] px-5 py-4 shrink-0">
-            <div>
-              <DialogPrimitive.Title className="text-base font-semibold text-white">
-                {title}
-              </DialogPrimitive.Title>
-              {description && (
-                <DialogPrimitive.Description className="text-xs text-[#9CA3AF] mt-0.5">
-                  {description}
-                </DialogPrimitive.Description>
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 sm:px-5 py-3.5 shrink-0 bg-[#121721]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {fullScreenMobile && (
+                <button
+                  type="button"
+                  onClick={() => onOpenChange(false)}
+                  aria-label="Go back"
+                  className="sm:hidden -ml-1 rounded-lg p-1.5 text-[#D1D5DB] hover:text-white hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
               )}
+              <div className="min-w-0">
+                <DialogPrimitive.Title className="text-base font-semibold text-white truncate">
+                  {title}
+                </DialogPrimitive.Title>
+                {description && (
+                  <DialogPrimitive.Description className="text-xs text-[#9CA3AF] mt-0.5 line-clamp-2">
+                    {description}
+                  </DialogPrimitive.Description>
+                )}
+              </div>
             </div>
             <DialogPrimitive.Close asChild>
               <button
                 aria-label="Close modal"
-                className="rounded-lg p-1.5 text-[#9CA3AF] hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
+                className="rounded-lg p-1.5 text-[#9CA3AF] hover:text-white hover:bg-white/8 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </DialogPrimitive.Close>
           </div>
-          <div className="overflow-y-auto flex-1 px-5 py-4">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-5 py-4 overscroll-contain">
+            {children}
+          </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

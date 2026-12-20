@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { AppConfig } from "../config.js";
 import type { Database } from "../db/client.js";
 import { nutritionGoals, users } from "../db/schema.js";
@@ -230,6 +230,10 @@ export async function provisionOrLinkAuthentikUser(
   }
 
   const normalizedEmail = profile.email.trim().toLowerCase();
+  const adminEmails = cfg.ADMIN_EMAILS.split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const envIsAdmin = adminEmails.includes(normalizedEmail);
 
   // 1. Existing Authentik-linked user by (auth_provider, oidc_subject)
   const [bySubject] = await db
@@ -238,10 +242,16 @@ export async function provisionOrLinkAuthentikUser(
     .where(and(eq(users.authProvider, "authentik"), eq(users.oidcSubject, profile.sub)))
     .limit(1);
   if (bySubject) {
-    if (profile.displayName && bySubject.displayName !== profile.displayName) {
+    const needsName = Boolean(profile.displayName && bySubject.displayName !== profile.displayName);
+    const needsAdmin = envIsAdmin && !bySubject.isAdmin;
+    if (needsName || needsAdmin) {
       const [updated] = await db
         .update(users)
-        .set({ displayName: profile.displayName, updatedAt: new Date() })
+        .set({
+          displayName: needsName ? profile.displayName : bySubject.displayName,
+          isAdmin: bySubject.isAdmin || envIsAdmin,
+          updatedAt: new Date(),
+        })
         .where(eq(users.id, bySubject.id))
         .returning();
       return updated;
@@ -262,6 +272,7 @@ export async function provisionOrLinkAuthentikUser(
         authProvider: "authentik",
         oidcSubject: profile.sub,
         displayName: byEmail.displayName || profile.displayName,
+        isAdmin: byEmail.isAdmin || envIsAdmin,
         updatedAt: new Date(),
       })
       .where(eq(users.id, byEmail.id))
@@ -279,6 +290,25 @@ export async function provisionOrLinkAuthentikUser(
     throw err;
   }
 
+  const [{ cnt: userCount }] = await db
+    .select({ cnt: sql<number>`count(*)::int` })
+    .from(users);
+  const rawBase = (profile.displayName || normalizedEmail.split("@")[0] || "athlete")
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]+/g, "")
+    .replace(/^[._-]+|[._-]+$/g, "")
+    .slice(0, 22);
+  const baseName = rawBase.length >= 3 ? rawBase : "athlete";
+  let username = baseName;
+  const dupCheck = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(sql`lower(${users.username}) = lower(${username})`)
+    .limit(1);
+  if (dupCheck.length > 0) {
+    username = `${baseName}_${Date.now().toString(36).slice(-4)}`.slice(0, 30);
+  }
+
   return db.transaction(async (tx) => {
     const [created] = await tx
       .insert(users)
@@ -288,6 +318,8 @@ export async function provisionOrLinkAuthentikUser(
         authProvider: "authentik",
         oidcSubject: profile.sub,
         displayName: profile.displayName || normalizedEmail.split("@")[0],
+        username,
+        isAdmin: userCount === 0 || envIsAdmin,
       })
       .returning();
 

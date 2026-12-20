@@ -15,6 +15,7 @@ export const CreateExerciseSchema = z.object({
   equipment: EquipmentTypeSchema,
   tracking_type: TrackingTypeSchema.default("weight_reps"),
   instructions: z.string().max(3000).nullable().optional(),
+  image_urls: z.array(z.string().url().max(500)).max(6).optional(),
 });
 
 export const UpdateExerciseSchema = CreateExerciseSchema.partial();

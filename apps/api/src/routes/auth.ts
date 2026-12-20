@@ -1,9 +1,9 @@
 import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { eq } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { LoginSchema, RegisterSchema, UpdateProfileSchema } from "@anvil/shared";
-import { getDb } from "../db/client.js";
+import { getDb, type Database } from "../db/client.js";
 import { nutritionGoals, users } from "../db/schema.js";
 import { getConfig } from "../config.js";
 import { decryptSecret, encryptSecret, hashPassword, verifyPassword } from "../services/crypto.js";
@@ -17,11 +17,47 @@ import {
   type AuthentikError,
 } from "../services/authentik.js";
 
+export function isEmailInAdminList(email: string): boolean {
+  const list = getConfig()
+    .ADMIN_EMAILS.split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(email.trim().toLowerCase());
+}
+
+export async function generateUniqueUsername(
+  db: Database,
+  displayName: string,
+  email: string
+): Promise<string> {
+  const rawBase = (displayName || email.split("@")[0] || "athlete")
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]+/g, "")
+    .replace(/^[._-]+|[._-]+$/g, "")
+    .slice(0, 22);
+  const base = rawBase.length >= 3 ? rawBase : "athlete";
+  for (let i = 0; i < 6; i++) {
+    const candidate = i === 0 ? base : `${base}_${Math.random().toString(36).slice(2, 6)}`.slice(0, 30);
+    const existing = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`lower(${users.username}) = lower(${candidate})`)
+      .limit(1);
+    if (existing.length === 0) return candidate;
+  }
+  return `${base}_${Date.now().toString(36).slice(-4)}`.slice(0, 30);
+}
+
 function serializeUser(u: typeof users.$inferSelect) {
   return {
     id: u.id,
     email: u.email,
     display_name: u.displayName,
+    username: u.username,
+    bio: u.bio,
+    avatar_url: u.avatarUrl,
+    is_admin: u.isAdmin,
+    dashboard_layout: u.dashboardLayout ?? null,
     auth_provider: u.authProvider,
     weight_unit: u.weightUnit,
     measurement_unit: u.measurementUnit,
@@ -305,6 +341,11 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       const passwordHash = await hashPassword(request.body.password);
+      const [{ cnt: userCount }] = await db
+        .select({ cnt: sql<number>`count(*)::int` })
+        .from(users);
+      const isAdmin = userCount === 0 || isEmailInAdminList(normalizedEmail);
+      const username = await generateUniqueUsername(db, request.body.display_name.trim(), normalizedEmail);
       const user = await db.transaction(async (tx) => {
         const [created] = await tx
           .insert(users)
@@ -312,6 +353,8 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
             email: normalizedEmail,
             passwordHash,
             displayName: request.body.display_name.trim(),
+            username,
+            isAdmin,
           })
           .returning();
 
@@ -471,6 +514,29 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       const body = request.body;
       const updates: Partial<typeof users.$inferInsert> = { updatedAt: new Date() };
       if (body.display_name !== undefined) updates.displayName = body.display_name.trim();
+      if (body.username !== undefined) {
+        const cleanUsername = body.username.trim().toLowerCase();
+        const dup = await db
+          .select({ id: users.id })
+          .from(users)
+          .where(
+            and(
+              ne(users.id, request.auth.userId),
+              sql`lower(${users.username}) = lower(${cleanUsername})`
+            )
+          )
+          .limit(1);
+        if (dup.length > 0) {
+          return reply.code(409).send({
+            error: "username_taken",
+            message: "That username is already taken.",
+          });
+        }
+        updates.username = cleanUsername;
+      }
+      if (body.bio !== undefined) updates.bio = body.bio ? body.bio.trim() : null;
+      if (body.avatar_url !== undefined) updates.avatarUrl = body.avatar_url || null;
+      if (body.dashboard_layout !== undefined) updates.dashboardLayout = body.dashboard_layout;
       if (body.weight_unit !== undefined) updates.weightUnit = body.weight_unit;
       if (body.measurement_unit !== undefined) updates.measurementUnit = body.measurement_unit;
       if (body.water_unit !== undefined) updates.waterUnit = body.water_unit;

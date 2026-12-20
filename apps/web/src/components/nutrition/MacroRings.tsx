@@ -88,7 +88,7 @@ export function MacroRings({
   const isOver = remaining < 0;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 font-nutrition">
       {/* SparkyFitness-style Goal − Food = Remaining strip */}
       <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 rounded-xl bg-[#0B0E14] border border-white/[0.06] px-3 py-2 text-center">
         <div>

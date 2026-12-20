@@ -26,6 +26,7 @@ import {
   type MealSlot,
 } from "@anvil/shared";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../lib/api";
+import { maybeAutoWriteHydration, maybeAutoWriteWeight } from "../lib/health-connect";
 import type { BodyMetric, DayNutrition, NutritionLogEntry } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";
 import { Badge, Button, Card, Input, Label, Modal, SelectNative, cn, useToast } from "../components/ui/primitives";
@@ -101,8 +102,9 @@ export function NutritionPage({
 
   const logWaterMutation = useMutation({
     mutationFn: (amountMl: number) =>
-      apiPost("/api/v1/nutrition/water", { logged_date: date, amount_ml: amountMl }),
-    onSuccess: () => {
+      apiPost<{ log?: { id?: string } }>("/api/v1/nutrition/water", { logged_date: date, amount_ml: amountMl }),
+    onSuccess: (res, amountMl) => {
+      void maybeAutoWriteHydration(amountMl, res?.log?.id);
       queryClient.invalidateQueries({ queryKey: ["nutrition"] });
       toast("Water logged", "success");
     },
@@ -164,9 +166,10 @@ export function NutritionPage({
     mutationFn: () => {
       const toCmVal = (s: string) =>
         s.trim() === "" ? null : measUnit === "in" ? inToCm(Number(s)) : Number(s);
-      return apiPost("/api/v1/metrics/body", {
+      const weightKg = mWeight.trim() ? toKg(Number(mWeight), weightUnit) : null;
+      return apiPost<{ metric?: { id?: string; weight_kg?: number | null } }>("/api/v1/metrics/body", {
         recorded_date: date,
-        weight_kg: mWeight.trim() ? toKg(Number(mWeight), weightUnit) : null,
+        weight_kg: weightKg,
         body_fat_pct: mFat.trim() ? Number(mFat) : null,
         waist_cm: toCmVal(mWaist),
         chest_cm: toCmVal(mChest),
@@ -177,7 +180,9 @@ export function NutritionPage({
         thigh_right_cm: toCmVal(mThighR),
       });
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
+      const w = res?.metric?.weight_kg ?? (mWeight.trim() ? toKg(Number(mWeight), weightUnit) : null);
+      if (w && w > 0) void maybeAutoWriteWeight(w, res?.metric?.id);
       queryClient.invalidateQueries({ queryKey: ["body-metrics"] });
       queryClient.invalidateQueries({ queryKey: ["analytics"] });
       toast("Body metrics saved!", "success");
@@ -202,7 +207,7 @@ export function NutritionPage({
     waterUnit === "oz" ? `${mlToOz(ml)} oz` : `${ml} ml`;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 font-nutrition">
       {/* Header & Date Picker */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>

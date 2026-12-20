@@ -45,6 +45,7 @@ const EnvSchema = z.object({
     .transform((v) => v.toLowerCase() !== "false" && v !== "0"),
   AUTHENTIK_BUTTON_LABEL: z.string().default("Sign in with Authentik"),
   AUTHENTIK_TRUST_PROXY_HEADERS: boolEnv("false"),
+  ADMIN_EMAILS: z.string().default(""),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;

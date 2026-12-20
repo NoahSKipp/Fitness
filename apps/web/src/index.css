@@ -15,11 +15,16 @@
   --color-cyan: #06B6D4;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-display: "Chakra Petch", "Inter", system-ui, sans-serif;
+  --font-nutrition: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 .font-display {
   font-family: "Chakra Petch", "Inter", system-ui, sans-serif;
+}
+
+.font-nutrition {
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
 }
 
 @layer base {

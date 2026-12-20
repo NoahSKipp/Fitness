@@ -38,12 +38,12 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Ensure Android SDK 35 & build-tools
+      - name: Ensure Android SDK 36 & build-tools
         run: |
           SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager | sort -V | tail -n 1)"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0"
 
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile

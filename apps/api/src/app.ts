@@ -30,6 +30,8 @@ import { recipesRoutes } from "./routes/recipes.js";
 import { nutritionRoutes } from "./routes/nutrition.js";
 import { metricsRoutes } from "./routes/metrics.js";
 import { analyticsRoutes } from "./routes/analytics.js";
+import { healthConnectRoutes } from "./routes/health-connect.js";
+import { socialRoutes } from "./routes/social.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -69,7 +71,7 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
       openapi: "3.1.0",
       info: {
         title: "Anvil Unified Fitness & Nutrition API",
-        version: "0.1.1",
+        version: "0.2.0",
         description:
           "AI-first REST API combining SparkyFitness nutrition/AI meal logging with a high-precision Hevy-style strength tracking & routine engine. Authenticate using a Web Session JWT or a scoped API key (`Authorization: Bearer anv_...`).",
       },
@@ -78,15 +80,17 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
         { name: "System", description: "Health & status" },
         { name: "Auth", description: "Authentication & profile preferences" },
         { name: "API Keys", description: "Scoped Bearer API key management" },
-        { name: "Settings", description: "AI provider settings" },
+        { name: "Settings", description: "AI provider settings (server-wide admin & personal override)" },
         { name: "Nutrition", description: "Daily calorie/macro logging, goals, water & summaries" },
         { name: "Foods", description: "Local, OpenFoodFacts, USDA FoodData Central search & barcode lookup" },
         { name: "Recipes", description: "Multi-ingredient custom recipes" },
         { name: "AI", description: "Provider-agnostic meal image/text parser" },
-        { name: "Exercises", description: "Exercise catalog, custom lifts, ghost sets & 1RM history" },
+        { name: "Exercises", description: "Exercise catalog, media, custom lifts, ghost sets & 1RM history" },
         { name: "Routines", description: "Routine folders and structured routine builder (supersets, rest timers, RPE)" },
         { name: "Workouts", description: "Active workout drafts, history, programmatic logging & PR detection" },
         { name: "Body Metrics", description: "Weight, body fat %, and circumference measurements" },
+        { name: "Health Connect", description: "Android Health Connect daily sync & summaries" },
+        { name: "Social", description: "Hevy-style friends, workout feed, likes, comments & copy-routine" },
         { name: "Analytics", description: "Muscle volume, streaks, 1RM trends & unified correlations" },
       ],
       components: {
@@ -133,6 +137,8 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
   await app.register(nutritionRoutes, { prefix: "/api/v1/nutrition" });
   await app.register(metricsRoutes, { prefix: "/api/v1/metrics" });
   await app.register(analyticsRoutes, { prefix: "/api/v1/analytics" });
+  await app.register(healthConnectRoutes, { prefix: "/api/v1/health-connect" });
+  await app.register(socialRoutes, { prefix: "/api/v1/social" });
 
   // Serve built frontend PWA if present
   const webDistCandidates = [

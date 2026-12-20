@@ -6,7 +6,9 @@ import {
   Dumbbell,
   LayoutDashboard,
   Play,
+  Plus,
   Settings,
+  Users,
   Utensils,
   X,
 } from "lucide-react";
@@ -17,27 +19,80 @@ import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
 import { checkForAppUpdate } from "../../lib/updater";
 
-export type NavTab = "dashboard" | "nutrition" | "workout" | "analytics" | "settings";
+export type NavTab = "dashboard" | "nutrition" | "workout" | "social" | "analytics" | "settings";
 
 const UPDATE_CHECK_STORAGE_KEY = "anvil_last_update_check_ts";
 const UPDATE_DISMISSED_KEY = "anvil_dismissed_update_tag";
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
-const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+const DESKTOP_NAV_ITEMS: Array<{
+  id: NavTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "nutrition", label: "Nutrition", icon: Utensils },
   { id: "workout", label: "Workout", icon: Dumbbell },
+  { id: "social", label: "Social", icon: Users },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
+export function UserAvatar({
+  name,
+  avatarUrl,
+  size = "sm",
+  className,
+}: {
+  name?: string | null;
+  avatarUrl?: string | null;
+  size?: "xs" | "sm" | "md" | "lg";
+  className?: string;
+}) {
+  const dims =
+    size === "xs"
+      ? "w-7 h-7 text-[10px]"
+      : size === "sm"
+      ? "w-8 h-8 text-xs"
+      : size === "md"
+      ? "w-11 h-11 text-sm"
+      : "w-16 h-16 text-xl";
+
+  if (avatarUrl) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={name ?? "Athlete"}
+        className={cn(
+          "rounded-full object-cover border border-white/15 bg-[#1A2230] shrink-0",
+          dims,
+          className
+        )}
+      />
+    );
+  }
+  return (
+    <div
+      className={cn(
+        "rounded-full bg-[#1A2230] border border-white/10 flex items-center justify-center font-bold text-[#60A5FA] shrink-0",
+        dims,
+        className
+      )}
+    >
+      {(name ?? "U").slice(0, 1).toUpperCase()}
+    </div>
+  );
+}
+
 export function AppShell({
   activeTab,
   onTabChange,
+  onOpenQuickActions,
   children,
 }: {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
+  onOpenQuickActions: () => void;
   children: React.ReactNode;
 }) {
   const user = useAuthStore((s) => s.user);
@@ -58,7 +113,6 @@ export function AppShell({
     return () => clearInterval(id);
   }, [workout]);
 
-  // Background GitHub Release update check (throttled to every 6 hours)
   useEffect(() => {
     let cancelled = false;
     try {
@@ -97,6 +151,31 @@ export function AppShell({
     ? workout.exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.is_completed).length, 0)
     : 0;
 
+  const renderMobileNavBtn = (
+    id: NavTab,
+    label: string,
+    Icon: React.ComponentType<{ className?: string }>
+  ) => {
+    const active = activeTab === id;
+    return (
+      <button
+        key={id}
+        type="button"
+        onClick={() => onTabChange(id)}
+        className={cn(
+          "relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer",
+          active ? "text-[#60A5FA]" : "text-[#6B7280]"
+        )}
+      >
+        {active && (
+          <span className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-[#1780EA]" />
+        )}
+        <Icon className={cn("w-5 h-5", active && "text-[#1780EA]")} />
+        <span>{label}</span>
+      </button>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-[#0B0E14] text-[#F3F4F6] flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
@@ -106,8 +185,19 @@ export function AppShell({
           <BrandWordmark size="md" />
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1">
-          {NAV_ITEMS.map((item) => {
+        <div className="px-3 pt-4 pb-1">
+          <button
+            type="button"
+            onClick={onOpenQuickActions}
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1780EA] hover:bg-[#1E8BFF] text-white font-semibold text-sm h-10 shadow-lg shadow-[#1780EA]/25 transition-all active:scale-[0.98] cursor-pointer"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            Quick Log
+          </button>
+        </div>
+
+        <nav className="flex-1 px-3 py-3 space-y-1">
+          {DESKTOP_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
@@ -117,11 +207,11 @@ export function AppShell({
                 className={cn(
                   "w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all cursor-pointer",
                   active
-                    ? "bg-[#2563EB]/15 text-[#60A5FA] shadow-inner"
+                    ? "bg-[#1780EA]/15 text-[#60A5FA] shadow-inner"
                     : "text-[#9CA3AF] hover:text-white hover:bg-white/[0.05]"
                 )}
               >
-                <Icon className={cn("w-4 h-4", active ? "text-[#3B82F6]" : "text-[#6B7280]")} />
+                <Icon className={cn("w-4 h-4", active ? "text-[#1780EA]" : "text-[#6B7280]")} />
                 {item.label}
               </button>
             );
@@ -132,7 +222,7 @@ export function AppShell({
           <div className="px-3 pb-3">
             <button
               onClick={openSheet}
-              className="w-full flex items-center justify-between rounded-xl bg-[#2563EB] px-3.5 py-3 text-left text-white hover:bg-[#3B82F6] transition-colors cursor-pointer shadow-lg shadow-[#2563EB]/25"
+              className="w-full flex items-center justify-between rounded-xl bg-[#1780EA] px-3.5 py-3 text-left text-white hover:bg-[#1E8BFF] transition-colors cursor-pointer shadow-lg shadow-[#1780EA]/25"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-[11px] font-medium text-blue-100">
@@ -147,33 +237,70 @@ export function AppShell({
           </div>
         )}
 
-        <div className="border-t border-white/[0.06] px-4 py-3.5 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-[#1A2230] border border-white/10 flex items-center justify-center text-xs font-bold text-[#60A5FA]">
-            {(user?.display_name ?? "U").slice(0, 1).toUpperCase()}
-          </div>
+        <button
+          type="button"
+          onClick={() => onTabChange("social")}
+          className="border-t border-white/[0.06] px-4 py-3.5 flex items-center gap-3 text-left hover:bg-white/[0.04] transition-colors cursor-pointer"
+        >
+          <UserAvatar name={user?.display_name} avatarUrl={user?.avatar_url} size="sm" />
           <div className="min-w-0">
             <div className="truncate text-xs font-semibold text-white">
               {user?.display_name ?? "Athlete"}
             </div>
-            <div className="truncate text-[11px] text-[#6B7280]">{user?.email}</div>
+            <div className="truncate text-[11px] text-[#6B7280]">
+              {user?.username ? `@${user.username}` : user?.email}
+            </div>
           </div>
-        </div>
+        </button>
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 lg:pl-64 min-h-screen flex flex-col">
         {/* Mobile Top Brand Header */}
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[#0B0E14]/90 backdrop-blur-md border-b border-white/[0.06] safe-pt">
-          <div className="flex items-center gap-2.5">
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 bg-[#0B0E14]/92 backdrop-blur-md border-b border-white/[0.06] safe-pt">
+          <button
+            type="button"
+            onClick={() => onTabChange("dashboard")}
+            className="flex items-center gap-2.5 cursor-pointer"
+          >
             <BrandLogo className="w-7 h-7" />
             <BrandWordmark size="sm" />
+          </button>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onTabChange("analytics")}
+              aria-label="Analytics"
+              className={cn(
+                "w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer",
+                activeTab === "analytics"
+                  ? "bg-[#1780EA]/20 text-[#60A5FA]"
+                  : "text-[#9CA3AF] hover:text-white hover:bg-white/6"
+              )}
+            >
+              <BarChart3 className="w-4.5 h-4.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onTabChange("settings")}
+              aria-label="Settings & Profile"
+              className={cn(
+                "flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 border transition-colors cursor-pointer",
+                activeTab === "settings"
+                  ? "border-[#1780EA] bg-[#1780EA]/15"
+                  : "border-white/10 bg-[#121721] hover:border-white/20"
+              )}
+            >
+              <UserAvatar name={user?.display_name} avatarUrl={user?.avatar_url} size="xs" />
+              <Settings className="w-3.5 h-3.5 text-[#9CA3AF]" />
+            </button>
           </div>
-          <span className="text-xs font-medium text-[#9CA3AF] capitalize">{activeTab}</span>
         </header>
 
         {/* Dismissible In-App Update Banner */}
         {availableTag && (
-          <div className="bg-[#2563EB]/15 border-b border-[#3B82F6]/30 px-4 py-2 flex items-center justify-between gap-3">
+          <div className="bg-[#1780EA]/15 border-b border-[#1780EA]/35 px-4 py-2 flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => onTabChange("settings")}
@@ -198,7 +325,7 @@ export function AppShell({
         <div
           className={cn(
             "flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6",
-            workout && !sheetOpen ? "pb-36 lg:pb-10" : "pb-24 lg:pb-10"
+            workout && !sheetOpen ? "pb-36 lg:pb-10" : "pb-28 lg:pb-10"
           )}
         >
           {children}
@@ -207,10 +334,10 @@ export function AppShell({
 
       {/* Mobile Active Workout Floating Bar */}
       {workout && !sheetOpen && (
-        <div className="lg:hidden fixed bottom-16 inset-x-3 z-40">
+        <div className="lg:hidden fixed bottom-[76px] inset-x-3 z-40">
           <button
             onClick={openSheet}
-            className="w-full flex items-center justify-between rounded-xl bg-[#2563EB] px-4 py-3 text-white shadow-2xl shadow-[#2563EB]/40 active:scale-[0.99] transition-transform cursor-pointer"
+            className="w-full flex items-center justify-between rounded-xl bg-[#1780EA] px-4 py-3 text-white shadow-2xl shadow-[#1780EA]/40 active:scale-[0.99] transition-transform cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-2 h-2 rounded-full bg-[#34D399] animate-pulse shrink-0" />
@@ -231,29 +358,25 @@ export function AppShell({
         </div>
       )}
 
-      {/* Mobile Bottom Tab Navigation with Hevy-style top active accent bar */}
+      {/* Mobile Bottom Tab Bar with Raised Center + FAB */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/[0.08] bg-[#0F141E]/95 backdrop-blur-md safe-pb">
-        <div className="grid grid-cols-5 h-16">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => onTabChange(item.id)}
-                className={cn(
-                  "relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors cursor-pointer",
-                  active ? "text-[#60A5FA]" : "text-[#6B7280]"
-                )}
-              >
-                {active && (
-                  <span className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-[#3B82F6]" />
-                )}
-                <Icon className={cn("w-5 h-5", active && "text-[#3B82F6]")} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+        <div className="grid grid-cols-5 h-16 items-stretch">
+          {renderMobileNavBtn("dashboard", "Home", LayoutDashboard)}
+          {renderMobileNavBtn("nutrition", "Nutrition", Utensils)}
+
+          <div className="flex items-center justify-center relative">
+            <button
+              type="button"
+              onClick={onOpenQuickActions}
+              aria-label="Quick actions"
+              className="-mt-6 w-14 h-14 rounded-full bg-[#1780EA] hover:bg-[#1E8BFF] text-white border-4 border-[#0B0E14] shadow-xl shadow-[#1780EA]/45 flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-7 h-7 stroke-[2.75]" />
+            </button>
+          </div>
+
+          {renderMobileNavBtn("workout", "Workout", Dumbbell)}
+          {renderMobileNavBtn("social", "Social", Users)}
         </div>
       </nav>
     </div>
