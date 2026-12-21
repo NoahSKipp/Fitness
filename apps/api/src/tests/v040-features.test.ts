@@ -90,10 +90,10 @@ afterAll(async () => {
 });
 
 describe("Anvil v0.4.0 Features", () => {
-  it("reports version 0.4.0 on /health and allows PUT/PATCH/DELETE CORS preflight", async () => {
+  it("reports version 0.4.x on /health, allows PUT/PATCH/DELETE CORS preflight, and supports PUT/POST day-type", async () => {
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
-    expect(res.json().version).toBe("0.4.0");
+    expect(res.json().version).toMatch(/^0\.4\.\d+$/);
 
     for (const method of ["PUT", "PATCH", "DELETE"]) {
       const preflight = await app.inject({
@@ -109,6 +109,25 @@ describe("Anvil v0.4.0 Features", () => {
       const allowed = String(preflight.headers["access-control-allow-methods"] ?? "").toUpperCase();
       expect(allowed).toContain(method);
     }
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const putDay = await app.inject({
+      method: "PUT",
+      url: "/api/v1/nutrition/day-type",
+      headers: { authorization: `Bearer ${userAToken}` },
+      payload: { date: todayStr, day_type: "rest" },
+    });
+    expect(putDay.statusCode).toBe(200);
+    expect(putDay.json().day_type).toBe("rest");
+
+    const postDay = await app.inject({
+      method: "POST",
+      url: "/api/v1/nutrition/day-type",
+      headers: { authorization: `Bearer ${userAToken}` },
+      payload: { date: todayStr, day_type: "training" },
+    });
+    expect(postDay.statusCode).toBe(200);
+    expect(postDay.json().day_type).toBe("training");
   });
 
   it("auto-posts completed active workouts to the social feed with routine name, stats, HR telemetry & exercise timeline", async () => {

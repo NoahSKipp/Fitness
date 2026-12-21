@@ -137,6 +137,8 @@ export function Modal({
   children,
   maxWidth = "max-w-lg",
   fullScreenMobile = false,
+  contentClassName,
+  bodyClassName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -145,6 +147,8 @@ export function Modal({
   children: React.ReactNode;
   maxWidth?: string;
   fullScreenMobile?: boolean;
+  contentClassName?: string;
+  bodyClassName?: string;
 }) {
   useBackHandler(open, () => {
     onOpenChange(false);
@@ -162,7 +166,8 @@ export function Modal({
             fullScreenMobile
               ? "inset-0 h-[100dvh] w-full rounded-none border-x-0 border-t-0 safe-pt safe-pb sm:inset-auto sm:h-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[94vw] sm:max-h-[90vh] sm:rounded-2xl sm:border sm:pt-0 sm:pb-0"
               : "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[94vw] max-h-[88dvh] rounded-2xl",
-            maxWidth
+            maxWidth,
+            contentClassName
           )}
         >
           <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 sm:px-5 py-3.5 shrink-0 bg-[#11151E]">
@@ -197,7 +202,12 @@ export function Modal({
               </button>
             </DialogPrimitive.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-5 py-4 overscroll-contain">
+          <div
+            className={cn(
+              "min-h-0 flex-1 overflow-y-auto px-4 sm:px-5 py-4 overscroll-contain",
+              bodyClassName
+            )}
+          >
             {children}
           </div>
         </DialogPrimitive.Content>

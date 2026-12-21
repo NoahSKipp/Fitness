@@ -1,3 +1,4 @@
+import { CapacitorHttp } from "@capacitor/core";
 import { isNativeApp, resolveApiUrl } from "./platform";
 
 const TOKEN_KEY = "anvil_jwt_token";
@@ -29,6 +30,57 @@ export class ApiError extends Error {
   }
 }
 
+async function nativeHttpFallback<T>(
+  url: string,
+  method: string,
+  headers: Headers,
+  body: BodyInit | null | undefined
+): Promise<T> {
+  const headerRecord: Record<string, string> = {};
+  headers.forEach((value, key) => {
+    headerRecord[key] = value;
+  });
+
+  let data: unknown = undefined;
+  if (typeof body === "string" && body.length > 0) {
+    const contentType = headers.get("Content-Type") ?? "";
+    if (contentType.includes("application/json")) {
+      try {
+        data = JSON.parse(body);
+      } catch {
+        data = body;
+      }
+    } else {
+      data = body;
+    }
+  }
+
+  const res = await CapacitorHttp.request({
+    url,
+    method: method.toUpperCase(),
+    headers: headerRecord,
+    data,
+    responseType: "json",
+  });
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  const payload = res.data;
+  if (res.status >= 400) {
+    const msg =
+      (payload &&
+        typeof payload === "object" &&
+        "message" in payload &&
+        String((payload as { message: unknown }).message)) ||
+      `Request failed (${res.status})`;
+    throw new ApiError(res.status, msg, payload);
+  }
+
+  return payload as T;
+}
+
 export async function apiRequest<T = unknown>(
   path: string,
   options: RequestInit = {}
@@ -42,11 +94,20 @@ export async function apiRequest<T = unknown>(
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(resolveApiUrl(path), {
-    ...options,
-    headers,
-    ...(isNativeApp() ? {} : { credentials: "include" as RequestCredentials }),
-  });
+  const url = resolveApiUrl(path);
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers,
+      ...(isNativeApp() ? {} : { credentials: "include" as RequestCredentials }),
+    });
+  } catch (err) {
+    if (isNativeApp() && !(options.body instanceof FormData)) {
+      return nativeHttpFallback<T>(url, options.method ?? "GET", headers, options.body);
+    }
+    throw err;
+  }
 
   if (res.status === 204) {
     return undefined as T;

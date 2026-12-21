@@ -94,23 +94,43 @@ export function ExerciseDemoPlayer({
 
   const currentIdx = frame % usable.length;
   const activeUrl = usable[currentIdx];
+  const isVideo = /\.(mp4|webm)(\?.*)?$/i.test(activeUrl);
 
   return (
-    <div className="relative rounded-2xl overflow-hidden bg-[#0B0E14] border border-white/[0.08]">
+    <div className="relative rounded-2xl overflow-hidden bg-[#090B10] border border-white/[0.08]">
       <div className="aspect-[16/10] sm:aspect-[4/3] max-h-72 w-full flex items-center justify-center bg-black">
-        <img
-          key={activeUrl}
-          src={activeUrl}
-          alt={`${name} demonstration frame ${currentIdx + 1}`}
-          onError={() =>
-            setFailedUrls((prev) => {
-              const next = new Set(prev);
-              next.add(activeUrl);
-              return next;
-            })
-          }
-          className="w-full h-full object-contain transition-opacity duration-200"
-        />
+        {isVideo ? (
+          <video
+            key={activeUrl}
+            src={activeUrl}
+            autoPlay
+            loop
+            muted
+            playsInline
+            onError={() =>
+              setFailedUrls((prev) => {
+                const next = new Set(prev);
+                next.add(activeUrl);
+                return next;
+              })
+            }
+            className="w-full h-full object-contain"
+          />
+        ) : (
+          <img
+            key={activeUrl}
+            src={activeUrl}
+            alt={`${name} demonstration frame ${currentIdx + 1}`}
+            onError={() =>
+              setFailedUrls((prev) => {
+                const next = new Set(prev);
+                next.add(activeUrl);
+                return next;
+              })
+            }
+            className="w-full h-full object-contain transition-opacity duration-200"
+          />
+        )}
       </div>
 
       {usable.length > 1 && (

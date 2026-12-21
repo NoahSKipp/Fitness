@@ -249,35 +249,39 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
     }
   );
 
-  app.put(
-    "/day-type",
-    {
-      preHandler: [app.authenticate(["nutrition:write"])],
-      schema: {
-        tags: ["Nutrition"],
-        summary: "Override a specific date as training or rest day",
-        security: [{ bearerAuth: [] }],
-        body: SetDayTypeSchema,
-      },
+  const dayTypeRouteConfig = {
+    preHandler: [app.authenticate(["nutrition:write"])],
+    schema: {
+      tags: ["Nutrition"],
+      summary: "Override a specific date as training or rest day",
+      security: [{ bearerAuth: [] }],
+      body: SetDayTypeSchema,
     },
-    async (request) => {
-      const db = getDb();
-      const { date, day_type } = request.body;
-      const [row] = await db
-        .insert(dailyDayTypes)
-        .values({
-          userId: request.auth.userId,
-          date,
-          dayType: day_type,
-        })
-        .onConflictDoUpdate({
-          target: [dailyDayTypes.userId, dailyDayTypes.date],
-          set: { dayType: day_type },
-        })
-        .returning();
-      return { date: row.date, day_type: row.dayType };
-    }
-  );
+  };
+
+  const handleSetDayType = async (request: {
+    auth: { userId: string };
+    body: { date: string; day_type: "training" | "rest" };
+  }) => {
+    const db = getDb();
+    const { date, day_type } = request.body;
+    const [row] = await db
+      .insert(dailyDayTypes)
+      .values({
+        userId: request.auth.userId,
+        date,
+        dayType: day_type,
+      })
+      .onConflictDoUpdate({
+        target: [dailyDayTypes.userId, dailyDayTypes.date],
+        set: { dayType: day_type },
+      })
+      .returning();
+    return { date: row.date, day_type: row.dayType };
+  };
+
+  app.put("/day-type", dayTypeRouteConfig, handleSetDayType);
+  app.post("/day-type", dayTypeRouteConfig, handleSetDayType);
 
   // Logs
   app.get(
