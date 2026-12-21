@@ -38,6 +38,9 @@ export function HevyImportExportCard() {
 
   const [dragging, setDragging] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  // CSV text is read up front and sent as JSON: Android WebView can fail to upload
+  // File objects backed by content:// URIs via FormData ("Failed to fetch").
+  const [pendingCsv, setPendingCsv] = useState("");
   const [preview, setPreview] = useState<HevyImportSummary | null>(null);
   const [result, setResult] = useState<HevyImportSummary | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -50,11 +53,11 @@ export function HevyImportExportCard() {
     setResult(null);
     setPendingFile(file);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
+      const csv = await file.text();
+      setPendingCsv(csv);
       const summary = await apiPost<HevyImportSummary>(
         "/api/v1/workouts/import/hevy?dry_run=true",
-        fd
+        { csv }
       );
       setPreview(summary);
     } catch (err) {
@@ -69,9 +72,9 @@ export function HevyImportExportCard() {
     if (!pendingFile) return;
     setImporting(true);
     try {
-      const fd = new FormData();
-      fd.append("file", pendingFile);
-      const summary = await apiPost<HevyImportSummary>("/api/v1/workouts/import/hevy", fd);
+      const summary = await apiPost<HevyImportSummary>("/api/v1/workouts/import/hevy", {
+        csv: pendingCsv,
+      });
       setPreview(null);
       setResult(summary);
       setPendingFile(null);

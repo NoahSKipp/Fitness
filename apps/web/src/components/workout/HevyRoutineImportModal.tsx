@@ -61,6 +61,7 @@ export function HevyRoutineImportModal({
 
   // CSV tab
   const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [csvText, setCsvText] = useState("");
   const [csvTemplates, setCsvTemplates] = useState<CsvPreviewTemplate[] | null>(null);
   const [selectedTitles, setSelectedTitles] = useState<Record<string, boolean>>({});
   const [csvFolderName, setCsvFolderName] = useState("Imported from Hevy");
@@ -110,11 +111,11 @@ export function HevyRoutineImportModal({
     setSummary(null);
     setCsvFile(file);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
+      const text = await file.text();
+      setCsvText(text);
       const res = await apiPost<CsvPreviewResponse>(
         "/api/v1/routines/import/hevy-csv?dry_run=true",
-        fd
+        { csv: text }
       );
       setCsvTemplates(res.templates);
       const defaults: Record<string, boolean> = {};
@@ -141,11 +142,11 @@ export function HevyRoutineImportModal({
     }
     setBusy(true);
     try {
-      const fd = new FormData();
-      fd.append("file", csvFile);
-      fd.append("folder_name", csvFolderName.trim() || "Imported from Hevy");
-      fd.append("titles", JSON.stringify(titles));
-      const res = await apiPost<CsvPreviewResponse>("/api/v1/routines/import/hevy-csv", fd);
+      const res = await apiPost<CsvPreviewResponse>("/api/v1/routines/import/hevy-csv", {
+        csv: csvText,
+        folder_name: csvFolderName.trim() || "Imported from Hevy",
+        titles,
+      });
       setSummary(res);
       setCsvTemplates(null);
       setCsvFile(null);
