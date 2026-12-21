@@ -7,6 +7,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import java.nio.charset.StandardCharsets
@@ -52,12 +53,23 @@ class WearSyncPlugin : Plugin() {
         scope.launch {
             try {
                 val nodes = Wearable.getNodeClient(context).connectedNodes.await()
+                val capableNodeIds = try {
+                    Wearable.getCapabilityClient(context)
+                        .getCapability("anvil_wear_companion", CapabilityClient.FILTER_ALL)
+                        .await()
+                        .nodes
+                        .map { it.id }
+                        .toSet()
+                } catch (_: Exception) {
+                    emptySet()
+                }
                 val arr = JSArray()
                 for (n in nodes) {
                     val obj = JSObject()
                     obj.put("id", n.id)
                     obj.put("displayName", n.displayName)
                     obj.put("isNearby", n.isNearby)
+                    obj.put("hasAnvilApp", capableNodeIds.contains(n.id))
                     arr.put(obj)
                 }
                 val ret = JSObject()

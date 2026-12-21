@@ -4,6 +4,7 @@ export interface WearNode {
   id: string;
   displayName: string;
   isNearby: boolean;
+  hasAnvilApp?: boolean;
 }
 
 export interface WearHeartRateSample {
