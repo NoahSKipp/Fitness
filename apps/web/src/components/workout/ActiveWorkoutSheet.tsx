@@ -76,6 +76,9 @@ import {
   cn,
   useToast,
 } from "../ui/primitives";
+import { useWorkoutPrefs } from "../../lib/workout-prefs";
+import { SetTypeSheet } from "./SetTypeSheet";
+import { SwipeToDelete } from "./SwipeToDelete";
 import { ExercisePickerModal } from "./ExercisePickerModal";
 import { ExerciseThumbnail } from "./ExerciseMedia";
 import { HeartRateTimelineChart } from "./HeartRateTimelineChart";
@@ -85,43 +88,6 @@ import { PrCelebrationHost, usePrCelebration } from "./PrCelebration";
 import { RestTimerBar } from "./RestTimerBar";
 
 const REST_PRESETS = [0, 30, 60, 90, 120, 150, 180, 240, 300];
-const WORKOUT_PREFS_KEY = "anvil_workout_ui_prefs";
-
-interface WorkoutUiPrefs {
-  keepAwake: boolean;
-  showPlateCalc: boolean;
-  showRpe: boolean;
-}
-
-const DEFAULT_WORKOUT_PREFS: WorkoutUiPrefs = {
-  keepAwake: true,
-  showPlateCalc: true,
-  showRpe: true,
-};
-
-function loadWorkoutPrefs(): WorkoutUiPrefs {
-  try {
-    const raw = localStorage.getItem(WORKOUT_PREFS_KEY);
-    if (!raw) return DEFAULT_WORKOUT_PREFS;
-    const parsed = JSON.parse(raw);
-    return {
-      keepAwake: typeof parsed.keepAwake === "boolean" ? parsed.keepAwake : true,
-      showPlateCalc: typeof parsed.showPlateCalc === "boolean" ? parsed.showPlateCalc : true,
-      showRpe: typeof parsed.showRpe === "boolean" ? parsed.showRpe : true,
-    };
-  } catch {
-    return DEFAULT_WORKOUT_PREFS;
-  }
-}
-
-function saveWorkoutPrefs(prefs: WorkoutUiPrefs) {
-  try {
-    localStorage.setItem(WORKOUT_PREFS_KEY, JSON.stringify(prefs));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
 function formatRestLabel(secs: number): string {
   if (secs <= 0) return "Off";
   const m = Math.floor(secs / 60);
@@ -175,6 +141,7 @@ function SortableActiveExercise({
   } = useActiveWorkoutStore();
 
   const [restOpen, setRestOpen] = useState(false);
+  const [typeSheetFor, setTypeSheetFor] = useState<number | null>(null);
   const [prSets, setPrSets] = useState<Record<string, string>>({});
   const celebrate = usePrCelebration((st) => st.celebrate);
 
@@ -489,80 +456,39 @@ function SortableActiveExercise({
                 : "";
 
             return (
-              <div
+              <SwipeToDelete
                 key={set.clientId ?? sIdx}
+                disabled={ex.sets.length <= 1}
+                onDelete={() => removeSet(exIndex, sIdx)}
+              >
+              <div
                 className={cn(
                   "grid gap-1.5 items-center rounded-xl px-1.5 py-1 transition-colors",
                   gridCols,
                   set.is_completed ? "bg-[#10B981]/12 set-flash" : "bg-transparent hover:bg-white/[0.02]"
                 )}
               >
-                {/* Set Type Popover */}
-                <Popover.Root>
-                  <Popover.Trigger asChild>
-                    <button
-                      type="button"
-                      title="Change set type or remove set"
-                      className={cn(
-                        "h-11 rounded-lg text-sm font-bold tabular-nums cursor-pointer active:scale-95 transition-transform",
-                        typeBadge.cls
-                      )}
-                    >
-                      {typeBadge.text}
-                    </button>
-                  </Popover.Trigger>
-                  <Popover.Portal>
-                    <Popover.Content
-                      align="start"
-                      sideOffset={6}
-                      className="z-[70] w-48 rounded-xl bg-[#1d1a18] border border-white/12 p-1.5 shadow-2xl text-xs"
-                    >
-                      <div className="px-2 py-1 text-xs font-semibold text-[#a39a91]">
-                        Select Set Type
-                      </div>
-                      {(
-                        [
-                          { id: "warmup" as SetType, short: "W", label: "Warmup Set", cls: "text-[#FBBF24]" },
-                          { id: "normal" as SetType, short: String(workingNum), label: "Normal Set", cls: "text-[#f6f3ef]" },
-                          { id: "failure" as SetType, short: "F", label: "Failure Set", cls: "text-[#F87171]" },
-                          { id: "dropset" as SetType, short: "D", label: "Drop Set", cls: "text-[#22D3EE]" },
-                        ]
-                      ).map((opt) => (
-                        <Popover.Close asChild key={opt.id}>
-                          <button
-                            type="button"
-                            onClick={() => updateSet(exIndex, sIdx, { set_type: opt.id })}
-                            className={cn(
-                              "w-full flex items-center gap-2.5 rounded-lg px-2 py-2 text-left cursor-pointer hover:bg-white/10",
-                              set.set_type === opt.id && "bg-white/[0.08]"
-                            )}
-                          >
-                            <span className={cn("w-5 text-center font-mono font-bold", opt.cls)}>
-                              {opt.short}
-                            </span>
-                            <span className="text-[#f6f3ef] flex-1">{opt.label}</span>
-                            {set.set_type === opt.id && <Check className="w-3.5 h-3.5 text-[#34D399]" />}
-                          </button>
-                        </Popover.Close>
-                      ))}
-                      {ex.sets.length > 1 && (
-                        <>
-                          <div className="my-1 h-px bg-white/[0.08]" />
-                          <Popover.Close asChild>
-                            <button
-                              type="button"
-                              onClick={() => removeSet(exIndex, sIdx)}
-                              className="w-full flex items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[#EF4444] cursor-pointer hover:bg-[#EF4444]/15"
-                            >
-                              <Trash2 className="w-3.5 h-3.5 ml-0.5" />
-                              Remove Set
-                            </button>
-                          </Popover.Close>
-                        </>
-                      )}
-                    </Popover.Content>
-                  </Popover.Portal>
-                </Popover.Root>
+                {/* Set type (opens bottom sheet) */}
+                <button
+                  type="button"
+                  title="Change set type or remove set"
+                  onClick={() => setTypeSheetFor(sIdx)}
+                  className={cn(
+                    "h-11 rounded-lg text-sm font-bold tabular-nums cursor-pointer active:scale-95 transition-transform",
+                    typeBadge.cls
+                  )}
+                >
+                  {typeBadge.text}
+                </button>
+                <SetTypeSheet
+                  open={typeSheetFor === sIdx}
+                  current={set.set_type}
+                  workingNumber={workingNum}
+                  canRemove={ex.sets.length > 1}
+                  onSelect={(t) => updateSet(exIndex, sIdx, { set_type: t })}
+                  onRemove={() => removeSet(exIndex, sIdx)}
+                  onClose={() => setTypeSheetFor(null)}
+                />
 
                 {/* Previous ghost values (1-tap fill) */}
                 <button
@@ -701,6 +627,7 @@ function SortableActiveExercise({
                   )}
                 </button>
               </div>
+              </SwipeToDelete>
             );
           })}
         </div>
@@ -761,7 +688,7 @@ export function ActiveWorkoutSheet({
   const [muscleSheetOpen, setMuscleSheetOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [restPickerExpanded, setRestPickerExpanded] = useState(false);
-  const [prefs, setPrefs] = useState<WorkoutUiPrefs>(() => loadWorkoutPrefs());
+  const { prefs, update: updatePref } = useWorkoutPrefs();
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saveTitle, setSaveTitle] = useState("");
   const [saveDescription, setSaveDescription] = useState("");
@@ -772,13 +699,19 @@ export function ActiveWorkoutSheet({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [togglingPostVis, setTogglingPostVis] = useState(false);
 
-  const updatePref = <K extends keyof WorkoutUiPrefs>(key: K, val: WorkoutUiPrefs[K]) => {
-    setPrefs((prev) => {
-      const next = { ...prev, [key]: val };
-      saveWorkoutPrefs(next);
-      return next;
-    });
-  };
+  // Jump to the exercise in progress whenever the workout sheet is (re)opened
+  useEffect(() => {
+    if (!workout || !sheetOpen) return;
+    const cur = workout.exercises.findIndex((e) => e.sets.some((st) => !st.is_completed));
+    if (cur <= 0) return;
+    const t = window.setTimeout(() => {
+      document
+        .querySelector<HTMLElement>(`[data-ex-index="${cur}"]`)
+        ?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }, 350);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheetOpen, workout?.id]);
 
   // Screen Wake Lock while workout sheet is open & enabled
   useEffect(() => {
@@ -1205,7 +1138,8 @@ export function ActiveWorkoutSheet({
                           return (
                             <div
                               key={ex.clientId ?? ex.exercise_id + i}
-                              className={tightTop ? "mt-1.5" : i > 0 ? "mt-4" : ""}
+                              data-ex-index={i}
+                              className={cn("scroll-mt-44", tightTop ? "mt-1.5" : i > 0 ? "mt-4" : "")}
                             >
                               <SortableActiveExercise
                                 ex={ex}

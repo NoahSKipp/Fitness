@@ -1,3 +1,4 @@
+import { useWorkoutPrefs } from "../../lib/workout-prefs";
 import { useEffect, useState } from "react";
 import {
   DndContext,
@@ -63,6 +64,10 @@ function SortableExerciseCard({
     id: item.clientId,
   });
   const style = { transform: CSS.Transform.toString(transform), transition };
+  const { prefs: uiPrefs } = useWorkoutPrefs();
+  const rpeCols = uiPrefs.showRpe
+    ? "grid-cols-[44px_1fr_1fr_1fr_32px]"
+    : "grid-cols-[44px_1fr_1fr_32px]";
   const hasSuperset = item.superset_id !== null && item.superset_id !== undefined;
   const ssColor = hasSuperset
     ? SUPERSET_COLORS[Math.abs(item.superset_id!) % SUPERSET_COLORS.length]
@@ -157,7 +162,7 @@ function SortableExerciseCard({
 
       {/* Sets Table */}
       <div className="space-y-1.5">
-        <div className="grid grid-cols-[44px_1fr_1fr_1fr_32px] gap-1.5 text-xs font-semibold uppercase text-[#8a8178] px-1">
+        <div className={cn("grid gap-1.5 text-xs font-semibold uppercase text-[#8a8178] px-1", rpeCols)}>
           <span>Set</span>
           <span>{item.tracking_type === "distance_duration" ? "KM" : unit.toUpperCase()}</span>
           <span>
@@ -165,7 +170,7 @@ function SortableExerciseCard({
               ? "SEC"
               : "REPS"}
           </span>
-          <span>{rpeMode.toUpperCase()}</span>
+          {uiPrefs.showRpe && <span>{rpeMode.toUpperCase()}</span>}
           <span />
         </div>
         {item.sets.map((s, sIdx) => {
@@ -179,7 +184,7 @@ function SortableExerciseCard({
           return (
             <div
               key={`${index}-${sIdx}`}
-              className="grid grid-cols-[44px_1fr_1fr_1fr_32px] gap-1.5 items-center"
+              className={cn("grid gap-1.5 items-center", rpeCols)}
             >
               <button
                 type="button"
@@ -249,6 +254,7 @@ function SortableExerciseCard({
                   className="h-9 text-center font-mono text-xs tabular-nums px-1"
                 />
               )}
+              {uiPrefs.showRpe && (
               <Input
                 type="number"
                 step="0.5"
@@ -268,6 +274,7 @@ function SortableExerciseCard({
                 }}
                 className="h-9 text-center font-mono text-xs tabular-nums px-1"
               />
+              )}
               <button
                 type="button"
                 onClick={() =>

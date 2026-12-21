@@ -35,6 +35,7 @@ import {
 } from "../lib/platform";
 import type { AiSettings, ApiKeyItem, NutritionGoal } from "../lib/types";
 import { getConnectedWearNodes, isWearSyncSupported } from "../lib/wear-sync";
+import { useWorkoutPrefs } from "../lib/workout-prefs";
 import { useAuthStore } from "../stores/auth-store";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
 import {
@@ -193,6 +194,7 @@ export function SettingsPage({
   // Nutrition Targets
   const targetMode: "same" | "split" = user?.nutrition_target_mode ?? "split";
   const [targetCalcOpen, setTargetCalcOpen] = useState(false);
+  const { prefs: workoutUiPrefs, update: updateWorkoutUiPref } = useWorkoutPrefs();
   const { data: goalsData } = useQuery({
     queryKey: ["nutrition", "goals"],
     queryFn: () => apiGet<{ goals: NutritionGoal[] }>("/api/v1/nutrition/goals"),
@@ -684,6 +686,19 @@ export function SettingsPage({
       case "workouts":
         return (
           <Card className="overflow-hidden divide-y divide-white/[0.07]">
+            <div className="p-5 flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-sm font-semibold text-white">Track RPE / RIR</h2>
+                <p className="text-xs text-[#a39a91] mt-0.5">
+                  Show an effort column on every set. Off by default.
+                </p>
+              </div>
+              <Toggle
+                checked={workoutUiPrefs.showRpe}
+                onChange={(next) => updateWorkoutUiPref("showRpe", next)}
+                ariaLabel="Track RPE or RIR"
+              />
+            </div>
             <div className="p-5 space-y-3">
               <div>
                 <h2 className="text-sm font-semibold text-white">Effort Scale</h2>

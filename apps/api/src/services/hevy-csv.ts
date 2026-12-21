@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { parse } from "csv-parse/sync";
+import { buildExerciseMatcher } from "./exercise-match.js";
 import { stringify } from "csv-stringify/sync";
 import {
   computeSetVolume,
@@ -595,6 +596,17 @@ export async function importHevyCsvForUser(
       id: ex.id,
       trackingType: ex.trackingType,
     });
+  }
+
+  // Map names from the export onto library exercises (e.g. "Bench Press (Barbell)" -> "Barbell Bench Press")
+  const matcher = buildExerciseMatcher(existingExercises);
+  for (const pw of parsedWorkouts) {
+    for (const pe of pw.exercises) {
+      const lower = pe.exerciseTitle.trim().toLowerCase();
+      if (exByLowerName.has(lower)) continue;
+      const hit = matcher(pe.exerciseTitle);
+      if (hit) exByLowerName.set(lower, { id: hit.id, trackingType: hit.trackingType });
+    }
   }
 
   // Gather sets per unknown exercise across the CSV for accurate tracking/equipment inference

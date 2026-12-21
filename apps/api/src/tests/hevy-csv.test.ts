@@ -148,7 +148,7 @@ describe("Hevy CSV Import/Export API — end-to-end", () => {
     expect(body.workouts_found).toBe(10);
     expect(body.workouts_imported).toBe(10);
     expect(body.workouts_skipped_duplicate).toBe(0);
-    expect(body.exercises_created).toBeGreaterThanOrEqual(11);
+    expect(body.exercises_created).toBeGreaterThanOrEqual(10);
 
     const listRes = await app.inject({
       method: "GET",
@@ -187,7 +187,8 @@ describe("Hevy CSV Import/Export API — end-to-end", () => {
     expect(byName.get("Seitheben (Kurzhantel)")?.equipment).toBe("dumbbell");
     expect(byName.get("Klimmzüge (Gewichtet)")?.equipment).toBe("weighted");
     expect(byName.get("Swing (Pesa rusa)")?.equipment).toBe("kettlebell");
-    expect(byName.get("Face Pull (Widerstandsband)")?.equipment).toBe("band");
+    // "Face Pull (Widerstandsband)" now maps onto the built-in Face Pull instead of a custom copy
+    expect(byName.has("Face Pull (Widerstandsband)")).toBe(false);
     expect(byName.get("Laufband")?.trackingType).toBe("distance_duration");
     expect(byName.get("Beinheben am Barren")?.trackingType).toBe("bodyweight_reps");
 

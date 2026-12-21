@@ -65,3 +65,32 @@ describe("Hevy CSV repair", () => {
     await expect(fetchHevyWorkouts("bad-key-xxxx", denied)).rejects.toThrow(/rejected the API key/);
   });
 });
+
+import { buildExerciseMatcher } from "../services/exercise-match.js";
+
+describe("exercise name matching", () => {
+  const lib = [
+    "Barbell Bench Press",
+    "Barbell Bent-Over Row",
+    "Conventional Deadlift",
+    "Barbell Back Squat",
+    "Pull-Up",
+    "Dumbbell Shoulder Press",
+    "Seated Cable Row",
+    "Barbell Bicep Curl",
+  ].map((name, i) => ({ id: String(i), name }));
+  const match = buildExerciseMatcher(lib);
+  it("maps Hevy-style names onto library exercises", () => {
+    expect(match("Bench Press (Barbell)")?.name).toBe("Barbell Bench Press");
+    expect(match("Bent Over Row (Barbell)")?.name).toBe("Barbell Bent-Over Row");
+    expect(match("Pull Up")?.name).toBe("Pull-Up");
+    expect(match("Shoulder Press (Dumbbell)")?.name).toBe("Dumbbell Shoulder Press");
+    expect(match("Seated Cable Row (Cable)")?.name).toBe("Seated Cable Row");
+    expect(match("Bicep Curl (Barbell)")?.name).toBe("Barbell Bicep Curl");
+    expect(match("barbell bench press")?.name).toBe("Barbell Bench Press");
+  });
+  it("does not invent matches", () => {
+    expect(match("Iso-Lateral Chest Press (Machine)")).toBeNull();
+    expect(match("Milon X Lat Pulldown")).toBeNull();
+  });
+});

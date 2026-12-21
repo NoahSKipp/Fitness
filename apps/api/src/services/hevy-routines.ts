@@ -1,3 +1,4 @@
+import { buildExerciseMatcher } from "./exercise-match.js";
 import { and, eq, isNull, or } from "drizzle-orm";
 import { lbToKg, type SetType } from "@anvil/shared";
 import type { Database } from "../db/client.js";
@@ -162,6 +163,15 @@ async function saveNormalizedRoutines(
     .from(exercises)
     .where(or(isNull(exercises.userId), eq(exercises.userId, userId)));
   const exerciseCache = new Map(existingExercises.map((e) => [e.name.trim().toLowerCase(), e.id]));
+  const matcher = buildExerciseMatcher(existingExercises);
+  for (const d of drafts) {
+    for (const ex of d.exercises) {
+      const key = ex.title.trim().toLowerCase();
+      if (exerciseCache.has(key)) continue;
+      const hit = matcher(ex.title);
+      if (hit) exerciseCache.set(key, hit.id);
+    }
+  }
 
   const existingFolders = await db
     .select({ id: routineFolders.id, name: routineFolders.name })

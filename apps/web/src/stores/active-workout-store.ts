@@ -441,7 +441,20 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
           tracking_type: newEx.tracking_type,
           image_urls: newEx.image_urls ?? [],
           previous_sets: previousSets,
-          sets: next[exerciseIndex].sets.map((s) => ({ ...s, is_completed: false })),
+          // Replace the old exercise's numbers with this exercise's own previous performance
+          sets: next[exerciseIndex].sets.map((s, j) => {
+            const p = previousSets[j] ?? previousSets[previousSets.length - 1];
+            return {
+              ...s,
+              weight_kg: p?.weight_kg ?? null,
+              reps: p?.reps ?? null,
+              distance_km: p?.distance_km ?? null,
+              duration_seconds: p?.duration_seconds ?? null,
+              rpe: null,
+              is_completed: false,
+              completed_at: null,
+            };
+          }),
         };
         set({ workout: { ...w, exercises: next } });
         scheduleServerSync(get, set);
