@@ -5,10 +5,10 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_card"
     android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingTop="14dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="14dp">
+    android:paddingStart="14dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="12dp">
 
     <!-- Header Row -->
     <LinearLayout
@@ -24,8 +24,7 @@
             android:fontFamily="sans-serif-medium"
             android:text="Nutrition"
             android:textColor="#F5F5F7"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textSize="14.5sp" />
 
         <TextView
             android:id="@+id/nut_day_type"
@@ -33,14 +32,14 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:background="@drawable/widget_pill_secondary"
-            android:paddingStart="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:paddingStart="7dp"
             android:paddingTop="2dp"
-            android:paddingEnd="8dp"
+            android:paddingEnd="7dp"
             android:paddingBottom="2dp"
             android:text="Training"
             android:textColor="#8E8E93"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textSize="9.5sp" />
 
         <TextView
             android:layout_width="0dp"
@@ -48,30 +47,29 @@
             android:layout_weight="1" />
 
         <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:layout_marginEnd="10dp"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="8dp"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_anvil_widget_mark" />
 
         <TextView
             android:id="@+id/nut_quick_add"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:background="@drawable/widget_day_active_circle"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="+"
             android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:textSize="15sp" />
     </LinearLayout>
 
     <!-- Calories Row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         android:gravity="bottom"
         android:orientation="horizontal">
 
@@ -83,41 +81,40 @@
             android:includeFontPadding="false"
             android:text="1,840"
             android:textColor="#FFFFFF"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:textSize="19sp" />
 
         <TextView
             android:id="@+id/nut_cal_target"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="5dp"
-            android:layout_marginBottom="2dp"
+            android:layout_marginBottom="1dp"
             android:layout_weight="1"
             android:ellipsize="end"
+            android:fontFamily="sans-serif"
             android:maxLines="1"
             android:text="/ 2,400 kcal"
             android:textColor="#8E8E93"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
 
         <TextView
             android:id="@+id/nut_cal_remaining"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="2dp"
+            android:layout_marginBottom="1dp"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="560 left"
             android:textColor="#0085FF"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <ProgressBar
         android:id="@+id/nut_cal_bar"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="6dp"
-        android:layout_marginTop="6dp"
+        android:layout_height="5dp"
+        android:layout_marginTop="5dp"
         android:max="100"
         android:progress="76"
         android:progressDrawable="@drawable/widget_progress_blue" />
@@ -126,7 +123,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="9dp"
         android:orientation="horizontal">
 
         <!-- Protein -->
@@ -140,10 +137,11 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:fontFamily="sans-serif"
                 android:maxLines="1"
                 android:text="Protein"
                 android:textColor="#8E8E93"
-                android:textSize="10sp" />
+                android:textSize="9.5sp" />
 
             <TextView
                 android:id="@+id/nut_protein_val"
@@ -155,15 +153,14 @@
                 android:maxLines="1"
                 android:text="142 / 180g"
                 android:textColor="#F5F5F7"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textSize="10.5sp" />
 
             <ProgressBar
                 android:id="@+id/nut_protein_bar"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="5dp"
-                android:layout_marginTop="4dp"
+                android:layout_height="4.5dp"
+                android:layout_marginTop="3.5dp"
                 android:max="100"
                 android:progress="79"
                 android:progressDrawable="@drawable/widget_progress_emerald" />
@@ -181,10 +178,11 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:fontFamily="sans-serif"
                 android:maxLines="1"
                 android:text="Carbs"
                 android:textColor="#8E8E93"
-                android:textSize="10sp" />
+                android:textSize="9.5sp" />
 
             <TextView
                 android:id="@+id/nut_carbs_val"
@@ -196,15 +194,14 @@
                 android:maxLines="1"
                 android:text="195 / 260g"
                 android:textColor="#F5F5F7"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textSize="10.5sp" />
 
             <ProgressBar
                 android:id="@+id/nut_carbs_bar"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="5dp"
-                android:layout_marginTop="4dp"
+                android:layout_height="4.5dp"
+                android:layout_marginTop="3.5dp"
                 android:max="100"
                 android:progress="75"
                 android:progressDrawable="@drawable/widget_progress_amber" />
@@ -221,10 +218,11 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:fontFamily="sans-serif"
                 android:maxLines="1"
                 android:text="Fat"
                 android:textColor="#8E8E93"
-                android:textSize="10sp" />
+                android:textSize="9.5sp" />
 
             <TextView
                 android:id="@+id/nut_fat_val"
@@ -236,15 +234,14 @@
                 android:maxLines="1"
                 android:text="54 / 75g"
                 android:textColor="#F5F5F7"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textSize="10.5sp" />
 
             <ProgressBar
                 android:id="@+id/nut_fat_bar"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="5dp"
-                android:layout_marginTop="4dp"
+                android:layout_height="4.5dp"
+                android:layout_marginTop="3.5dp"
                 android:max="100"
                 android:progress="72"
                 android:progressDrawable="@drawable/widget_progress_violet" />
@@ -255,7 +252,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -265,18 +262,20 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
+            android:fontFamily="sans-serif"
             android:maxLines="1"
             android:text="Water: 1.8 / 2.5 L"
             android:textColor="#8E8E93"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
 
         <TextView
             android:id="@+id/nut_updated"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFamily="sans-serif"
             android:maxLines="1"
             android:text="Synced"
             android:textColor="#636366"
-            android:textSize="10sp" />
+            android:textSize="9.5sp" />
     </LinearLayout>
 </LinearLayout>
