@@ -23,6 +23,7 @@ import {
   dailyDayTypes,
   nutritionGoals,
   nutritionLogs,
+  users,
   waterLogs,
   workouts,
 } from "../db/schema.js";
@@ -70,11 +71,54 @@ function serializeLog(l: typeof nutritionLogs.$inferSelect) {
 }
 
 async function resolveGoalForDate(db: Database, userId: string, date: string) {
+  const [userRow] = await db
+    .select({ nutritionTargetMode: users.nutritionTargetMode })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const targetMode: "same" | "split" =
+    userRow?.nutritionTargetMode === "same" ? "same" : "split";
+
   const goalRows = await db
     .select()
     .from(nutritionGoals)
     .where(eq(nutritionGoals.userId, userId));
   const goalMap = new Map(goalRows.map((g) => [g.dayType, g]));
+
+  const fallback = {
+    dayType: "default" as const,
+    caloriesKcal: 2200,
+    proteinG: 165,
+    carbsG: 220,
+    fatG: 73,
+    fiberG: 30,
+    sugarG: 50,
+    sodiumMg: 2300,
+    waterMl: 3000,
+  };
+
+  if (targetMode === "same") {
+    const chosen =
+      goalMap.get("default") ??
+      goalMap.get("training") ??
+      goalMap.get("rest") ??
+      fallback;
+    return {
+      target_mode: "same" as const,
+      day_type: "rest" as ActiveDayType,
+      day_type_source: "default" as const,
+      target: {
+        calories_kcal: chosen.caloriesKcal,
+        protein_g: chosen.proteinG,
+        carbs_g: chosen.carbsG,
+        fat_g: chosen.fatG,
+        fiber_g: chosen.fiberG,
+        sugar_g: chosen.sugarG,
+        sodium_mg: chosen.sodiumMg,
+        water_ml: chosen.waterMl,
+      },
+    };
+  }
 
   const [override] = await db
     .select()
@@ -111,21 +155,10 @@ async function resolveGoalForDate(db: Database, userId: string, date: string) {
     }
   }
 
-  const chosen =
-    goalMap.get(effectiveDayType) ??
-    goalMap.get("default") ?? {
-      dayType: "default" as const,
-      caloriesKcal: 2200,
-      proteinG: 165,
-      carbsG: 220,
-      fatG: 73,
-      fiberG: 30,
-      sugarG: 50,
-      sodiumMg: 2300,
-      waterMl: 3000,
-    };
+  const chosen = goalMap.get(effectiveDayType) ?? goalMap.get("default") ?? fallback;
 
   return {
+    target_mode: "split" as const,
     day_type: effectiveDayType,
     day_type_source: source,
     target: {

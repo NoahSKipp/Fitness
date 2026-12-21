@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PluginListenerHandle } from "@capacitor/core";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { mlToOz, toKg, todayIsoDate } from "@anvil/shared";
+import { MEAL_SLOTS, addDaysIsoDate, mlToOz, toKg, todayIsoDate } from "@anvil/shared";
 import { useAuthStore } from "./stores/auth-store";
 import { useActiveWorkoutStore } from "./stores/active-workout-store";
-import { apiPost } from "./lib/api";
+import { apiGet, apiPost } from "./lib/api";
 import { useBackHandler } from "./lib/back-navigation";
-import { maybeAutoWriteHydration, maybeAutoWriteWeight } from "./lib/health-connect";
+import {
+  HealthConnectNative,
+  maybeAutoWriteHydration,
+  maybeAutoWriteWeight,
+  setHealthConnectPrefs,
+} from "./lib/health-connect";
 import { isNativeAndroid } from "./lib/platform";
+import type { DayNutrition, FoodItem } from "./lib/types";
 import { AppUpdater } from "./lib/updater";
 import { AppShell, type NavTab } from "./components/layout/AppShell";
 import { QuickActionSheet, type QuickActionType } from "./components/layout/QuickActionSheet";
@@ -25,6 +31,7 @@ import { ExerciseDetailModal } from "./components/workout/ExerciseDetailModal";
 import { FoodSearchModal } from "./components/nutrition/FoodSearchModal";
 import { AiMealParserModal } from "./components/nutrition/AiMealParserModal";
 import { BarcodeScannerModal } from "./components/nutrition/BarcodeScannerModal";
+import { FoodDetailModal } from "./components/nutrition/FoodDetailModal";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -51,7 +58,9 @@ function AnvilApp() {
   const lastExitPressRef = useRef<number>(0);
 
   const [detailExerciseId, setDetailExerciseId] = useState<string | null>(null);
+  const [detailFood, setDetailFood] = useState<FoodItem | null>(null);
   const [quickActionOpen, setQuickActionOpen] = useState(false);
+  const [syncingHealth, setSyncingHealth] = useState(false);
 
   // Global quick-log modals triggered from FAB / Dashboard
   const [foodSearchOpen, setFoodSearchOpen] = useState(false);
@@ -194,6 +203,106 @@ function AnvilApp() {
     }
   }, [user, hydrateActiveWorkout]);
 
+  const handleManualHealthSync = async () => {
+    if (!isNativeAndroid()) {
+      qc.invalidateQueries({ queryKey: ["health-connect"] });
+      toast("Health Connect sync runs in the Android app — showing latest synced data.", "info");
+      return;
+    }
+    setSyncingHealth(true);
+    try {
+      const raw = await HealthConnectNative.readDailySummary({ days: 7 });
+      const days = raw.days.map((d) => ({
+        date: d.date,
+        steps: d.steps ?? 0,
+        active_calories_kcal: d.active_calories_kcal ?? 0,
+        total_calories_kcal: d.total_calories_kcal ?? 0,
+        sleep_minutes: d.sleep_minutes ?? 0,
+        resting_heart_rate_bpm: d.resting_hr_bpm ?? null,
+        distance_meters: d.distance_m ?? 0,
+        source: "health_connect",
+      }));
+      const weights = raw.days
+        .filter((d) => typeof d.weight_kg === "number" && d.weight_kg > 0)
+        .map((d) => ({
+          date: d.date,
+          weight_kg: d.weight_kg!,
+          body_fat_pct: d.body_fat_pct ?? null,
+        }));
+      const res = await apiPost<{ synced_days: number; synced_weights: number; synced_at: string }>(
+        "/api/v1/health-connect/sync",
+        { days, weights }
+      );
+      setHealthConnectPrefs({ lastSyncedAt: res.synced_at });
+      qc.invalidateQueries({ queryKey: ["health-connect"] });
+      qc.invalidateQueries({ queryKey: ["body-metrics"] });
+      toast(
+        `Synced ${res.synced_days} days & ${res.synced_weights} weight entr${res.synced_weights === 1 ? "y" : "ies"}!`,
+        "success"
+      );
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Health Connect sync failed", "error");
+    } finally {
+      setSyncingHealth(false);
+    }
+  };
+
+  const handleCopyYesterdayGlobal = async (today: string) => {
+    const yesterday = addDaysIsoDate(today, -1);
+    try {
+      const prev = await apiGet<{ days: DayNutrition[] }>(
+        `/api/v1/nutrition/logs?from=${yesterday}&to=${yesterday}`
+      );
+      const yDay = prev.days?.[0];
+      const allEntries = yDay ? MEAL_SLOTS.flatMap((slot) => yDay.meals?.[slot] ?? []) : [];
+      if (allEntries.length === 0) {
+        toast("No meals logged yesterday to copy", "info");
+        return;
+      }
+      await apiPost("/api/v1/nutrition/logs", {
+        entries: allEntries.map((e) => ({
+          logged_date: today,
+          meal_slot: e.meal_slot,
+          entry_type: e.entry_type,
+          food_id: e.food_id ?? null,
+          recipe_id: e.recipe_id ?? null,
+          name: e.name,
+          brand: e.brand ?? null,
+          quantity: e.quantity,
+          serving_size: e.serving_size,
+          serving_unit: e.serving_unit,
+          calories_kcal: e.calories_kcal,
+          protein_g: e.protein_g,
+          carbs_g: e.carbs_g,
+          fat_g: e.fat_g,
+          fiber_g: e.fiber_g,
+          sugar_g: e.sugar_g,
+          sodium_mg: e.sodium_mg,
+          notes: e.notes ?? null,
+        })),
+      });
+      await qc.invalidateQueries({ queryKey: ["nutrition"] });
+      toast(`Copied ${allEntries.length} item${allEntries.length === 1 ? "" : "s"} from yesterday`, "success");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to copy yesterday's meals", "error");
+    }
+  };
+
+  const logQuickWater = async (today: string, amountMl: number) => {
+    try {
+      const res = await apiPost<{ log?: { id?: string } }>("/api/v1/nutrition/water", {
+        logged_date: today,
+        amount_ml: amountMl,
+      });
+      void maybeAutoWriteHydration(amountMl, res?.log?.id);
+      qc.invalidateQueries({ queryKey: ["nutrition"] });
+      const wu = user?.water_unit ?? "ml";
+      toast(`+${wu === "oz" ? `${mlToOz(amountMl)} oz` : `${amountMl} ml`} water`, "success");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to log water", "error");
+    }
+  };
+
   const handleQuickAction = async (action: QuickActionType) => {
     const today = todayIsoDate();
     switch (action) {
@@ -217,19 +326,14 @@ function AnvilApp() {
       case "scan_barcode":
         setBarcodeOpen(true);
         break;
-      case "quick_water":
-        try {
-          const res = await apiPost<{ log?: { id?: string } }>("/api/v1/nutrition/water", {
-            logged_date: today,
-            amount_ml: 250,
-          });
-          void maybeAutoWriteHydration(250, res?.log?.id);
-          qc.invalidateQueries({ queryKey: ["nutrition"] });
-          const wu = user?.water_unit ?? "ml";
-          toast(`+${wu === "oz" ? `${mlToOz(250)} oz` : "250 ml"} water`, "success");
-        } catch (err) {
-          toast(err instanceof Error ? err.message : "Failed to log water", "error");
-        }
+      case "quick_water_250":
+        await logQuickWater(today, 250);
+        break;
+      case "quick_water_500":
+        await logQuickWater(today, 500);
+        break;
+      case "copy_yesterday":
+        await handleCopyYesterdayGlobal(today);
         break;
       case "log_weight":
         setWeightModalOpen(true);
@@ -241,6 +345,9 @@ function AnvilApp() {
       case "share_post":
         navigateTab("social");
         setOpenComposerSignal((n) => n + 1);
+        break;
+      case "sync_health":
+        await handleManualHealthSync();
         break;
     }
   };
@@ -326,6 +433,7 @@ function AnvilApp() {
         open={quickActionOpen}
         onOpenChange={setQuickActionOpen}
         onAction={(a) => void handleQuickAction(a)}
+        syncingHealth={syncingHealth}
       />
 
       <FoodSearchModal
@@ -334,6 +442,7 @@ function AnvilApp() {
         mealSlot="lunch"
         loggedDate={today}
         onLogged={() => qc.invalidateQueries({ queryKey: ["nutrition"] })}
+        onOpenFoodDetail={(food) => setDetailFood(food)}
       />
 
       <AiMealParserModal
@@ -349,6 +458,15 @@ function AnvilApp() {
         onOpenChange={setBarcodeOpen}
         mealSlot="lunch"
         loggedDate={today}
+        onOpenFoodDetail={(food) => setDetailFood(food)}
+      />
+
+      <FoodDetailModal
+        foodId={detailFood?.id ?? null}
+        initialFood={detailFood}
+        mealSlot="lunch"
+        loggedDate={today}
+        onClose={() => setDetailFood(null)}
       />
 
       <Modal

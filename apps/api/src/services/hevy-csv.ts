@@ -315,7 +315,7 @@ function parseOptionalInt(val: string | undefined): number | null {
   return n === null ? null : Math.round(n);
 }
 
-function normalizeSetType(raw: string | undefined): SetType {
+export function normalizeSetType(raw: string | undefined): SetType {
   const l = (raw ?? "normal").trim().toLowerCase();
   if (l === "warmup" || l === "warm up" || l === "w") return "warmup";
   if (l === "failure" || l === "f") return "failure";
@@ -323,7 +323,7 @@ function normalizeSetType(raw: string | undefined): SetType {
   return "normal";
 }
 
-function makeSlug(name: string): string {
+export function makeExerciseSlug(name: string): string {
   const base = name
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -628,7 +628,7 @@ export async function importHevyCsvForUser(
         .insert(exercises)
         .values({
           userId,
-          slug: makeSlug(meta.name),
+          slug: makeExerciseSlug(meta.name),
           name: meta.name,
           primaryMuscle: meta.primary_muscle,
           secondaryMuscles: [],

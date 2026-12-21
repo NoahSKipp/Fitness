@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Star, Trash2 } from "lucide-react";
+import { Info, Plus, Search, Star, Trash2, Utensils } from "lucide-react";
 import type { MealSlot } from "@anvil/shared";
 import { apiDelete, apiGet, apiPost, apiPut } from "../../lib/api";
 import { maybeAutoWriteNutrition } from "../../lib/health-connect";
 import type { FoodItem, Recipe } from "../../lib/types";
 import { Badge, Button, Input, Label, Modal, SelectNative, cn, useToast } from "../ui/primitives";
+import { FoodDetailModal } from "./FoodDetailModal";
 
 export function FoodSearchModal({
   open,
@@ -13,12 +14,14 @@ export function FoodSearchModal({
   mealSlot,
   loggedDate,
   onLogged,
+  onOpenFoodDetail,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mealSlot: MealSlot;
   loggedDate: string;
   onLogged: () => void;
+  onOpenFoodDetail?: (food: FoodItem) => void;
 }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -52,6 +55,17 @@ export function FoodSearchModal({
   const [cfFiber, setCfFiber] = useState("0");
   const [cfSugar, setCfSugar] = useState("0");
   const [cfSodium, setCfSodium] = useState("0");
+  const [cfImageUrl, setCfImageUrl] = useState("");
+  const [failedImgs, setFailedImgs] = useState<Record<string, boolean>>({});
+  const [localDetailFood, setLocalDetailFood] = useState<FoodItem | null>(null);
+
+  const openFoodDetail = (food: FoodItem) => {
+    if (onOpenFoodDetail) {
+      onOpenFoodDetail(food);
+    } else {
+      setLocalDetailFood(food);
+    }
+  };
 
   useEffect(() => {
     const id = setTimeout(() => setDebouncedQuery(query.trim()), 350);
@@ -122,6 +136,7 @@ export function FoodSearchModal({
         fiber_g: Number(cfFiber) || 0,
         sugar_g: Number(cfSugar) || 0,
         sodium_mg: Number(cfSodium) || 0,
+        image_url: cfImageUrl.trim() || null,
       }),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["foods-search"] });
@@ -133,6 +148,7 @@ export function FoodSearchModal({
       setTab("search");
       setCfName("");
       setCfBrand("");
+      setCfImageUrl("");
     },
     onError: (err: Error) => toast(err.message, "error"),
   });
@@ -205,12 +221,35 @@ export function FoodSearchModal({
         {selectedFood ? (
           <div className="rounded-xl bg-[#0B0E14] border border-[#3B82F6]/30 p-4 space-y-4">
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-semibold text-white">{selectedFood.name}</h3>
-                <p className="text-xs text-[#9CA3AF]">
-                  {selectedFood.brand ?? selectedFood.source} · {selectedFood.serving_size}
-                  {selectedFood.serving_unit} per serving
-                </p>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-12 h-12 rounded-xl bg-[#121721] border border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
+                  {selectedFood.image_url && !failedImgs[selectedFood.id] ? (
+                    <img
+                      src={selectedFood.image_url}
+                      alt={selectedFood.name}
+                      onError={() =>
+                        setFailedImgs((p) => ({ ...p, [selectedFood.id]: true }))
+                      }
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Utensils className="w-5 h-5 text-[#6B7280]" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-white truncate">{selectedFood.name}</h3>
+                  <p className="text-xs text-[#9CA3AF] truncate">
+                    {selectedFood.brand ?? selectedFood.source} · {selectedFood.serving_size}
+                    {selectedFood.serving_unit} per serving
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openFoodDetail(selectedFood)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#60A5FA] hover:underline mt-0.5 cursor-pointer"
+                  >
+                    <Info className="w-3 h-3" /> View Food Page
+                  </button>
+                </div>
               </div>
               <Button size="sm" variant="ghost" onClick={() => setSelectedFood(null)}>
                 Change
@@ -398,7 +437,7 @@ export function FoodSearchModal({
                 displayedFoods.map((f) => (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 hover:bg-[#1A2230] transition-colors"
+                    className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-[#1A2230] transition-colors"
                   >
                     <button
                       type="button"
@@ -408,44 +447,71 @@ export function FoodSearchModal({
                         setGramsVal(String(f.serving_size));
                         setMeasureMode("servings");
                       }}
-                      className="text-left min-w-0 flex-1 cursor-pointer"
+                      className="flex items-center gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
                     >
-                      <div className="flex items-center gap-1.5">
-                        <span className="truncate text-sm font-medium text-white">{f.name}</span>
-                        <Badge
-                          tone={
-                            f.source === "openfoodfacts"
-                              ? "cyan"
-                              : f.source === "usda"
-                              ? "blue"
-                              : "neutral"
-                          }
-                        >
-                          {f.source === "openfoodfacts" ? "OFF" : f.source === "usda" ? "USDA" : "Local"}
-                        </Badge>
+                      <div className="w-10 h-10 rounded-lg bg-[#121721] border border-white/[0.06] overflow-hidden flex items-center justify-center shrink-0">
+                        {f.image_url && !failedImgs[f.id] ? (
+                          <img
+                            src={f.image_url}
+                            alt=""
+                            loading="lazy"
+                            onError={() =>
+                              setFailedImgs((p) => ({ ...p, [f.id]: true }))
+                            }
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <Utensils className="w-4 h-4 text-[#4B5563]" />
+                        )}
                       </div>
-                      <div className="text-[11px] text-[#9CA3AF] font-mono tabular-nums mt-0.5">
-                        {Math.round(f.calories_kcal)} kcal · P {Math.round(f.protein_g)}g · C{" "}
-                        {Math.round(f.carbs_g)}g · F {Math.round(f.fat_g)}g ({f.serving_size}
-                        {f.serving_unit})
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-sm font-medium text-white">{f.name}</span>
+                          <Badge
+                            tone={
+                              f.source === "openfoodfacts"
+                                ? "cyan"
+                                : f.source === "usda"
+                                ? "blue"
+                                : "neutral"
+                            }
+                          >
+                            {f.source === "openfoodfacts" ? "OFF" : f.source === "usda" ? "USDA" : "Local"}
+                          </Badge>
+                        </div>
+                        <div className="text-[11px] text-[#9CA3AF] font-mono tabular-nums mt-0.5 truncate">
+                          {Math.round(f.calories_kcal)} kcal · P {Math.round(f.protein_g)}g · C{" "}
+                          {Math.round(f.carbs_g)}g · F {Math.round(f.fat_g)}g ({f.serving_size}
+                          {f.serving_unit})
+                        </div>
                       </div>
                     </button>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {f.user_id && (
-                        <button
-                          type="button"
-                          onClick={async () => {
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openFoodDetail(f)}
+                        className="p-1.5 text-[#6B7280] hover:text-[#60A5FA] cursor-pointer"
+                        title="View food details"
+                      >
+                        <Info className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
                             await apiPut(`/api/v1/foods/${f.id}`, { is_favorite: !f.is_favorite });
                             queryClient.invalidateQueries({ queryKey: ["foods-search"] });
-                          }}
-                          className="p-1.5 text-[#6B7280] hover:text-[#FBBF24] cursor-pointer"
-                          title="Toggle favorite"
-                        >
-                          <Star
-                            className={cn("w-4 h-4", f.is_favorite && "fill-[#FBBF24] text-[#FBBF24]")}
-                          />
-                        </button>
-                      )}
+                          } catch (err) {
+                            toast(err instanceof Error ? err.message : "Failed to update favorite", "error");
+                          }
+                        }}
+                        className="p-1.5 text-[#6B7280] hover:text-[#FBBF24] cursor-pointer"
+                        title="Toggle favorite"
+                      >
+                        <Star
+                          className={cn("w-4 h-4", f.is_favorite && "fill-[#FBBF24] text-[#FBBF24]")}
+                        />
+                      </button>
                       <button
                         type="button"
                         onClick={() => quickLogFood(f)}
@@ -612,12 +678,31 @@ export function FoodSearchModal({
               <div><Label>Sugar (g)</Label><Input type="number" step="any" value={cfSugar} onChange={(e) => setCfSugar(e.target.value)} /></div>
               <div><Label>Sodium (mg)</Label><Input type="number" step="any" value={cfSodium} onChange={(e) => setCfSodium(e.target.value)} /></div>
             </div>
+            <div>
+              <Label>Image URL (optional)</Label>
+              <Input
+                type="url"
+                value={cfImageUrl}
+                onChange={(e) => setCfImageUrl(e.target.value)}
+                placeholder="https://..."
+              />
+            </div>
             <Button type="submit" className="w-full" disabled={createCustomFoodMutation.isPending}>
               Create Custom Food
             </Button>
           </form>
         )}
       </div>
+
+      {!onOpenFoodDetail && (
+        <FoodDetailModal
+          foodId={localDetailFood?.id ?? null}
+          initialFood={localDetailFood}
+          mealSlot={mealSlot}
+          loggedDate={loggedDate}
+          onClose={() => setLocalDetailFood(null)}
+        />
+      )}
     </Modal>
   );
 }

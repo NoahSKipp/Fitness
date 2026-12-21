@@ -29,6 +29,19 @@ export interface User {
   avatar_url?: string | null;
   is_admin?: boolean;
   dashboard_layout?: DashboardWidgetConfig[] | null;
+  nutrition_target_mode?: "same" | "split";
+  nutrition_profile?: {
+    sex: "male" | "female";
+    age: number;
+    height_cm: number;
+    weight_kg: number;
+    activity_level: "sedentary" | "light" | "moderate" | "active" | "very_active";
+    goal: "fat_loss" | "maintenance" | "muscle_gain";
+    rate: "mild" | "moderate" | "aggressive";
+    protein_g_per_kg: number;
+    fat_pct: number;
+    training_day_kcal_delta: number;
+  } | null;
   auth_provider?: string;
   weight_unit: WeightUnit;
   measurement_unit: MeasurementUnit;
@@ -193,6 +206,11 @@ export interface FoodItem {
   fiber_g: number;
   sugar_g: number;
   sodium_mg: number;
+  image_url?: string | null;
+  nutriscore_grade?: string | null;
+  ingredients_text?: string | null;
+  serving_label?: string | null;
+  category?: string | null;
   is_favorite: boolean;
 }
 
@@ -250,6 +268,7 @@ export interface NutritionLogEntry {
 
 export interface DayNutrition {
   date: string;
+  target_mode?: "same" | "split";
   day_type: "training" | "rest";
   day_type_source: "override" | "auto_workout" | "default";
   target: {

@@ -1,0 +1,383 @@
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, ChevronRight, Plus, Star, Utensils } from "lucide-react";
+import type { MealSlot } from "@anvil/shared";
+import { apiGet, apiPost, apiPut } from "../../lib/api";
+import { maybeAutoWriteNutrition } from "../../lib/health-connect";
+import type { FoodItem } from "../../lib/types";
+import { Badge, Button, Input, Label, Modal, SelectNative, cn, useToast } from "../ui/primitives";
+
+const NUTRISCORE_BG: Record<string, string> = {
+  a: "bg-[#038141] text-white",
+  b: "bg-[#85BB2F] text-black",
+  c: "bg-[#FECB02] text-black",
+  d: "bg-[#EE8100] text-white",
+  e: "bg-[#E63E11] text-white",
+};
+
+export function FoodDetailModal({
+  foodId,
+  initialFood,
+  onClose,
+  mealSlot = "lunch",
+  loggedDate,
+  mode = "log",
+  onPickFood,
+}: {
+  foodId: string | null;
+  initialFood?: FoodItem | null;
+  onClose: () => void;
+  mealSlot?: MealSlot;
+  loggedDate?: string;
+  mode?: "log" | "pick";
+  onPickFood?: (food: FoodItem, servings: number) => void;
+}) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const [slot, setSlot] = useState<MealSlot>(mealSlot);
+  const [measureMode, setMeasureMode] = useState<"servings" | "grams">("servings");
+  const [qty, setQty] = useState("1");
+  const [gramsVal, setGramsVal] = useState("100");
+  const [showIngredients, setShowIngredients] = useState(false);
+  const [logging, setLogging] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const effectiveId = foodId ?? initialFood?.id ?? null;
+
+  const { data } = useQuery({
+    queryKey: ["food-detail", effectiveId],
+    queryFn: () =>
+      apiGet<{ food: FoodItem; usage_count: number; last_logged_at: string | null }>(
+        `/api/v1/foods/${effectiveId}`
+      ),
+    enabled: Boolean(effectiveId),
+  });
+
+  const food = data?.food ?? initialFood ?? null;
+
+  useEffect(() => {
+    setSlot(mealSlot);
+    setQty("1");
+    setMeasureMode("servings");
+    setImgFailed(false);
+    setShowIngredients(false);
+    if (food?.serving_size) {
+      setGramsVal(String(food.serving_size));
+    }
+  }, [effectiveId, mealSlot, food?.serving_size]);
+
+  const toggleFavorite = async () => {
+    if (!food) return;
+    try {
+      await apiPut(`/api/v1/foods/${food.id}`, { is_favorite: !food.is_favorite });
+      queryClient.invalidateQueries({ queryKey: ["food-detail", food.id] });
+      queryClient.invalidateQueries({ queryKey: ["foods-search"] });
+      toast(food.is_favorite ? "Removed from favorites" : "Added to favorites!", "info");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not update favorite", "error");
+    }
+  };
+
+  const supportsGrams =
+    food && (food.serving_unit.toLowerCase() === "g" || food.serving_unit.toLowerCase() === "ml");
+  const mult =
+    food && supportsGrams && measureMode === "grams"
+      ? Math.max(0.01, (parseFloat(gramsVal) || 0) / Math.max(1, food.serving_size))
+      : Math.max(0.05, parseFloat(qty) || 1);
+
+  const cal = food ? Math.round(food.calories_kcal * mult) : 0;
+  const pro = food ? Math.round(food.protein_g * mult * 10) / 10 : 0;
+  const carb = food ? Math.round(food.carbs_g * mult * 10) / 10 : 0;
+  const fat = food ? Math.round(food.fat_g * mult * 10) / 10 : 0;
+  const fib = food ? Math.round(food.fiber_g * mult * 10) / 10 : 0;
+  const sug = food ? Math.round(food.sugar_g * mult * 10) / 10 : 0;
+  const sod = food ? Math.round(food.sodium_mg * mult) : 0;
+
+  const macroTotalKcal = Math.max(1, pro * 4 + carb * 4 + fat * 9);
+  const proPct = Math.round(((pro * 4) / macroTotalKcal) * 100);
+  const carbPct = Math.round(((carb * 4) / macroTotalKcal) * 100);
+  const fatPct = Math.max(0, 100 - proPct - carbPct);
+
+  const handleAction = async () => {
+    if (!food) return;
+    if (mode === "pick" && onPickFood) {
+      onPickFood(food, Math.round(mult * 1000) / 1000);
+      toast(`Added ${food.name}`, "success");
+      onClose();
+      return;
+    }
+
+    setLogging(true);
+    try {
+      await apiPost("/api/v1/nutrition/logs", {
+        logged_date: loggedDate ?? new Date().toISOString().slice(0, 10),
+        meal_slot: slot,
+        entry_type: "food",
+        food_id: food.id,
+        name: food.name,
+        brand: food.brand,
+        quantity: Math.round(mult * 1000) / 1000,
+        serving_size: food.serving_size,
+        serving_unit: food.serving_unit,
+        calories_kcal: cal,
+        protein_g: pro,
+        carbs_g: carb,
+        fat_g: fat,
+        fiber_g: fib,
+        sugar_g: sug,
+        sodium_mg: sod,
+      });
+      void maybeAutoWriteNutrition({
+        name: food.name,
+        mealSlot: slot,
+        calories: cal,
+        protein: pro,
+        carbs: carb,
+        fat: fat,
+        fiber: fib,
+        sugar: sug,
+        sodiumMg: sod,
+      });
+      queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+      queryClient.invalidateQueries({ queryKey: ["food-detail", food.id] });
+      toast(`Logged ${food.name} to ${slot}`, "success");
+      onClose();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to log food", "error");
+    } finally {
+      setLogging(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={Boolean(effectiveId)}
+      onOpenChange={(o) => !o && onClose()}
+      title={food?.name ?? "Food Details"}
+      description={food?.brand ?? food?.category ?? undefined}
+      maxWidth="max-w-lg"
+      fullScreenMobile
+    >
+      {!food ? (
+        <div className="py-12 text-center text-xs text-[#6B7280]">Loading food details...</div>
+      ) : (
+        <div className="space-y-4 font-nutrition">
+          {/* Product Image & Badges */}
+          <div className="flex flex-col sm:flex-row gap-4 items-center sm:items-start rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-4">
+            {food.image_url && !imgFailed ? (
+              <div className="w-32 h-32 rounded-2xl bg-white border border-white/10 overflow-hidden flex items-center justify-center p-1.5 shrink-0">
+                <img
+                  src={food.image_url}
+                  alt={food.name}
+                  onError={() => setImgFailed(true)}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="w-24 h-24 rounded-2xl bg-[#1A2230] border border-white/10 flex items-center justify-center text-[#60A5FA] shrink-0">
+                <Utensils className="w-9 h-9" />
+              </div>
+            )}
+
+            <div className="flex-1 min-w-0 w-full space-y-2 text-center sm:text-left">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="text-base font-bold text-white leading-snug">{food.name}</h3>
+                <button
+                  type="button"
+                  onClick={() => void toggleFavorite()}
+                  aria-label="Toggle favorite"
+                  className="p-1.5 rounded-lg hover:bg-white/8 cursor-pointer shrink-0"
+                >
+                  <Star
+                    className={cn(
+                      "w-4.5 h-4.5",
+                      food.is_favorite ? "fill-[#FBBF24] text-[#FBBF24]" : "text-[#6B7280]"
+                    )}
+                  />
+                </button>
+              </div>
+              {food.brand && <div className="text-xs text-[#9CA3AF]">{food.brand}</div>}
+
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+                {food.nutriscore_grade && (
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 rounded-md text-[11px] font-black uppercase",
+                      NUTRISCORE_BG[food.nutriscore_grade.toLowerCase()] ?? "bg-white/10 text-white"
+                    )}
+                  >
+                    Nutri-Score {food.nutriscore_grade}
+                  </span>
+                )}
+                <Badge tone="neutral">{food.source}</Badge>
+                {food.barcode && <Badge tone="cyan">{food.barcode}</Badge>}
+              </div>
+
+              <div className="text-[11px] text-[#6B7280]">
+                Base serving: <span className="font-mono text-[#D1D5DB]">{food.serving_size}{food.serving_unit}</span>
+                {food.serving_label ? ` (${food.serving_label})` : ""}
+                {data && data.usage_count > 0 && (
+                  <>
+                    {" "}· Logged <span className="text-[#34D399] font-semibold">{data.usage_count}×</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Quantity & Slot Picker */}
+          <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-4 space-y-3">
+            {supportsGrams && (
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#121721] p-1 border border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => setMeasureMode("servings")}
+                  className={cn(
+                    "py-1.5 text-xs font-semibold rounded-md cursor-pointer",
+                    measureMode === "servings" ? "bg-[#1780EA] text-white" : "text-[#9CA3AF]"
+                  )}
+                >
+                  Servings
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMeasureMode("grams");
+                    setGramsVal(String(Math.round(food.serving_size * (parseFloat(qty) || 1))));
+                  }}
+                  className={cn(
+                    "py-1.5 text-xs font-semibold rounded-md cursor-pointer",
+                    measureMode === "grams" ? "bg-[#1780EA] text-white" : "text-[#9CA3AF]"
+                  )}
+                >
+                  Exact {food.serving_unit}
+                </button>
+              </div>
+            )}
+
+            <div className={cn("grid gap-3", mode === "log" ? "grid-cols-2" : "grid-cols-1")}>
+              <div>
+                <Label>
+                  {supportsGrams && measureMode === "grams"
+                    ? `Amount (${food.serving_unit})`
+                    : "Servings"}
+                </Label>
+                {supportsGrams && measureMode === "grams" ? (
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    step="1"
+                    value={gramsVal}
+                    onChange={(e) => setGramsVal(e.target.value)}
+                    className="font-mono"
+                  />
+                ) : (
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.25"
+                    value={qty}
+                    onChange={(e) => setQty(e.target.value)}
+                    className="font-mono"
+                  />
+                )}
+              </div>
+              {mode === "log" && (
+                <div>
+                  <Label>Meal Slot</Label>
+                  <SelectNative value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)}>
+                    <option value="breakfast">Breakfast</option>
+                    <option value="lunch">Lunch</option>
+                    <option value="dinner">Dinner</option>
+                    <option value="snacks">Snacks</option>
+                  </SelectNative>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Macro Ratio Bar + Facts Grid */}
+          <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] p-4 space-y-3">
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                Nutrition Facts
+              </span>
+              <span className="font-mono text-2xl font-bold text-white tabular-nums">
+                {cal} <span className="text-xs font-medium text-[#6B7280]">kcal</span>
+              </span>
+            </div>
+
+            <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-white/[0.06]">
+              <div className="bg-[#10B981] h-full" style={{ width: `${proPct}%` }} />
+              <div className="bg-[#F59E0B] h-full" style={{ width: `${carbPct}%` }} />
+              <div className="bg-[#F43F5E] h-full" style={{ width: `${fatPct}%` }} />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-[#121721] p-2.5 border border-white/[0.06]">
+                <div className="text-[10px] text-[#34D399] font-semibold uppercase">Protein ({proPct}%)</div>
+                <div className="font-mono text-base font-bold text-white tabular-nums mt-0.5">{pro}g</div>
+              </div>
+              <div className="rounded-xl bg-[#121721] p-2.5 border border-white/[0.06]">
+                <div className="text-[10px] text-[#FBBF24] font-semibold uppercase">Carbs ({carbPct}%)</div>
+                <div className="font-mono text-base font-bold text-white tabular-nums mt-0.5">{carb}g</div>
+              </div>
+              <div className="rounded-xl bg-[#121721] p-2.5 border border-white/[0.06]">
+                <div className="text-[10px] text-[#FB7185] font-semibold uppercase">Fat ({fatPct}%)</div>
+                <div className="font-mono text-base font-bold text-white tabular-nums mt-0.5">{fat}g</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-center pt-1">
+              <div className="rounded-lg bg-[#121721]/70 px-2 py-2 border border-white/[0.05]">
+                <div className="text-[10px] text-[#6B7280]">Fiber</div>
+                <div className="font-mono text-xs font-semibold text-[#22D3EE] tabular-nums">{fib}g</div>
+              </div>
+              <div className="rounded-lg bg-[#121721]/70 px-2 py-2 border border-white/[0.05]">
+                <div className="text-[10px] text-[#6B7280]">Sugar</div>
+                <div className="font-mono text-xs font-semibold text-[#FBBF24] tabular-nums">{sug}g</div>
+              </div>
+              <div className="rounded-lg bg-[#121721]/70 px-2 py-2 border border-white/[0.05]">
+                <div className="text-[10px] text-[#6B7280]">Sodium</div>
+                <div className="font-mono text-xs font-semibold text-[#D1D5DB] tabular-nums">{sod}mg</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Expandable Ingredients */}
+          {food.ingredients_text && (
+            <div className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowIngredients((v) => !v)}
+                className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-[#D1D5DB] hover:bg-white/[0.03] cursor-pointer"
+              >
+                <span>Ingredients</span>
+                {showIngredients ? (
+                  <ChevronDown className="w-4 h-4 text-[#6B7280]" />
+                ) : (
+                  <ChevronRight className="w-4 h-4 text-[#6B7280]" />
+                )}
+              </button>
+              {showIngredients && (
+                <div className="px-4 pb-3.5 text-xs text-[#9CA3AF] leading-relaxed">
+                  {food.ingredients_text}
+                </div>
+              )}
+            </div>
+          )}
+
+          <Button className="w-full" size="lg" disabled={logging} onClick={() => void handleAction()}>
+            <Plus className="w-4 h-4" />
+            {mode === "pick"
+              ? "Add to Recipe"
+              : logging
+              ? "Logging..."
+              : `Log to ${slot.charAt(0).toUpperCase() + slot.slice(1)}`}
+          </Button>
+        </div>
+      )}
+    </Modal>
+  );
+}

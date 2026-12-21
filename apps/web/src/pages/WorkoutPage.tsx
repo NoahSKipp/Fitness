@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
   DndContext,
   PointerSensor,
@@ -21,13 +22,17 @@ import {
   BookmarkPlus,
   ChevronDown,
   ChevronRight,
+  ClipboardList,
   Copy,
+  Download,
   Dumbbell,
   Edit2,
   FolderPlus,
   GripVertical,
+  MoreHorizontal,
   Play,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Trash2,
@@ -57,7 +62,14 @@ import {
   useToast,
 } from "../components/ui/primitives";
 import { RoutineBuilderModal } from "../components/workout/RoutineBuilderModal";
+import { HevyRoutineImportModal } from "../components/workout/HevyRoutineImportModal";
 import { ExerciseThumbnail } from "../components/workout/ExerciseMedia";
+
+const SECTION_LABELS: Record<"routines" | "exercises" | "history", string> = {
+  routines: "Workout",
+  exercises: "Exercises",
+  history: "History",
+};
 
 export function WorkoutPage({
   onOpenExerciseDetail,
@@ -76,10 +88,13 @@ export function WorkoutPage({
 
   const [section, setSection] = useState<"routines" | "exercises" | "history">("routines");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [unassignedCollapsed, setUnassignedCollapsed] = useState(false);
   const [expandedWorkouts, setExpandedWorkouts] = useState<Record<string, boolean>>({});
   const [showArchived, setShowArchived] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [builderOpen, setBuilderOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const [defaultFolderId, setDefaultFolderId] = useState<string | null>(null);
 
@@ -142,6 +157,20 @@ export function WorkoutPage({
     },
     onError: (err: Error) => toast(err.message, "error"),
   });
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["routine-folders"] }),
+        queryClient.invalidateQueries({ queryKey: ["routines"] }),
+        queryClient.invalidateQueries({ queryKey: ["exercises"] }),
+        queryClient.invalidateQueries({ queryKey: ["workouts"] }),
+      ]);
+    } finally {
+      setTimeout(() => setRefreshing(false), 350);
+    }
+  };
 
   const folders = foldersData?.folders ?? [];
   const routines = routinesData?.routines ?? [];
@@ -211,7 +240,7 @@ export function WorkoutPage({
       onDragEnd={(e) => void reorderGroup(group, e)}
     >
       <SortableContext items={group.map((r) => r.id)} strategy={rectSortingStrategy}>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {group.map(renderRoutineCard)}
         </div>
       </SortableContext>
@@ -219,165 +248,270 @@ export function WorkoutPage({
   );
 
   const unassignedRoutines = routines.filter((r) => !r.folder_id);
+  const archivedCount = routines.filter((r) => r.is_archived).length;
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Workout</h1>
-          <p className="text-xs text-[#9CA3AF] mt-0.5">
-            Routines, supersets, zero-friction logging & exercise history.
-          </p>
+      {/* Hevy-style minimal header */}
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-[26px] leading-none font-bold tracking-tight text-white">
+            {SECTION_LABELS[section]}
+          </h1>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                aria-label="Switch workout view"
+                className="w-7 h-7 rounded-full bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.08] flex items-center justify-center text-[#D1D5DB] cursor-pointer transition-colors"
+              >
+                <ChevronDown className="w-4 h-4" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="start"
+                sideOffset={8}
+                className="z-50 min-w-[170px] rounded-xl bg-[#1C1C1E] border border-white/10 p-1 shadow-2xl text-sm text-[#E5E7EB]"
+              >
+                {(
+                  [
+                    { id: "routines", label: "Routines" },
+                    { id: "exercises", label: "Exercises" },
+                    { id: "history", label: "Workout History" },
+                  ] as const
+                ).map((item) => (
+                  <DropdownMenu.Item
+                    key={item.id}
+                    onSelect={() => setSection(item.id)}
+                    className={cn(
+                      "px-3 py-2 rounded-lg cursor-pointer outline-none flex items-center justify-between",
+                      section === item.id
+                        ? "bg-[#1780EA]/20 text-[#60A5FA] font-semibold"
+                        : "hover:bg-white/[0.06]"
+                    )}
+                  >
+                    {item.label}
+                  </DropdownMenu.Item>
+                ))}
+                <DropdownMenu.Separator className="h-px bg-white/[0.08] my-1" />
+                <DropdownMenu.Item
+                  onSelect={() => setShowArchived((v) => !v)}
+                  className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] text-xs text-[#9CA3AF]"
+                >
+                  {showArchived ? "Hide archived routines" : "Show archived routines"}
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </div>
-        <div className="flex items-center gap-2">
-          {activeWorkout ? (
-            <Button onClick={openSheet}>
-              <Play className="w-4 h-4 fill-white" /> Resume Active Workout
-            </Button>
-          ) : (
-            <Button onClick={() => handleStartRoutine()}>
-              <Plus className="w-4 h-4" /> Start Empty Workout
-            </Button>
-          )}
-        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleRefresh()}
+          title="Refresh"
+          className="p-2 rounded-full text-white hover:bg-white/[0.08] cursor-pointer transition-colors"
+        >
+          <RefreshCw className={cn("w-5 h-5", refreshing && "animate-spin")} />
+        </button>
       </div>
 
-      {/* Sub-navigation tabs */}
-      <div className="flex items-center gap-1 rounded-xl bg-[#121721] border border-white/[0.06] p-1 w-fit">
-        {(["routines", "exercises", "history"] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setSection(t)}
-            className={cn(
-              "px-4 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer",
-              section === t
-                ? "bg-[#2563EB] text-white"
-                : "text-[#9CA3AF] hover:text-white"
-            )}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      {/* Full-width Hevy Start Empty Workout bar */}
+      {activeWorkout ? (
+        <button
+          type="button"
+          onClick={openSheet}
+          className="w-full h-12 rounded-xl bg-[#1780EA] hover:bg-[#1470CC] px-4 flex items-center gap-2.5 text-[15px] font-semibold text-white cursor-pointer transition-colors"
+        >
+          <Play className="w-4 h-4 fill-white" />
+          Resume Active Workout
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void handleStartRoutine()}
+          className="w-full h-12 rounded-xl bg-[#141416] hover:bg-[#1C1C1E] border border-white/[0.08] px-4 flex items-center gap-2.5 text-[15px] font-medium text-white cursor-pointer transition-colors"
+        >
+          <Plus className="w-5 h-5 text-white stroke-[2]" />
+          Start Empty Workout
+        </button>
+      )}
+
+      {/* Subtle view switcher tabs when on Exercises or History */}
+      {section !== "routines" && (
+        <div className="flex items-center gap-1 rounded-xl bg-[#141416] border border-white/[0.06] p-1 w-fit">
+          {(["routines", "exercises", "history"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setSection(t)}
+              className={cn(
+                "px-3.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer",
+                section === t
+                  ? "bg-[#1780EA] text-white"
+                  : "text-[#9CA3AF] hover:text-white"
+              )}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
 
       {section === "routines" && (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setEditingRoutine(null);
-                  setDefaultFolderId(null);
-                  setBuilderOpen(true);
-                }}
-              >
-                <Plus className="w-3.5 h-3.5" /> New Routine
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setEditingFolder(null);
-                  setFolderName("");
-                  setFolderModalOpen(true);
-                }}
-              >
-                <FolderPlus className="w-3.5 h-3.5" /> New Folder
-              </Button>
-            </div>
-            <label className="flex items-center gap-2 text-xs text-[#9CA3AF] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={showArchived}
-                onChange={(e) => setShowArchived(e.target.checked)}
-                className="accent-[#3B82F6]"
-              />
-              Show archived
-            </label>
+        <div className="space-y-4">
+          {/* Routines heading + New Folder icon */}
+          <div className="flex items-center justify-between pt-1">
+            <h2 className="text-[20px] font-bold tracking-tight text-white">Routines</h2>
+            <button
+              type="button"
+              title="New Folder"
+              onClick={() => {
+                setEditingFolder(null);
+                setFolderName("");
+                setFolderModalOpen(true);
+              }}
+              className="p-2 rounded-lg text-white hover:bg-white/[0.08] cursor-pointer transition-colors"
+            >
+              <FolderPlus className="w-5 h-5" />
+            </button>
           </div>
+
+          {/* 2-column Hevy action buttons */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingRoutine(null);
+                setDefaultFolderId(null);
+                setBuilderOpen(true);
+              }}
+              className="h-12 rounded-xl bg-[#141416] hover:bg-[#1C1C1E] border border-white/[0.08] px-3 flex items-center justify-center gap-2 text-[14px] font-medium text-white cursor-pointer transition-colors"
+            >
+              <ClipboardList className="w-[18px] h-[18px] text-[#E5E7EB]" />
+              New Routine
+            </button>
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="h-12 rounded-xl bg-[#141416] hover:bg-[#1C1C1E] border border-white/[0.08] px-3 flex items-center justify-center gap-2 text-[14px] font-medium text-white cursor-pointer transition-colors"
+            >
+              <Download className="w-[18px] h-[18px] text-[#E5E7EB]" />
+              Import Hevy
+            </button>
+          </div>
+
+          {showArchived && (
+            <div className="flex items-center justify-between text-xs text-[#9CA3AF] px-1">
+              <span>Showing archived routines ({archivedCount})</span>
+              <button
+                type="button"
+                onClick={() => setShowArchived(false)}
+                className="text-[#60A5FA] hover:underline cursor-pointer"
+              >
+                Hide
+              </button>
+            </div>
+          )}
 
           {folders.length === 0 && routines.length === 0 ? (
             <EmptyState
               icon={<Dumbbell className="w-6 h-6" />}
               title="No routines yet"
-              description="Create folders like PPL Split or Upper/Lower and build structured routines with supersets and rest timers."
+              description="Create folders like PPL Split or Upper/Lower, build a routine, or import straight from Hevy."
               action={
-                <Button onClick={() => setBuilderOpen(true)}>
-                  <Plus className="w-4 h-4" /> Create First Routine
-                </Button>
+                <div className="flex gap-2">
+                  <Button onClick={() => setBuilderOpen(true)}>
+                    <Plus className="w-4 h-4" /> New Routine
+                  </Button>
+                  <Button variant="secondary" onClick={() => setImportOpen(true)}>
+                    <Download className="w-4 h-4" /> Import Hevy
+                  </Button>
+                </div>
               }
             />
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-1">
               {folders.map((folder) => {
                 const folderRoutines = routines.filter((r) => r.folder_id === folder.id);
-                const isCollapsed = collapsed[folder.id];
+                const isCollapsed = collapsed[folder.id] ?? false;
                 return (
                   <div key={folder.id} className="space-y-2.5">
-                    <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center justify-between py-2.5 px-1">
                       <button
+                        type="button"
                         onClick={() =>
-                          setCollapsed((p) => ({ ...p, [folder.id]: !p[folder.id] }))
+                          setCollapsed((p) => ({ ...p, [folder.id]: !(p[folder.id] ?? false) }))
                         }
-                        className="flex items-center gap-2 text-sm font-semibold text-white cursor-pointer"
+                        className="flex items-center gap-2.5 text-[15px] font-medium text-[#9CA3AF] hover:text-white cursor-pointer transition-colors min-w-0"
                       >
                         {isCollapsed ? (
-                          <ChevronRight className="w-4 h-4 text-[#6B7280]" />
+                          <ChevronRight className="w-4 h-4 text-[#9CA3AF] shrink-0" />
                         ) : (
-                          <ChevronDown className="w-4 h-4 text-[#6B7280]" />
+                          <ChevronDown className="w-4 h-4 text-[#9CA3AF] shrink-0" />
                         )}
-                        {folder.name}
-                        <Badge tone="neutral">{folderRoutines.length}</Badge>
+                        <span className="truncate">
+                          {folder.name} ({folderRoutines.length})
+                        </span>
                       </button>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          title="Add routine to folder"
-                          onClick={() => {
-                            setEditingRoutine(null);
-                            setDefaultFolderId(folder.id);
-                            setBuilderOpen(true);
-                          }}
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          title="Rename folder"
-                          onClick={() => {
-                            setEditingFolder(folder);
-                            setFolderName(folder.name);
-                            setFolderModalOpen(true);
-                          }}
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          title="Delete folder"
-                          onClick={async () => {
-                            await apiDelete(`/api/v1/routine-folders/${folder.id}`);
-                            queryClient.invalidateQueries({ queryKey: ["routine-folders"] });
-                            queryClient.invalidateQueries({ queryKey: ["routines"] });
-                            toast("Folder removed (routines preserved)", "info");
-                          }}
-                        >
-                          <Trash2 className="w-3.5 h-3.5 text-[#FB7185]" />
-                        </Button>
-                      </div>
+
+                      <DropdownMenu.Root>
+                        <DropdownMenu.Trigger asChild>
+                          <button
+                            type="button"
+                            aria-label={`${folder.name} options`}
+                            className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-white/[0.08] cursor-pointer"
+                          >
+                            <MoreHorizontal className="w-5 h-5" />
+                          </button>
+                        </DropdownMenu.Trigger>
+                        <DropdownMenu.Portal>
+                          <DropdownMenu.Content
+                            align="end"
+                            className="z-50 min-w-[170px] rounded-xl bg-[#1C1C1E] border border-white/10 p-1 shadow-2xl text-sm text-[#E5E7EB]"
+                          >
+                            <DropdownMenu.Item
+                              onSelect={() => {
+                                setEditingRoutine(null);
+                                setDefaultFolderId(folder.id);
+                                setBuilderOpen(true);
+                              }}
+                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                            >
+                              <Plus className="w-4 h-4" /> Add Routine
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item
+                              onSelect={() => {
+                                setEditingFolder(folder);
+                                setFolderName(folder.name);
+                                setFolderModalOpen(true);
+                              }}
+                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                            >
+                              <Edit2 className="w-4 h-4" /> Rename Folder
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Separator className="h-px bg-white/[0.08] my-1" />
+                            <DropdownMenu.Item
+                              onSelect={async () => {
+                                await apiDelete(`/api/v1/routine-folders/${folder.id}`);
+                                queryClient.invalidateQueries({ queryKey: ["routine-folders"] });
+                                queryClient.invalidateQueries({ queryKey: ["routines"] });
+                                toast("Folder removed (routines preserved)", "info");
+                              }}
+                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-[#F43F5E]/15 text-[#FB7185] flex items-center gap-2"
+                            >
+                              <Trash2 className="w-4 h-4" /> Delete Folder
+                            </DropdownMenu.Item>
+                          </DropdownMenu.Content>
+                        </DropdownMenu.Portal>
+                      </DropdownMenu.Root>
                     </div>
 
                     {!isCollapsed && (
                       folderRoutines.length === 0 ? (
-                        <div className="text-xs text-[#6B7280] pl-6">Empty folder.</div>
+                        <div className="text-xs text-[#6B7280] pl-7 pb-2">Empty folder.</div>
                       ) : (
-                        renderRoutineGrid(folderRoutines)
+                        <div className="pb-2">{renderRoutineGrid(folderRoutines)}</div>
                       )
                     )}
                   </div>
@@ -386,10 +520,21 @@ export function WorkoutPage({
 
               {unassignedRoutines.length > 0 && (
                 <div className="space-y-2.5">
-                  <div className="text-sm font-semibold text-white px-1 flex items-center gap-2">
-                    My Routines <Badge tone="neutral">{unassignedRoutines.length}</Badge>
-                  </div>
-                  {renderRoutineGrid(unassignedRoutines)}
+                  <button
+                    type="button"
+                    onClick={() => setUnassignedCollapsed((v) => !v)}
+                    className="flex items-center gap-2.5 py-2.5 px-1 text-[15px] font-medium text-[#9CA3AF] hover:text-white cursor-pointer transition-colors"
+                  >
+                    {unassignedCollapsed ? (
+                      <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-[#9CA3AF]" />
+                    )}
+                    My Routines ({unassignedRoutines.length})
+                  </button>
+                  {!unassignedCollapsed && (
+                    <div className="pb-2">{renderRoutineGrid(unassignedRoutines)}</div>
+                  )}
                 </div>
               )}
             </div>
@@ -734,6 +879,15 @@ export function WorkoutPage({
         defaultFolderId={defaultFolderId}
         onSaved={() => queryClient.invalidateQueries({ queryKey: ["routines"] })}
       />
+
+      <HevyRoutineImportModal
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={() => {
+          queryClient.invalidateQueries({ queryKey: ["routine-folders"] });
+          queryClient.invalidateQueries({ queryKey: ["routines"] });
+        }}
+      />
     </div>
   );
 }
@@ -763,81 +917,94 @@ function SortableRoutineCard({
 
   return (
     <div ref={setNodeRef} style={style} className={cn(isDragging && "opacity-75 z-10")}>
-      <Card
+      <div
         className={cn(
-          "p-4 flex flex-col justify-between gap-3 hover:border-white/15 transition-colors h-full",
+          "rounded-2xl bg-[#141416] border border-white/[0.08] p-4 flex flex-col justify-between gap-3 hover:border-white/15 transition-colors h-full",
           r.is_archived && "opacity-60"
         )}
       >
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-1.5 min-w-0">
+            <div className="flex items-start gap-1 min-w-0">
               <button
                 type="button"
                 title="Drag to reorder routine"
-                className="mt-0.5 p-0.5 text-[#6B7280] hover:text-white cursor-grab active:cursor-grabbing touch-none shrink-0"
+                className="mt-0.5 p-0.5 text-[#52525B] hover:text-white cursor-grab active:cursor-grabbing touch-none shrink-0"
                 {...attributes}
                 {...listeners}
               >
                 <GripVertical className="w-4 h-4" />
               </button>
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white truncate">{r.name}</h3>
-                <p className="text-[11px] text-[#6B7280] mt-0.5 tabular-nums">
-                  {r.exercises.length} exercise{r.exercises.length === 1 ? "" : "s"} ·{" "}
-                  {r.exercises.reduce((sum, e) => sum + e.sets.length, 0)} sets
-                </p>
+                <h3 className="text-[15px] font-semibold text-white truncate">{r.name}</h3>
+                {r.is_archived && (
+                  <div className="mt-0.5">
+                    <Badge tone="amber">Archived</Badge>
+                  </div>
+                )}
               </div>
             </div>
-            {r.is_archived && <Badge tone="amber">Archived</Badge>}
+
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  aria-label={`${r.name} menu`}
+                  className="p-1 -mr-1 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-white/[0.08] cursor-pointer shrink-0"
+                >
+                  <MoreHorizontal className="w-5 h-5" />
+                </button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="end"
+                  className="z-50 min-w-[160px] rounded-xl bg-[#1C1C1E] border border-white/10 p-1 shadow-2xl text-sm text-[#E5E7EB]"
+                >
+                  <DropdownMenu.Item
+                    onSelect={onEdit}
+                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                  >
+                    <Edit2 className="w-4 h-4" /> Edit Routine
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    onSelect={onDuplicate}
+                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                  >
+                    <Copy className="w-4 h-4" /> Duplicate
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    onSelect={onToggleArchive}
+                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                  >
+                    <Archive className="w-4 h-4" /> {r.is_archived ? "Unarchive" : "Archive"}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Separator className="h-px bg-white/[0.08] my-1" />
+                  <DropdownMenu.Item
+                    onSelect={onDelete}
+                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-[#F43F5E]/15 text-[#FB7185] flex items-center gap-2"
+                  >
+                    <Trash2 className="w-4 h-4" /> Delete
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
           </div>
 
-          <div className="text-xs text-[#9CA3AF] space-y-1 pl-5">
-            {r.exercises.slice(0, 4).map((e) => (
-              <div key={e.id ?? e.exercise_id} className="flex items-center gap-1.5 truncate">
-                {e.superset_id !== null && (
-                  <span
-                    className="w-1.5 h-1.5 rounded-full shrink-0"
-                    style={{
-                      backgroundColor:
-                        SUPERSET_COLORS[Math.abs(e.superset_id) % SUPERSET_COLORS.length],
-                    }}
-                  />
-                )}
-                <span className="truncate">
-                  {e.sets.length}× {e.exercise_name}
-                </span>
-              </div>
-            ))}
-            {r.exercises.length > 4 && (
-              <div className="text-[11px] text-[#6B7280]">+{r.exercises.length - 4} more</div>
-            )}
-          </div>
+          <p className="text-xs text-[#8E8E93] line-clamp-2 pl-5">
+            {r.exercises.length === 0
+              ? "No exercises yet"
+              : r.exercises.map((e) => e.exercise_name).join(", ")}
+          </p>
         </div>
 
-        <div className="flex items-center gap-1.5 pt-2 border-t border-white/[0.06]">
-          <Button size="sm" className="flex-1" onClick={onStart}>
-            <Play className="w-3.5 h-3.5 fill-white" /> Start Routine
-          </Button>
-          <Button size="icon" variant="ghost" title="Edit routine" onClick={onEdit}>
-            <Edit2 className="w-3.5 h-3.5" />
-          </Button>
-          <Button size="icon" variant="ghost" title="Duplicate routine" onClick={onDuplicate}>
-            <Copy className="w-3.5 h-3.5" />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            title={r.is_archived ? "Unarchive" : "Archive"}
-            onClick={onToggleArchive}
-          >
-            <Archive className="w-3.5 h-3.5" />
-          </Button>
-          <Button size="icon" variant="ghost" title="Delete routine" onClick={onDelete}>
-            <Trash2 className="w-3.5 h-3.5 text-[#FB7185]" />
-          </Button>
-        </div>
-      </Card>
+        <button
+          type="button"
+          onClick={onStart}
+          className="w-full h-10 rounded-xl bg-[#1780EA] hover:bg-[#1470CC] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+        >
+          Start Routine
+        </button>
+      </div>
     </div>
   );
 }

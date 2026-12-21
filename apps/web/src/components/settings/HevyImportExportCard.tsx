@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Download, FileSpreadsheet, Upload } from "lucide-react";
+import { CheckCircle2, Download, FileSpreadsheet, ListPlus, Upload } from "lucide-react";
 import { apiPost, getStoredToken } from "../../lib/api";
 import { isNativeApp, resolveApiUrl } from "../../lib/platform";
 import { Badge, Button, Card, Modal, cn, useToast } from "../ui/primitives";
+import { HevyRoutineImportModal } from "../workout/HevyRoutineImportModal";
 
 interface HevyImportSummary {
   dry_run: boolean;
@@ -42,6 +43,7 @@ export function HevyImportExportCard() {
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [routineImportOpen, setRoutineImportOpen] = useState(false);
 
   const handleFileSelected = async (file: File) => {
     setLoadingPreview(true);
@@ -175,7 +177,25 @@ export function HevyImportExportCard() {
             Auto-creates custom exercises, preserves supersets &amp; decimals, deduplicates re-imports, and recalculates PRs.
           </div>
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.06]">
+          <span className="text-xs text-[#9CA3AF]">
+            Want to bring your Hevy routine templates &amp; folders over too?
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setRoutineImportOpen(true)}
+          >
+            <ListPlus className="w-3.5 h-3.5" /> Import Routines from Hevy →
+          </Button>
+        </div>
       </Card>
+
+      <HevyRoutineImportModal
+        open={routineImportOpen}
+        onOpenChange={setRoutineImportOpen}
+      />
 
       {/* Preview Modal */}
       <Modal

@@ -94,10 +94,10 @@ afterAll(async () => {
 });
 
 describe("Anvil v0.2.0 Features", () => {
-  it("reports version 0.2.0 on /health", async () => {
+  it("reports a valid semver version on /health", async () => {
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
-    expect(res.json().version).toBe("0.2.0");
+    expect(res.json().version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
   it("enforces admin-only server-wide AI config and inherits it safely for non-admins", async () => {

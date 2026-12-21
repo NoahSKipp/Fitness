@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Calculator,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -27,7 +28,7 @@ import {
 } from "@anvil/shared";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../lib/api";
 import { maybeAutoWriteHydration, maybeAutoWriteWeight } from "../lib/health-connect";
-import type { BodyMetric, DayNutrition, NutritionLogEntry } from "../lib/types";
+import type { BodyMetric, DayNutrition, FoodItem, NutritionLogEntry } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";
 import { Badge, Button, Card, Input, Label, Modal, SelectNative, cn, useToast } from "../components/ui/primitives";
 import { MacroRings } from "../components/nutrition/MacroRings";
@@ -35,6 +36,8 @@ import { FoodSearchModal } from "../components/nutrition/FoodSearchModal";
 import { BarcodeScannerModal } from "../components/nutrition/BarcodeScannerModal";
 import { RecipeBuilderModal } from "../components/nutrition/RecipeBuilderModal";
 import { AiMealParserModal } from "../components/nutrition/AiMealParserModal";
+import { FoodDetailModal } from "../components/nutrition/FoodDetailModal";
+import { NutritionTargetCalculatorModal } from "../components/nutrition/NutritionTargetCalculatorModal";
 
 const SLOT_LABELS: Record<MealSlot, string> = {
   breakfast: "Breakfast",
@@ -70,6 +73,8 @@ export function NutritionPage({
   });
   const [recipeModalOpen, setRecipeModalOpen] = useState(false);
   const [metricModalOpen, setMetricModalOpen] = useState(false);
+  const [targetCalcOpen, setTargetCalcOpen] = useState(false);
+  const [detailFood, setDetailFood] = useState<{ id: string; initial?: FoodItem | null; slot: MealSlot } | null>(null);
   const [editingEntry, setEditingEntry] = useState<NutritionLogEntry | null>(null);
   const [editingQty, setEditingQty] = useState("1");
   const [editingSlot, setEditingSlot] = useState<MealSlot>("lunch");
@@ -227,6 +232,9 @@ export function NutritionPage({
           <Button size="sm" variant="outline" onClick={() => setRecipeModalOpen(true)}>
             <UtensilsCrossed className="w-3.5 h-3.5" /> Recipe
           </Button>
+          <Button size="sm" variant="outline" onClick={() => setTargetCalcOpen(true)}>
+            <Calculator className="w-3.5 h-3.5" /> Targets
+          </Button>
         </div>
       </div>
 
@@ -263,8 +271,19 @@ export function NutritionPage({
             <Copy className="w-3.5 h-3.5" />
             {copyingYesterday ? "Copying..." : "Copy Yesterday"}
           </Button>
-          {day && (
+          {day && (day.target_mode === "same" ? (
             <button
+              type="button"
+              onClick={() => setTargetCalcOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold border cursor-pointer transition-colors bg-[#1A2230] border-white/10 text-[#D1D5DB] hover:border-[#3B82F6]/40 hover:text-white"
+            >
+              <span className="w-2 h-2 rounded-full bg-[#34D399]" />
+              Daily Target
+              <span className="text-[10px] opacity-65">(edit)</span>
+            </button>
+          ) : (
+            <button
+              type="button"
               onClick={toggleDayType}
               className={cn(
                 "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold border cursor-pointer transition-colors",
@@ -284,7 +303,7 @@ export function NutritionPage({
                 ({day.day_type_source === "auto_workout" ? "auto" : "tap"})
               </span>
             </button>
-          )}
+          ))}
         </div>
       </Card>
 
@@ -452,9 +471,21 @@ export function NutritionPage({
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="truncate text-sm font-medium text-[#E5E7EB]">
-                            {entry.name}
-                          </span>
+                          {entry.food_id ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDetailFood({ id: entry.food_id!, slot: entry.meal_slot })
+                              }
+                              className="truncate text-sm font-medium text-[#E5E7EB] hover:text-[#60A5FA] hover:underline text-left cursor-pointer"
+                            >
+                              {entry.name}
+                            </button>
+                          ) : (
+                            <span className="truncate text-sm font-medium text-[#E5E7EB]">
+                              {entry.name}
+                            </span>
+                          )}
                           {entry.entry_type === "ai_parsed" && <Badge tone="blue">AI</Badge>}
                           {entry.entry_type === "recipe" && <Badge tone="emerald">Recipe</Badge>}
                         </div>
@@ -635,6 +666,9 @@ export function NutritionPage({
         mealSlot={searchModal.slot}
         loggedDate={date}
         onLogged={() => queryClient.invalidateQueries({ queryKey: ["nutrition"] })}
+        onOpenFoodDetail={(food) =>
+          setDetailFood({ id: food.id, initial: food, slot: searchModal.slot })
+        }
       />
 
       <BarcodeScannerModal
@@ -642,6 +676,9 @@ export function NutritionPage({
         onOpenChange={(open) => setBarcodeModal((p) => ({ ...p, open }))}
         mealSlot={barcodeModal.slot}
         loggedDate={date}
+        onOpenFoodDetail={(food) =>
+          setDetailFood({ id: food.id, initial: food, slot: barcodeModal.slot })
+        }
       />
 
       <RecipeBuilderModal open={recipeModalOpen} onOpenChange={setRecipeModalOpen} />
@@ -652,6 +689,20 @@ export function NutritionPage({
         mealSlot={aiModal.slot}
         loggedDate={date}
         onOpenSettings={onOpenSettings}
+      />
+
+      <FoodDetailModal
+        foodId={detailFood?.id ?? null}
+        initialFood={detailFood?.initial ?? null}
+        mealSlot={detailFood?.slot ?? "lunch"}
+        loggedDate={date}
+        onClose={() => setDetailFood(null)}
+      />
+
+      <NutritionTargetCalculatorModal
+        open={targetCalcOpen}
+        onOpenChange={setTargetCalcOpen}
+        onSaved={() => queryClient.invalidateQueries({ queryKey: ["nutrition"] })}
       />
     </div>
   );

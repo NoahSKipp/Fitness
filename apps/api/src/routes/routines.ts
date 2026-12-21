@@ -16,6 +16,11 @@ import {
   routineSets,
   routines,
 } from "../db/schema.js";
+import {
+  importHevyRoutinesFromApi,
+  importHevyRoutinesFromCsv,
+  importHevyRoutinesFromText,
+} from "../services/hevy-routines.js";
 
 type RoutineExerciseInput = z.infer<typeof RoutineExerciseInputSchema>;
 
@@ -509,6 +514,143 @@ export const routinesRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(404).send({ error: "not_found", message: "Routine not found." });
       }
       return reply.send({ ok: true, id: updated.id, is_archived: updated.isArchived });
+    }
+  );
+
+  app.post(
+    "/import/hevy-api",
+    {
+      preHandler: [app.authenticate(["routines:write"])],
+      schema: {
+        tags: ["Routines"],
+        summary: "Import all routine folders and routines directly from the Hevy API",
+        security: [{ bearerAuth: [] }],
+        body: z.object({ api_key: z.string().min(6).max(200) }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      try {
+        const summary = await importHevyRoutinesFromApi(
+          db,
+          request.auth.userId,
+          request.body.api_key
+        );
+        return reply.send(summary);
+      } catch (err) {
+        const status = (err as { statusCode?: number }).statusCode ?? 500;
+        return reply.code(status).send({
+          error: "hevy_import_failed",
+          message: err instanceof Error ? err.message : "Failed to import routines from Hevy API.",
+        });
+      }
+    }
+  );
+
+  app.post(
+    "/import/hevy-text",
+    {
+      preHandler: [app.authenticate(["routines:write"])],
+      schema: {
+        tags: ["Routines"],
+        summary: "Import Hevy routine from pasted share text, Hevy JSON, or share URL",
+        security: [{ bearerAuth: [] }],
+        body: z.object({
+          text: z.string().min(3).max(50_000),
+          folder_name: z.string().max(100).nullable().optional(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      try {
+        const summary = await importHevyRoutinesFromText(
+          db,
+          request.auth.userId,
+          request.body.text,
+          request.body.folder_name
+        );
+        return reply.send(summary);
+      } catch (err) {
+        const status = (err as { statusCode?: number }).statusCode ?? 400;
+        return reply.code(status).send({
+          error: "hevy_import_failed",
+          message: err instanceof Error ? err.message : "Failed to parse Hevy routine text.",
+        });
+      }
+    }
+  );
+
+  app.post(
+    "/import/hevy-csv",
+    {
+      preHandler: [app.authenticate(["routines:write"])],
+      schema: {
+        tags: ["Routines"],
+        summary: "Extract reusable routine templates from a Hevy 14-column workout_data.csv export",
+        security: [{ bearerAuth: [] }],
+        querystring: z.object({
+          dry_run: z
+            .union([z.boolean(), z.enum(["true", "false"])])
+            .optional()
+            .transform((v) => v === true || v === "true"),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      let csvText = "";
+      let folderName: string | undefined;
+      let selectedTitles: string[] | undefined;
+
+      const contentType = request.headers["content-type"] ?? "";
+      if (contentType.includes("multipart/form-data")) {
+        const parts = request.parts();
+        for await (const part of parts) {
+          if (part.type === "file") {
+            const buf = await part.toBuffer();
+            csvText = buf.toString("utf8");
+          } else if (part.fieldname === "folder_name") {
+            folderName = String(part.value ?? "").trim() || undefined;
+          } else if (part.fieldname === "titles") {
+            try {
+              const parsed = JSON.parse(String(part.value ?? "[]"));
+              if (Array.isArray(parsed)) {
+                selectedTitles = parsed.map((x) => String(x));
+              }
+            } catch {
+              // ignore malformed titles JSON
+            }
+          }
+        }
+      } else if (typeof request.body === "object" && request.body !== null) {
+        const body = request.body as { csv?: string; folder_name?: string; titles?: string[] };
+        csvText = body.csv ?? "";
+        folderName = body.folder_name;
+        selectedTitles = body.titles;
+      }
+
+      if (!csvText.trim()) {
+        return reply.code(400).send({
+          error: "missing_csv",
+          message: "Upload a Hevy workout_data.csv file.",
+        });
+      }
+
+      try {
+        const summary = await importHevyRoutinesFromCsv(db, request.auth.userId, csvText, {
+          dryRun: request.query.dry_run,
+          selectedTitles,
+          folderName,
+        });
+        return reply.send(summary);
+      } catch (err) {
+        const status = (err as { statusCode?: number }).statusCode ?? 400;
+        return reply.code(status).send({
+          error: "hevy_csv_import_failed",
+          message: err instanceof Error ? err.message : "Failed to parse Hevy CSV.",
+        });
+      }
     }
   );
 

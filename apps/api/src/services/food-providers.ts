@@ -18,10 +18,17 @@ export interface NormalizedExternalFood {
   fiberG: number;
   sugarG: number;
   sodiumMg: number;
+  imageUrl?: string | null;
+  nutriscoreGrade?: string | null;
+  ingredientsText?: string | null;
+  servingLabel?: string | null;
+  category?: string | null;
 }
 
 const FETCH_TIMEOUT_MS = 6500;
-const USER_AGENT = "Anvil-Fitness/0.1 (self-hosted nutrition tracker)";
+const USER_AGENT = "Anvil-Fitness/0.3 (self-hosted nutrition tracker)";
+const OFF_FIELDS =
+  "code,product_name,product_name_en,brands,serving_quantity,serving_size,nutriments,image_front_url,image_front_small_url,image_url,nutriscore_grade,ingredients_text,ingredients_text_en,categories";
 
 function num(val: unknown): number {
   const n = typeof val === "string" ? parseFloat(val) : typeof val === "number" ? val : 0;
@@ -43,6 +50,13 @@ async function fetchJsonWithTimeout(url: string): Promise<unknown | null> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+function cleanHttpUrl(val: unknown): string | null {
+  if (typeof val !== "string") return null;
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
 }
 
 function parseOffProduct(p: Record<string, unknown>): NormalizedExternalFood | null {
@@ -77,6 +91,14 @@ function parseOffProduct(p: Record<string, unknown>): NormalizedExternalFood | n
     if (parsedQty > 0) servingSize = parsedQty;
   }
 
+  const rawGrade = typeof p.nutriscore_grade === "string" ? p.nutriscore_grade.trim().toLowerCase() : "";
+  const nutriscoreGrade = /^[a-e]$/.test(rawGrade) ? rawGrade : null;
+  const rawIngredients = String(p.ingredients_text_en ?? p.ingredients_text ?? "").trim();
+  const ingredientsText = rawIngredients ? rawIngredients.slice(0, 1500) : null;
+  const servingLabel = p.serving_size ? String(p.serving_size).trim().slice(0, 80) || null : null;
+  const rawCats = p.categories ? String(p.categories).split(",")[0].trim() : "";
+  const category = rawCats ? rawCats.replace(/^[a-z]{2}:/i, "").trim().slice(0, 80) || null : null;
+
   return {
     source: "openfoodfacts",
     externalId: code,
@@ -92,13 +114,21 @@ function parseOffProduct(p: Record<string, unknown>): NormalizedExternalFood | n
     fiberG: fiber,
     sugarG: sugar,
     sodiumMg: Math.round(sodiumG * 1000 * 100) / 100,
+    imageUrl:
+      cleanHttpUrl(p.image_front_url) ??
+      cleanHttpUrl(p.image_url) ??
+      cleanHttpUrl(p.image_front_small_url),
+    nutriscoreGrade,
+    ingredientsText,
+    servingLabel,
+    category,
   };
 }
 
 export async function searchOpenFoodFacts(query: string): Promise<NormalizedExternalFood[]> {
   const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(
     query
-  )}&search_simple=1&action=process&json=1&page_size=12&fields=code,product_name,product_name_en,brands,serving_quantity,nutriments`;
+  )}&search_simple=1&action=process&json=1&page_size=12&fields=${OFF_FIELDS}`;
   const data = (await fetchJsonWithTimeout(url)) as { products?: Record<string, unknown>[] } | null;
   if (!data?.products || !Array.isArray(data.products)) return [];
   return data.products
@@ -111,7 +141,7 @@ export async function lookupOpenFoodFactsBarcode(barcode: string): Promise<Norma
   if (!clean) return null;
   const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(
     clean
-  )}.json?fields=code,product_name,product_name_en,brands,serving_quantity,nutriments`;
+  )}.json?fields=${OFF_FIELDS}`;
   const data = (await fetchJsonWithTimeout(url)) as { status?: number; product?: Record<string, unknown> } | null;
   if (!data || data.status !== 1 || !data.product) return null;
   return parseOffProduct({ ...data.product, code: data.product.code ?? clean });
@@ -193,6 +223,11 @@ export async function cacheExternalFoods(
         fiberG: item.fiberG,
         sugarG: item.sugarG,
         sodiumMg: item.sodiumMg,
+        imageUrl: item.imageUrl ?? null,
+        nutriscoreGrade: item.nutriscoreGrade ?? null,
+        ingredientsText: item.ingredientsText ?? null,
+        servingLabel: item.servingLabel ?? null,
+        category: item.category ?? null,
         cachedAt: new Date(),
       })
       .onConflictDoUpdate({
@@ -208,6 +243,11 @@ export async function cacheExternalFoods(
           fiberG: item.fiberG,
           sugarG: item.sugarG,
           sodiumMg: item.sodiumMg,
+          imageUrl: item.imageUrl ? item.imageUrl : sql`${foods.imageUrl}`,
+          nutriscoreGrade: item.nutriscoreGrade ? item.nutriscoreGrade : sql`${foods.nutriscoreGrade}`,
+          ingredientsText: item.ingredientsText ? item.ingredientsText : sql`${foods.ingredientsText}`,
+          servingLabel: item.servingLabel ? item.servingLabel : sql`${foods.servingLabel}`,
+          category: item.category ? item.category : sql`${foods.category}`,
           cachedAt: new Date(),
           updatedAt: new Date(),
         },

@@ -25,6 +25,21 @@ export const DashboardWidgetItemSchema = z.object({
   size: z.enum(["half", "full"]).optional(),
 });
 
+export const NutritionTargetModeSchema = z.enum(["same", "split"]);
+
+export const NutritionProfileSchema = z.object({
+  sex: z.enum(["male", "female"]),
+  age: z.number().int().min(13).max(120),
+  height_cm: z.number().min(100).max(260),
+  weight_kg: z.number().min(25).max(350),
+  activity_level: z.enum(["sedentary", "light", "moderate", "active", "very_active"]),
+  goal: z.enum(["fat_loss", "maintenance", "muscle_gain"]),
+  rate: z.enum(["mild", "moderate", "aggressive"]).default("moderate"),
+  protein_g_per_kg: z.number().min(0.8).max(3.5).default(2.0),
+  fat_pct: z.number().min(15).max(45).default(25),
+  training_day_kcal_delta: z.number().int().min(0).max(800).default(200),
+});
+
 export const UpdateProfileSchema = z.object({
   display_name: z.string().min(1).max(100).optional(),
   username: z
@@ -34,6 +49,8 @@ export const UpdateProfileSchema = z.object({
   bio: z.string().max(400).nullable().optional(),
   avatar_url: z.string().max(600_000).nullable().optional(),
   dashboard_layout: z.array(DashboardWidgetItemSchema).max(20).nullable().optional(),
+  nutrition_target_mode: NutritionTargetModeSchema.optional(),
+  nutrition_profile: NutritionProfileSchema.nullable().optional(),
   weight_unit: WeightUnitSchema.optional(),
   measurement_unit: MeasurementUnitSchema.optional(),
   water_unit: WaterUnitSchema.optional(),
@@ -52,6 +69,8 @@ export const UserProfileSchema = z.object({
   avatar_url: z.string().nullable().optional(),
   is_admin: z.boolean().optional(),
   dashboard_layout: z.array(DashboardWidgetItemSchema).nullable().optional(),
+  nutrition_target_mode: NutritionTargetModeSchema.optional(),
+  nutrition_profile: NutritionProfileSchema.nullable().optional(),
   auth_provider: z.string().optional(),
   weight_unit: WeightUnitSchema,
   measurement_unit: MeasurementUnitSchema,
@@ -122,6 +141,8 @@ export const AiSettingsResponseSchema = z.object({
 });
 
 export type DashboardWidgetItem = z.infer<typeof DashboardWidgetItemSchema>;
+export type NutritionTargetMode = z.infer<typeof NutritionTargetModeSchema>;
+export type NutritionProfile = z.infer<typeof NutritionProfileSchema>;
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 export type ApiKeyDto = z.infer<typeof ApiKeySchema>;
 export type AiSettingsDto = z.infer<typeof AiSettingsResponseSchema>;

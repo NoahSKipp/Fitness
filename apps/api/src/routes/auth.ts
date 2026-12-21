@@ -58,6 +58,8 @@ function serializeUser(u: typeof users.$inferSelect) {
     avatar_url: u.avatarUrl,
     is_admin: u.isAdmin,
     dashboard_layout: u.dashboardLayout ?? null,
+    nutrition_target_mode: (u.nutritionTargetMode === "same" ? "same" : "split") as "same" | "split",
+    nutrition_profile: u.nutritionProfile ?? null,
     auth_provider: u.authProvider,
     weight_unit: u.weightUnit,
     measurement_unit: u.measurementUnit,
@@ -537,6 +539,8 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       if (body.bio !== undefined) updates.bio = body.bio ? body.bio.trim() : null;
       if (body.avatar_url !== undefined) updates.avatarUrl = body.avatar_url || null;
       if (body.dashboard_layout !== undefined) updates.dashboardLayout = body.dashboard_layout;
+      if (body.nutrition_target_mode !== undefined) updates.nutritionTargetMode = body.nutrition_target_mode;
+      if (body.nutrition_profile !== undefined) updates.nutritionProfile = body.nutrition_profile;
       if (body.weight_unit !== undefined) updates.weightUnit = body.weight_unit;
       if (body.measurement_unit !== undefined) updates.measurementUnit = body.measurement_unit;
       if (body.water_unit !== undefined) updates.waterUnit = body.water_unit;

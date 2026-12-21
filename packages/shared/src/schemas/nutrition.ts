@@ -47,6 +47,11 @@ export const FoodSchema = z.object({
   fiber_g: z.number(),
   sugar_g: z.number(),
   sodium_mg: z.number(),
+  image_url: z.string().nullable().optional(),
+  nutriscore_grade: z.string().nullable().optional(),
+  ingredients_text: z.string().nullable().optional(),
+  serving_label: z.string().nullable().optional(),
+  category: z.string().nullable().optional(),
   is_favorite: z.boolean(),
   created_at: z.string(),
   updated_at: z.string(),
@@ -65,6 +70,11 @@ export const CreateFoodSchema = z.object({
   fiber_g: z.number().min(0).default(0),
   sugar_g: z.number().min(0).default(0),
   sodium_mg: z.number().min(0).default(0),
+  image_url: z.string().max(800_000).nullable().optional(),
+  nutriscore_grade: z.string().max(4).nullable().optional(),
+  ingredients_text: z.string().max(2000).nullable().optional(),
+  serving_label: z.string().max(120).nullable().optional(),
+  category: z.string().max(120).nullable().optional(),
   is_favorite: z.boolean().optional(),
 });
 

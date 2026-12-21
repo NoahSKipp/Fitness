@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Calculator,
   ChevronDown,
   ChevronRight,
   Copy,
@@ -26,12 +27,14 @@ import {
   Modal,
   SelectNative,
   Textarea,
+  cn,
   useToast,
 } from "../components/ui/primitives";
 import { HevyImportExportCard } from "../components/settings/HevyImportExportCard";
 import { HealthConnectCard } from "../components/settings/HealthConnectCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
 import { AvatarUploader } from "../components/social/AvatarUploader";
+import { NutritionTargetCalculatorModal } from "../components/nutrition/NutritionTargetCalculatorModal";
 import { getPublicBaseUrl, resolveApiUrl } from "../lib/platform";
 
 export function SettingsPage() {
@@ -53,6 +56,8 @@ export function SettingsPage() {
   const [restSound, setRestSound] = useState(user?.rest_timer_sound ?? true);
 
   // Nutrition Targets
+  const targetMode: "same" | "split" = user?.nutrition_target_mode ?? "split";
+  const [targetCalcOpen, setTargetCalcOpen] = useState(false);
   const { data: goalsData } = useQuery({
     queryKey: ["nutrition", "goals"],
     queryFn: () => apiGet<{ goals: NutritionGoal[] }>("/api/v1/nutrition/goals"),
@@ -67,6 +72,22 @@ export function SettingsPage() {
       setGoalsDraft(sorted);
     }
   }, [goalsData]);
+
+  const handleSetTargetMode = async (mode: "same" | "split") => {
+    if (mode === targetMode) return;
+    try {
+      await updatePreferences({ nutrition_target_mode: mode });
+      queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+      toast(
+        mode === "same"
+          ? "Using the same daily nutrition target for all days"
+          : "Using separate training & rest day targets",
+        "success"
+      );
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to update target mode", "error");
+    }
+  };
 
   // AI Settings (Server Admin + Personal Override)
   const { data: aiData } = useQuery({
@@ -313,58 +334,108 @@ export function SettingsPage() {
 
       {/* Nutrition Targets */}
       <Card className="p-5 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-white">Daily Nutrition Targets</h2>
             <p className="text-xs text-[#9CA3AF]">
-              Training day targets apply automatically on days you complete a workout.
+              {targetMode === "same"
+                ? "Using one unified calorie and macro target every day."
+                : "Training day targets apply automatically on days you complete a workout."}
             </p>
           </div>
-          <Button size="sm" onClick={() => saveGoalsMutation.mutate()} disabled={saveGoalsMutation.isPending}>
-            Save Targets
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setTargetCalcOpen(true)}
+            >
+              <Calculator className="w-3.5 h-3.5" /> Auto-Calculate
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => saveGoalsMutation.mutate()}
+              disabled={saveGoalsMutation.isPending}
+            >
+              Save Targets
+            </Button>
+          </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-3">
-          {goalsDraft.map((g, idx) => (
-            <div key={g.day_type} className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase text-white">{g.day_type} Day</span>
-                <Badge tone={g.day_type === "training" ? "blue" : g.day_type === "rest" ? "emerald" : "neutral"}>
-                  {Math.round(g.calories_kcal)} kcal
-                </Badge>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    ["calories_kcal", "Calories"],
-                    ["protein_g", "Protein (g)"],
-                    ["carbs_g", "Carbs (g)"],
-                    ["fat_g", "Fat (g)"],
-                    ["fiber_g", "Fiber (g)"],
-                    ["sugar_g", "Sugar (g)"],
-                    ["sodium_mg", "Sodium (mg)"],
-                    ["water_ml", "Water (ml)"],
-                  ] as const
-                ).map(([field, label]) => (
-                  <div key={field}>
-                    <Label className="text-[10px] mb-0.5">{label}</Label>
-                    <Input
-                      type="number"
-                      value={g[field]}
-                      onChange={(e) => {
-                        const val = Number(e.target.value) || 0;
-                        setGoalsDraft((prev) =>
-                          prev.map((row, i) => (i === idx ? { ...row, [field]: val } : row))
-                        );
-                      }}
-                      className="h-8 text-xs font-mono px-2"
-                    />
+        {/* Mode Switcher */}
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#0B0E14] p-1 border border-white/[0.06] max-w-sm">
+          <button
+            type="button"
+            onClick={() => void handleSetTargetMode("same")}
+            className={cn(
+              "py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors",
+              targetMode === "same"
+                ? "bg-[#2563EB] text-white"
+                : "text-[#9CA3AF] hover:text-white"
+            )}
+          >
+            All Days Same
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleSetTargetMode("split")}
+            className={cn(
+              "py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors",
+              targetMode === "split"
+                ? "bg-[#2563EB] text-white"
+                : "text-[#9CA3AF] hover:text-white"
+            )}
+          >
+            Training / Rest Split
+          </button>
+        </div>
+
+        <div className={cn("grid gap-3", targetMode === "same" ? "grid-cols-1" : "md:grid-cols-3")}>
+          {goalsDraft
+            .filter((g) => (targetMode === "same" ? g.day_type === "default" : true))
+            .map((g) => {
+              const realIdx = goalsDraft.findIndex((row) => row.day_type === g.day_type);
+              return (
+                <div key={g.day_type} className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase text-white">
+                      {targetMode === "same" ? "Daily Target (All Days)" : `${g.day_type} Day`}
+                    </span>
+                    <Badge tone={g.day_type === "training" ? "blue" : g.day_type === "rest" ? "emerald" : "neutral"}>
+                      {Math.round(g.calories_kcal)} kcal
+                    </Badge>
                   </div>
-                ))}
-              </div>
-            </div>
-          ))}
+                  <div className={cn("grid gap-2", targetMode === "same" ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2")}>
+                    {(
+                      [
+                        ["calories_kcal", "Calories"],
+                        ["protein_g", "Protein (g)"],
+                        ["carbs_g", "Carbs (g)"],
+                        ["fat_g", "Fat (g)"],
+                        ["fiber_g", "Fiber (g)"],
+                        ["sugar_g", "Sugar (g)"],
+                        ["sodium_mg", "Sodium (mg)"],
+                        ["water_ml", "Water (ml)"],
+                      ] as const
+                    ).map(([field, label]) => (
+                      <div key={field}>
+                        <Label className="text-[10px] mb-0.5">{label}</Label>
+                        <Input
+                          type="number"
+                          value={g[field]}
+                          onChange={(e) => {
+                            const val = Number(e.target.value) || 0;
+                            setGoalsDraft((prev) =>
+                              prev.map((row, i) => (i === realIdx ? { ...row, [field]: val } : row))
+                            );
+                          }}
+                          className="h-8 text-xs font-mono px-2"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
         </div>
       </Card>
 
@@ -744,6 +815,15 @@ export function SettingsPage() {
           </Button>
         </div>
       </Modal>
+
+      <NutritionTargetCalculatorModal
+        open={targetCalcOpen}
+        onOpenChange={setTargetCalcOpen}
+        onSaved={() => {
+          queryClient.invalidateQueries({ queryKey: ["nutrition", "goals"] });
+          queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+        }}
+      />
     </div>
   );
 }

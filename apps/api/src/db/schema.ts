@@ -105,6 +105,19 @@ export const users = pgTable(
     avatarUrl: text("avatar_url"),
     isAdmin: boolean("is_admin").notNull().default(false),
     dashboardLayout: jsonb("dashboard_layout").$type<Array<{ id: string; visible: boolean; size?: "half" | "full" }> | null>(),
+    nutritionTargetMode: text("nutrition_target_mode").notNull().default("split"),
+    nutritionProfile: jsonb("nutrition_profile").$type<{
+      sex: "male" | "female";
+      age: number;
+      height_cm: number;
+      weight_kg: number;
+      activity_level: "sedentary" | "light" | "moderate" | "active" | "very_active";
+      goal: "fat_loss" | "maintenance" | "muscle_gain";
+      rate: "mild" | "moderate" | "aggressive";
+      protein_g_per_kg: number;
+      fat_pct: number;
+      training_day_kcal_delta: number;
+    } | null>(),
     weightUnit: weightUnitEnum("weight_unit").notNull().default("kg"),
     measurementUnit: measurementUnitEnum("measurement_unit").notNull().default("cm"),
     waterUnit: waterUnitEnum("water_unit").notNull().default("ml"),
@@ -211,6 +224,11 @@ export const foods = pgTable(
     fiberG: doublePrecision("fiber_g").notNull().default(0),
     sugarG: doublePrecision("sugar_g").notNull().default(0),
     sodiumMg: doublePrecision("sodium_mg").notNull().default(0),
+    imageUrl: text("image_url"),
+    nutriscoreGrade: text("nutriscore_grade"),
+    ingredientsText: text("ingredients_text"),
+    servingLabel: text("serving_label"),
+    category: text("category"),
     isFavorite: boolean("is_favorite").notNull().default(false),
     cachedAt: timestamp("cached_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

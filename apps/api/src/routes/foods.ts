@@ -1,10 +1,10 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, desc, eq, isNull, or } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CreateFoodSchema, UpdateFoodSchema } from "@anvil/shared";
 import { getDb } from "../db/client.js";
-import { foods } from "../db/schema.js";
+import { foods, nutritionLogs } from "../db/schema.js";
 import {
   cacheExternalFoods,
   lookupOpenFoodFactsBarcode,
@@ -31,6 +31,11 @@ function serializeFood(f: typeof foods.$inferSelect) {
     fiber_g: f.fiberG,
     sugar_g: f.sugarG,
     sodium_mg: f.sodiumMg,
+    image_url: f.imageUrl,
+    nutriscore_grade: f.nutriscoreGrade,
+    ingredients_text: f.ingredientsText,
+    serving_label: f.servingLabel,
+    category: f.category,
     is_favorite: f.isFavorite,
     created_at: f.createdAt.toISOString(),
     updated_at: f.updatedAt.toISOString(),
@@ -113,7 +118,21 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
           and(eq(foods.barcode, code), or(eq(foods.userId, request.auth.userId), isNull(foods.userId)))
         )
         .limit(1);
-      if (local) return reply.send({ food: serializeFood(local), cached: true });
+
+      if (local) {
+        if (local.source === "openfoodfacts" && !local.imageUrl) {
+          try {
+            const refreshed = await lookupOpenFoodFactsBarcode(code);
+            if (refreshed) {
+              const [updated] = await cacheExternalFoods(db, [refreshed]);
+              if (updated) return reply.send({ food: serializeFood(updated), cached: true });
+            }
+          } catch {
+            // Fall back to cached row silently
+          }
+        }
+        return reply.send({ food: serializeFood(local), cached: true });
+      }
 
       const remote = await lookupOpenFoodFactsBarcode(code);
       if (!remote) {
@@ -124,6 +143,55 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
       }
       const [saved] = await cacheExternalFoods(db, [remote]);
       return reply.send({ food: serializeFood(saved), cached: false });
+    }
+  );
+
+  app.get(
+    "/:id",
+    {
+      preHandler: [app.authenticate(["nutrition:read"])],
+      schema: {
+        tags: ["Nutrition", "Foods"],
+        summary: "Get a food item detail page with image, metadata, and personal usage stats",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.uuid() }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const [food] = await db
+        .select()
+        .from(foods)
+        .where(
+          and(
+            eq(foods.id, request.params.id),
+            or(eq(foods.userId, request.auth.userId), isNull(foods.userId))
+          )
+        )
+        .limit(1);
+
+      if (!food) {
+        return reply.code(404).send({ error: "not_found", message: "Food item not found." });
+      }
+
+      const [stats] = await db
+        .select({
+          usageCount: sql<number>`count(*)::int`,
+          lastLoggedAt: sql<string | null>`max(${nutritionLogs.loggedAt})`,
+        })
+        .from(nutritionLogs)
+        .where(
+          and(
+            eq(nutritionLogs.userId, request.auth.userId),
+            eq(nutritionLogs.foodId, food.id)
+          )
+        );
+
+      return reply.send({
+        food: serializeFood(food),
+        usage_count: stats?.usageCount ?? 0,
+        last_logged_at: stats?.lastLoggedAt ? new Date(stats.lastLoggedAt).toISOString() : null,
+      });
     }
   );
 
@@ -180,6 +248,11 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
           fiberG: b.fiber_g,
           sugarG: b.sugar_g,
           sodiumMg: b.sodium_mg,
+          imageUrl: b.image_url?.trim() || null,
+          nutriscoreGrade: b.nutriscore_grade?.trim().toLowerCase() || null,
+          ingredientsText: b.ingredients_text?.trim() || null,
+          servingLabel: b.serving_label?.trim() || null,
+          category: b.category?.trim() || null,
           isFavorite: b.is_favorite ?? false,
         })
         .returning();
@@ -193,7 +266,7 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: [app.authenticate(["nutrition:write"])],
       schema: {
         tags: ["Nutrition", "Foods"],
-        summary: "Update a custom food item",
+        summary: "Update a custom food item or toggle favorite",
         security: [{ bearerAuth: [] }],
         params: z.object({ id: z.uuid() }),
         body: UpdateFoodSchema,
@@ -202,6 +275,31 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       const db = getDb();
       const b = request.body;
+      const [existing] = await db
+        .select()
+        .from(foods)
+        .where(
+          and(
+            eq(foods.id, request.params.id),
+            or(eq(foods.userId, request.auth.userId), isNull(foods.userId))
+          )
+        )
+        .limit(1);
+
+      if (!existing) {
+        return reply.code(404).send({ error: "not_found", message: "Food item not found." });
+      }
+
+      // Allow toggling is_favorite on global/cached foods, restrict other edits to owner
+      const keys = Object.keys(b);
+      const favOnly = keys.length === 1 && keys[0] === "is_favorite";
+      if (existing.userId !== request.auth.userId && !favOnly) {
+        return reply.code(403).send({
+          error: "forbidden",
+          message: "Only custom foods you created can be edited.",
+        });
+      }
+
       const updates: Partial<typeof foods.$inferInsert> = { updatedAt: new Date() };
       if (b.name !== undefined) updates.name = b.name.trim();
       if (b.brand !== undefined) updates.brand = b.brand;
@@ -215,16 +313,18 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
       if (b.fiber_g !== undefined) updates.fiberG = b.fiber_g;
       if (b.sugar_g !== undefined) updates.sugarG = b.sugar_g;
       if (b.sodium_mg !== undefined) updates.sodiumMg = b.sodium_mg;
+      if (b.image_url !== undefined) updates.imageUrl = b.image_url;
+      if (b.nutriscore_grade !== undefined) updates.nutriscoreGrade = b.nutriscore_grade?.toLowerCase() ?? null;
+      if (b.ingredients_text !== undefined) updates.ingredientsText = b.ingredients_text;
+      if (b.serving_label !== undefined) updates.servingLabel = b.serving_label;
+      if (b.category !== undefined) updates.category = b.category;
       if (b.is_favorite !== undefined) updates.isFavorite = b.is_favorite;
 
       const [updated] = await db
         .update(foods)
         .set(updates)
-        .where(and(eq(foods.id, request.params.id), eq(foods.userId, request.auth.userId)))
+        .where(eq(foods.id, existing.id))
         .returning();
-      if (!updated) {
-        return reply.code(404).send({ error: "not_found", message: "Custom food not found." });
-      }
       return reply.send({ food: serializeFood(updated) });
     }
   );
