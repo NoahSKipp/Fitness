@@ -19,6 +19,7 @@ import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
 import { checkForAppUpdate } from "../../lib/updater";
 import { FEATURES } from "../../lib/build-channel";
+import { useModeFlags } from "../../lib/app-mode";
 
 export type NavTab = "dashboard" | "nutrition" | "workout" | "social" | "analytics" | "settings";
 
@@ -101,6 +102,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const user = useAuthStore((s) => s.user);
+  const flags = useModeFlags();
   const { workout, sheetOpen, openSheet } = useActiveWorkoutStore();
   const [elapsed, setElapsed] = useState(0);
   const [availableTag, setAvailableTag] = useState<string | null>(null);
@@ -203,7 +205,11 @@ export function AppShell({
         </div>
 
         <nav className="flex-1 px-3 py-3 space-y-1">
-          {DESKTOP_NAV_ITEMS.map((item) => {
+          {DESKTOP_NAV_ITEMS.filter(
+            (item) =>
+              (item.id !== "nutrition" || flags.nutrition) &&
+              ((item.id !== "workout" && item.id !== "social" && item.id !== "analytics") || flags.workouts)
+          ).map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
@@ -275,7 +281,7 @@ export function AppShell({
 
           <div className="flex items-center gap-1">
             {headerAction}
-            <button
+            {flags.workouts && <button
               type="button"
               onClick={() => onTabChange("analytics")}
               aria-label="Analytics"
@@ -287,7 +293,7 @@ export function AppShell({
               )}
             >
               <BarChart3 className="w-[18px] h-[18px]" />
-            </button>
+            </button>}
             <button
               type="button"
               onClick={() => onTabChange("settings")}
@@ -369,11 +375,15 @@ export function AppShell({
 
       {/* Mobile Bottom Tab Bar with Raised Center + FAB */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/[0.07] bg-[#100f0d]/95 backdrop-blur-md safe-pb">
-        <div className="grid grid-cols-5 h-16 items-stretch">
-          {renderMobileNavBtn("dashboard", "Home", LayoutDashboard)}
-          {renderMobileNavBtn("nutrition", "Nutrition", Utensils)}
+        <div className="flex h-16 items-stretch">
+          <div className="flex-1 grid grid-flow-col auto-cols-fr items-stretch">
+            {renderMobileNavBtn("dashboard", "Home", LayoutDashboard)}
+            {flags.nutrition
+              ? renderMobileNavBtn("nutrition", "Nutrition", Utensils)
+              : renderMobileNavBtn("workout", "Workout", Dumbbell)}
+          </div>
 
-          <div className="flex items-center justify-center relative">
+          <div className="w-20 shrink-0 flex items-center justify-center relative">
             <button
               type="button"
               onClick={onOpenQuickActions}
@@ -384,8 +394,13 @@ export function AppShell({
             </button>
           </div>
 
-          {renderMobileNavBtn("workout", "Workout", Dumbbell)}
-          {renderMobileNavBtn("social", "Social", Users)}
+          <div className="flex-1 grid grid-flow-col auto-cols-fr items-stretch">
+            {flags.workouts && flags.nutrition && renderMobileNavBtn("workout", "Workout", Dumbbell)}
+            {flags.workouts && !flags.nutrition && renderMobileNavBtn("analytics", "Progress", BarChart3)}
+            {flags.workouts
+              ? renderMobileNavBtn("social", "Social", Users)
+              : renderMobileNavBtn("settings", "Settings", Settings)}
+          </div>
         </div>
       </nav>
     </div>

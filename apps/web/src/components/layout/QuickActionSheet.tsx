@@ -15,6 +15,7 @@ import { useBackHandler } from "../../lib/back-navigation";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
 import { cn } from "../ui/primitives";
+import { useModeFlags } from "../../lib/app-mode";
 
 export type QuickActionType =
   | "start_workout"
@@ -41,6 +42,7 @@ export function QuickActionSheet({
 }) {
   const activeWorkout = useActiveWorkoutStore((s) => s.workout);
   const waterUnit = useAuthStore((s) => s.user?.water_unit ?? "ml");
+  const flags = useModeFlags();
 
   useBackHandler(open, () => {
     onOpenChange(false);
@@ -54,7 +56,7 @@ export function QuickActionSheet({
     onAction(action);
   };
 
-  const quickTiles: Array<{
+  const allTiles: Array<{
     id: QuickActionType;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
@@ -88,7 +90,7 @@ export function QuickActionSheet({
     },
   ];
 
-  const rows: Array<{
+  const allRows: Array<{
     id: QuickActionType;
     title: string;
     subtitle: string;
@@ -110,6 +112,13 @@ export function QuickActionSheet({
       iconTint: "bg-[#10B981]/15 text-[#34D399]",
     },
   ];
+
+  const nutritionActions = new Set<QuickActionType>(["log_food", "scan_barcode", "copy_yesterday"]);
+  const workoutActions = new Set<QuickActionType>(["start_workout", "create_routine"]);
+  const allowed = (id: QuickActionType) =>
+    (flags.nutrition || !nutritionActions.has(id)) && (flags.workouts || !workoutActions.has(id));
+  const quickTiles = allTiles.filter((t) => allowed(t.id));
+  const rows = allRows.filter((r) => allowed(r.id));
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
@@ -143,8 +152,8 @@ export function QuickActionSheet({
           </button>
         </div>
 
-        {/* Top 4-Column Quick Icon Tiles */}
-        <div className="grid grid-cols-4 gap-2 rounded-2xl bg-[#0d0c0a] border border-white/[0.06] p-3 mb-3">
+        {/* Quick Icon Tiles */}
+        <div className={cn("grid gap-2 rounded-2xl bg-[#0d0c0a] border border-white/[0.06] p-3 mb-3", quickTiles.length === 4 ? "grid-cols-4" : quickTiles.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
           {quickTiles.map((tile) => {
             const Icon = tile.icon;
             return (
@@ -175,7 +184,7 @@ export function QuickActionSheet({
 
         {/* Grouped Action List Card */}
         <div className="rounded-2xl bg-[#0d0c0a] border border-white/[0.06] divide-y divide-white/[0.06] overflow-hidden mb-3">
-          {/* Hydration Inline Quick Add Row */}
+          {flags.nutrition && (
           <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-[#0EA5E9]/15 text-accent-soft flex items-center justify-center shrink-0">
@@ -203,6 +212,7 @@ export function QuickActionSheet({
               </button>
             </div>
           </div>
+          )}
 
           {rows.map((row) => {
             const Icon = row.icon;
@@ -234,7 +244,8 @@ export function QuickActionSheet({
         </div>
 
         {/* Bottom 2-Column Pill Actions (matching Screenshot 2) */}
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className={cn("grid gap-2.5", flags.nutrition ? "grid-cols-2" : "grid-cols-1")}>
+          {flags.nutrition && (
           <button
             type="button"
             onClick={() => fire("ai_meal")}
@@ -243,6 +254,7 @@ export function QuickActionSheet({
             <Sparkles className="w-4 h-4" />
             Ask AI
           </button>
+          )}
 
           <button
             type="button"

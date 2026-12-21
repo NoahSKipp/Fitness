@@ -8,6 +8,9 @@ import {
   WeightUnitSchema,
 } from "../enums.js";
 
+export const AppModeSchema = z.enum(["full", "workout", "nutrition"]);
+export type AppMode = z.infer<typeof AppModeSchema>;
+
 export const RegisterSchema = z.object({
   email: z.email().max(255),
   password: z.string().min(8).max(128),
@@ -59,6 +62,8 @@ export const UpdateProfileSchema = z.object({
   default_rest_seconds: z.number().int().min(0).max(600).optional(),
   rest_timer_sound: z.boolean().optional(),
   timezone: z.string().min(1).max(64).optional(),
+  app_mode: AppModeSchema.optional(),
+  onboarding_done: z.boolean().optional(),
 });
 
 export const UserProfileSchema = z.object({
@@ -81,6 +86,8 @@ export const UserProfileSchema = z.object({
   default_rest_seconds: z.number(),
   rest_timer_sound: z.boolean(),
   timezone: z.string(),
+  app_mode: AppModeSchema,
+  onboarding_done: z.boolean(),
   created_at: z.string(),
   updated_at: z.string(),
 });

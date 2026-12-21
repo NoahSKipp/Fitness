@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Onboarding } from "./components/onboarding/Onboarding";
+import { useModeFlags } from "./lib/app-mode";
 import type { PluginListenerHandle } from "@capacitor/core";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { SlidersHorizontal } from "lucide-react";
@@ -61,6 +63,7 @@ function AnvilApp() {
   const { toast } = useToast();
 
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
+  const modeFlagsNow = useModeFlags();
   const tabHistoryRef = useRef<NavTab[]>([]);
   const lastExitPressRef = useRef<number>(0);
 
@@ -119,6 +122,15 @@ function AnvilApp() {
     toast("Press back again to exit", "info");
     return true;
   });
+
+  // If the mode changes (Settings), leave tabs that no longer exist.
+  useEffect(() => {
+    const hidden =
+      (!modeFlagsNow.nutrition && activeTab === "nutrition") ||
+      (!modeFlagsNow.workouts &&
+        (activeTab === "workout" || activeTab === "social" || activeTab === "analytics"));
+    if (hidden) setActiveTab("dashboard");
+  }, [modeFlagsNow, activeTab]);
 
   useEffect(() => {
     void hydrate();
@@ -493,6 +505,10 @@ function AnvilApp() {
 
   if (!user) {
     return <AuthPage />;
+  }
+
+  if (user.onboarding_done === false) {
+    return <Onboarding />;
   }
 
   const today = todayIsoDate();

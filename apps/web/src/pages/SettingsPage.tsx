@@ -56,6 +56,7 @@ import { HevyImportExportCard } from "../components/settings/HevyImportExportCar
 import { HealthConnectCard } from "../components/settings/HealthConnectCard";
 import { WearOsCard } from "../components/settings/WearOsCard";
 import { PrivacyLegalCard } from "../components/settings/PrivacyLegalCard";
+import { APP_MODES, useModeFlags } from "../lib/app-mode";
 import { FEATURES } from "../lib/build-channel";
 import { AndroidWidgetsCard } from "../components/settings/AndroidWidgetsCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
@@ -64,6 +65,7 @@ import { NutritionTargetCalculatorModal } from "../components/nutrition/Nutritio
 
 export type SettingsSectionId =
   | "profile"
+  | "mode"
   | "privacy"
   | "workouts"
   | "units"
@@ -91,6 +93,7 @@ interface MenuGroup {
 
 const SECTION_TITLES: Record<SettingsSectionId, string> = {
   profile: "Profile",
+  mode: "What I Track",
   privacy: "Privacy & Social",
   workouts: "Workouts",
   units: "Units",
@@ -392,6 +395,12 @@ export function SettingsPage({
             hint: user?.username ? `@${user.username}` : user?.display_name,
           },
           {
+            id: "mode",
+            label: "What I Track",
+            icon: Dumbbell,
+            hint: APP_MODES.find((m) => m.id === (user?.app_mode ?? "full"))?.title,
+          },
+          {
             id: "privacy",
             label: "Privacy & Social",
             icon: Shield,
@@ -482,6 +491,15 @@ export function SettingsPage({
     [user, targetMode, aiData, wearSummary, activeKeyCount]
   );
 
+  const modeFlags = useModeFlags();
+  const hiddenByMode = new Set<SettingsSectionId>([
+    ...(modeFlags.nutrition ? [] : (["nutrition", "ai"] as SettingsSectionId[])),
+    ...(modeFlags.workouts ? [] : (["workouts", "wear"] as SettingsSectionId[])),
+  ]);
+  const visibleMenuGroups = menuGroups
+    .map((g) => ({ ...g, items: g.items.filter((i) => !hiddenByMode.has(i.id)) }))
+    .filter((g) => g.items.length > 0);
+
   // Desktop always shows a panel; mobile starts on root menu when activeSection === null
   const desktopSection: SettingsSectionId = activeSection ?? "profile";
 
@@ -492,7 +510,7 @@ export function SettingsPage({
 
   const renderMenu = () => (
     <div className="space-y-5">
-      {menuGroups.map((group) => (
+      {visibleMenuGroups.map((group) => (
         <section key={group.title} className="space-y-2">
           <h2 className="px-1 sm:px-0 text-lg font-bold tracking-tight text-white">
             {group.title}
@@ -760,6 +778,40 @@ export function SettingsPage({
                 }
                 ariaLabel="Rest timer sound"
               />
+            </div>
+          </Card>
+        );
+
+      case "mode":
+        return (
+          <Card className="p-5 space-y-3">
+            <p className="text-sm text-[#a39a91]">
+              Choose which parts of Anvil you see. Your data is never deleted when you switch.
+            </p>
+            <div className="space-y-2.5" role="radiogroup" aria-label="What I track">
+              {APP_MODES.map((m) => {
+                const selected = (user?.app_mode ?? "full") === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => {
+                      if (!selected) void patchPreference({ app_mode: m.id }, `Now tracking: ${m.title}`);
+                    }}
+                    className={cn(
+                      "press w-full rounded-2xl border p-4 text-left cursor-pointer transition-colors",
+                      selected
+                        ? "border-accent bg-accent/10"
+                        : "border-white/[0.08] bg-[#0d0c0a] hover:border-white/20"
+                    )}
+                  >
+                    <span className="block text-base font-semibold text-white">{m.title}</span>
+                    <span className="block text-sm text-[#a39a91]">{m.blurb}</span>
+                  </button>
+                );
+              })}
             </div>
           </Card>
         );

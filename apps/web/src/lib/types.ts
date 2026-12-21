@@ -51,6 +51,8 @@ export interface User {
   default_rest_seconds: number;
   rest_timer_sound: boolean;
   timezone: string;
+  app_mode?: "full" | "workout" | "nutrition";
+  onboarding_done?: boolean;
   created_at: string;
   updated_at: string;
 }

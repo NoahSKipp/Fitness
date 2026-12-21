@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useModeFlags, widgetAllowed } from "../lib/app-mode";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   DndContext,
@@ -260,8 +261,10 @@ export function DashboardPage({
     }
   };
 
-  const visibleWidgets = layout.filter((w) => w.visible);
-  const hiddenWidgets = layout.filter((w) => !w.visible);
+  const modeFlags = useModeFlags();
+  const modeLayout = layout.filter((w) => widgetAllowed(w.id, modeFlags));
+  const visibleWidgets = modeLayout.filter((w) => w.visible);
+  const hiddenWidgets = modeLayout.filter((w) => !w.visible);
   const isVisible = (id: string) => visibleWidgets.some((w) => w.id === id);
 
   const { data: dayData } = useQuery({

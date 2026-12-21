@@ -69,6 +69,8 @@ function serializeUser(u: typeof users.$inferSelect) {
     default_rest_seconds: u.defaultRestSeconds,
     rest_timer_sound: u.restTimerSound,
     timezone: u.timezone,
+    app_mode: u.appMode,
+    onboarding_done: u.onboardingDone,
     created_at: u.createdAt.toISOString(),
     updated_at: u.updatedAt.toISOString(),
   };
@@ -612,6 +614,8 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       if (body.default_rest_seconds !== undefined) updates.defaultRestSeconds = body.default_rest_seconds;
       if (body.rest_timer_sound !== undefined) updates.restTimerSound = body.rest_timer_sound;
       if (body.timezone !== undefined) updates.timezone = body.timezone;
+      if (body.app_mode !== undefined) updates.appMode = body.app_mode;
+      if (body.onboarding_done !== undefined) updates.onboardingDone = body.onboarding_done;
 
       const [updated] = await db
         .update(users)

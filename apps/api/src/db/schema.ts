@@ -127,6 +127,8 @@ export const users = pgTable(
     defaultRestSeconds: integer("default_rest_seconds").notNull().default(90),
     restTimerSound: boolean("rest_timer_sound").notNull().default(true),
     timezone: text("timezone").notNull().default("UTC"),
+    appMode: text("app_mode").notNull().default("full").$type<"full" | "workout" | "nutrition">(),
+    onboardingDone: boolean("onboarding_done").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

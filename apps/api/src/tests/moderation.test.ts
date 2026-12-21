@@ -121,3 +121,29 @@ describe("blocking and reporting", () => {
     expect(list.statusCode).toBe(403);
   });
 });
+
+describe("app mode and onboarding", () => {
+  it("new users start un-onboarded in full mode and can change mode", async () => {
+    const me = await app.inject({ method: "GET", url: "/api/v1/auth/me", headers: h(0) });
+    expect(me.json().user.app_mode).toBe("full");
+    expect(me.json().user.onboarding_done).toBe(false);
+
+    const patch = await app.inject({
+      method: "PATCH",
+      url: "/api/v1/auth/me",
+      headers: h(0),
+      payload: { app_mode: "nutrition", onboarding_done: true },
+    });
+    expect(patch.statusCode).toBe(200);
+    expect(patch.json().user.app_mode).toBe("nutrition");
+    expect(patch.json().user.onboarding_done).toBe(true);
+
+    const bad = await app.inject({
+      method: "PATCH",
+      url: "/api/v1/auth/me",
+      headers: h(0),
+      payload: { app_mode: "nope" },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+});
