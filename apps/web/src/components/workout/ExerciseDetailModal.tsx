@@ -10,7 +10,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS, formatWeight } from "@anvil/shared";
+import {
+  EQUIPMENT_LABELS,
+  MUSCLE_GROUP_LABELS,
+  formatWeight,
+  resolveExerciseMediaUrls,
+} from "@anvil/shared";
 import { apiGet } from "../../lib/api";
 import type { Exercise } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";
@@ -104,7 +109,8 @@ export function ExerciseDetailModal({
     weight: formatWeight(p.best_weight_kg, unit),
   }));
 
-  const hasPhotos = (ex?.image_urls?.length ?? 0) > 0;
+  const resolvedMedia = ex ? resolveExerciseMediaUrls(ex.name, ex.image_urls, ex.slug) : [];
+  const hasPhotos = resolvedMedia.length > 0;
   const steps = ex?.instructions ? splitInstructions(ex.instructions) : [];
 
   return (
@@ -154,7 +160,8 @@ export function ExerciseDetailModal({
             <div className="space-y-4">
               <ExerciseDemoPlayer
                 name={ex.name}
-                imageUrls={ex.image_urls}
+                slug={ex.slug}
+                imageUrls={resolvedMedia}
                 primaryMuscle={ex.primary_muscle}
                 secondaryMuscles={ex.secondary_muscles ?? []}
               />

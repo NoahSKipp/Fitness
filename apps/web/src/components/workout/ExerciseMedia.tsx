@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Dumbbell, Loader2, Pause, Play } from "lucide-react";
-import type { MuscleGroup } from "@anvil/shared";
+import { resolveExerciseMediaUrls, type MuscleGroup } from "@anvil/shared";
 import { cn } from "../ui/primitives";
 import { MuscleMap } from "./MuscleMap";
 
@@ -17,15 +17,18 @@ export function getExerciseInitials(name: string): string {
 
 export function ExerciseThumbnail({
   name,
+  slug,
   imageUrls,
   className,
 }: {
   name: string;
+  slug?: string;
   imageUrls?: string[];
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
-  const src = imageUrls && imageUrls.length > 0 ? imageUrls[0] : null;
+  const resolved = resolveExerciseMediaUrls(name, imageUrls, slug);
+  const src = resolved.length > 0 ? resolved[0] : null;
   const initials = getExerciseInitials(name);
 
   useEffect(() => {
@@ -69,18 +72,18 @@ export function ExerciseThumbnail({
 
 export function ExerciseDemoPlayer({
   name,
+  slug,
   imageUrls,
   primaryMuscle,
   secondaryMuscles = [],
 }: {
   name: string;
+  slug?: string;
   imageUrls?: string[];
   primaryMuscle: MuscleGroup;
   secondaryMuscles?: MuscleGroup[];
 }) {
-  const validCandidates = (imageUrls ?? []).filter(
-    (u) => typeof u === "string" && u.trim().length > 0
-  );
+  const validCandidates = resolveExerciseMediaUrls(name, imageUrls, slug);
   const [failedUrls, setFailedUrls] = useState<Set<string>>(() => new Set());
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -195,7 +198,7 @@ export function ExerciseDemoPlayer({
               ref={imgRef}
               key={activeUrl}
               src={activeUrl}
-              crossOrigin="anonymous"
+              crossOrigin={isGif ? "anonymous" : undefined}
               alt={`${name} demonstration${isMultiFrame ? ` step ${currentIdx + 1}` : ""}`}
               onLoad={() => setLoaded(true)}
               onError={() =>

@@ -561,7 +561,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Grip roughly shoulder-width, keep elbows tucked close to torso, lower to lower chest and press up.",
-    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/smith-close-grip-bench-press.gif"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/barbell-close-grip-bench-press.gif"],
   },
   {
     slug: "tricep-rope-pushdown",
@@ -611,7 +611,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "assisted_bodyweight",
     instructions: "Keep torso upright and elbows close to emphasize triceps throughout the dip.",
-    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/assisted-chest-dip-kneeling.gif"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/triceps-dip.gif"],
   },
   {
     slug: "diamond-push-up",
@@ -775,7 +775,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Upper back braced on bench, padded bar across hips, drive heels to lock out hips parallel to floor.",
-    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-glute-bridge.gif"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-glute-bridge-two-legs-on-bench-male.gif"],
   },
   {
     slug: "cable-glute-kickback",
@@ -785,7 +785,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Attach ankle cuff to low pulley, keep torso steady and extend leg back squeezing glute at peak.",
-    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/cable-kickback.gif"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/cable-standing-hip-extension.gif"],
   },
   {
     slug: "glute-bridge",
@@ -1031,7 +1031,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cardio_machine",
     trackingType: "duration",
     instructions: "Push and pull arms rhythmically while driving pedals for high-intensity conditioning.",
-    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/air-bike.gif"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/cardio/cycle-cross-trainer.gif"],
   },
   {
     slug: "stair-climber",
@@ -1173,7 +1173,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Align elbows with machine pivot axis and curl smoothly through full flexion.",
-    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/smith-machine-bicep-curl.gif"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/lever-bicep-curl.gif"],
   },
   {
     slug: "machine-tricep-extension",
@@ -1213,7 +1213,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "smith_machine",
     trackingType: "weight_reps",
     instructions: "Align padded bar across crease of hips, brace back on bench, drive hips to full lock.",
-    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/smith-hip-raise.gif"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-glute-bridge-two-legs-on-bench-male.gif"],
   },
   {
     slug: "kettlebell-goblet-lunge",

@@ -38,7 +38,7 @@ export async function seedDatabase(): Promise<{ exercisesSeeded: number; foodsSe
         .update(exercises)
         .set({ imageUrls: imgs })
         .where(
-          sql`${exercises.userId} IS NULL AND ${exercises.slug} = ${ex.slug} AND (cardinality(${exercises.imageUrls}) = 0 OR array_to_string(${exercises.imageUrls}, ',') LIKE '%free-exercise-db%')`
+          sql`${exercises.userId} IS NULL AND ${exercises.slug} = ${ex.slug} AND ${exercises.imageUrls} IS DISTINCT FROM ARRAY[${sql.join(imgs.map((u) => sql`${u}`), sql`, `)}]::text[]`
         );
     }
   }
