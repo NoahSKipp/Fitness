@@ -13,11 +13,14 @@ import java.nio.charset.StandardCharsets
 class WearDataListenerService : WearableListenerService() {
     override fun onDataChanged(dataEvents: DataEventBuffer) {
         for (event in dataEvents) {
-            if (event.type == DataEvent.TYPE_CHANGED && event.dataItem.uri.path == "/anvil/workout/state") {
-                val dataMap = DataMapItem.fromDataItem(event.dataItem).dataMap
-                val payload = dataMap.getString("payload") ?: continue
+            val path = event.dataItem.uri.path
+            if (event.type == DataEvent.TYPE_CHANGED && path == "/anvil/workout/state") {
+                val payload = DataMapItem.fromDataItem(event.dataItem).dataMap.getString("payload") ?: continue
                 handleStatePayload(payload)
-            } else if (event.type == DataEvent.TYPE_DELETED && event.dataItem.uri.path == "/anvil/workout/state") {
+            } else if (event.type == DataEvent.TYPE_CHANGED && path == "/anvil/routines/catalog") {
+                val payload = DataMapItem.fromDataItem(event.dataItem).dataMap.getString("payload") ?: continue
+                WearWorkoutRepository.parseRoutinesCatalogJson(applicationContext, payload)
+            } else if (event.type == DataEvent.TYPE_DELETED && path == "/anvil/workout/state") {
                 handleWorkoutFinished()
             }
         }
@@ -32,6 +35,7 @@ class WearDataListenerService : WearableListenerService() {
         when (messageEvent.path) {
             "/anvil/workout/state" -> handleStatePayload(raw)
             "/anvil/workout/finish" -> handleWorkoutFinished()
+            "/anvil/routines/catalog" -> WearWorkoutRepository.parseRoutinesCatalogJson(applicationContext, raw)
         }
     }
 

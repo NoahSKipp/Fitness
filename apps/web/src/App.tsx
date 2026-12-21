@@ -21,6 +21,7 @@ import {
   syncAndroidWidgets,
   type AndroidWidgetAction,
 } from "./lib/widgets";
+import { syncRoutinesCatalogToWear } from "./lib/wear-sync";
 import { AppShell, type NavTab } from "./components/layout/AppShell";
 import { QuickActionSheet, type QuickActionType } from "./components/layout/QuickActionSheet";
 import { Button, Input, Label, Modal, ToastProvider, cn, useToast } from "./components/ui/primitives";
@@ -251,12 +252,20 @@ function AnvilApp() {
     };
 
     let syncTimer: ReturnType<typeof setTimeout> | null = null;
+    let wearCatalogTimer: ReturnType<typeof setTimeout> | null = null;
     const scheduleSync = () => {
       if (syncTimer) clearTimeout(syncTimer);
       syncTimer = setTimeout(() => {
         const currentUser = useAuthStore.getState().user;
         if (currentUser) void syncAndroidWidgets(currentUser);
       }, 1200);
+    };
+    const scheduleWearCatalogSync = () => {
+      if (wearCatalogTimer) clearTimeout(wearCatalogTimer);
+      wearCatalogTimer = setTimeout(() => {
+        const currentUser = useAuthStore.getState().user;
+        if (currentUser) void syncRoutinesCatalogToWear(currentUser.weight_unit ?? "kg");
+      }, 1500);
     };
 
     const onWidgetEvent = (evt: Event) => {
@@ -272,6 +281,7 @@ function AnvilApp() {
     const onAppResume = () => {
       void drainAction();
       scheduleSync();
+      scheduleWearCatalogSync();
     };
 
     // Initial drain & sync on login/hydration
@@ -284,12 +294,16 @@ function AnvilApp() {
       if (rootKey === "workouts" || rootKey === "nutrition") {
         scheduleSync();
       }
+      if (rootKey === "routines" || rootKey === "routine-folders" || rootKey === "workouts") {
+        scheduleWearCatalogSync();
+      }
     });
 
     window.addEventListener("anvilWidgetAction", onWidgetEvent);
     window.addEventListener("anvilAppResume", onAppResume);
     return () => {
       if (syncTimer) clearTimeout(syncTimer);
+      if (wearCatalogTimer) clearTimeout(wearCatalogTimer);
       unsubscribeCache();
       window.removeEventListener("anvilWidgetAction", onWidgetEvent);
       window.removeEventListener("anvilAppResume", onAppResume);

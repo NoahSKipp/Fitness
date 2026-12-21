@@ -42,7 +42,7 @@
                 <data
                     android:scheme="wear"
                     android:host="*"
-                    android:pathPrefix="/anvil/workout" />
+                    android:pathPrefix="/anvil/" />
             </intent-filter>
         </service>
 

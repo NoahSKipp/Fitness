@@ -12,6 +12,12 @@ object WearSessionBuffer {
         val bpm: Int
     )
 
+    data class RawHrSnapshot(
+        val samples: List<HrSample>,
+        val activeCaloriesKcal: Double,
+        val deviceName: String?
+    )
+
     private val lock = Any()
     private val samples = mutableListOf<HrSample>()
     private var deviceName: String? = null
@@ -73,6 +79,47 @@ object WearSessionBuffer {
         val obj = JSObject()
         obj.put("action", json.optString("action", "skip"))
         activePlugin?.emitRestAction(obj)
+    }
+
+    fun emitRequestSync() {
+        activePlugin?.emitRequestSync()
+    }
+
+    fun emitStartWorkout(json: JSONObject) {
+        val obj = JSObject()
+        if (!json.isNull("routineId") && json.has("routineId")) {
+            obj.put("routineId", json.optString("routineId"))
+        }
+        if (!json.isNull("title") && json.has("title")) {
+            obj.put("title", json.optString("title"))
+        }
+        activePlugin?.emitStartWorkout(obj)
+    }
+
+    fun emitFinishWorkout(json: JSONObject) {
+        val obj = JSObject()
+        if (!json.isNull("workoutId") && json.has("workoutId")) {
+            obj.put("workoutId", json.optString("workoutId"))
+        }
+        activePlugin?.emitFinishWorkout(obj)
+    }
+
+    fun emitDiscardWorkout(json: JSONObject) {
+        val obj = JSObject()
+        if (!json.isNull("workoutId") && json.has("workoutId")) {
+            obj.put("workoutId", json.optString("workoutId"))
+        }
+        activePlugin?.emitDiscardWorkout(obj)
+    }
+
+    fun getHeartRateSnapshotRaw(): RawHrSnapshot {
+        synchronized(lock) {
+            return RawHrSnapshot(
+                samples = samples.toList(),
+                activeCaloriesKcal = activeCaloriesKcal,
+                deviceName = deviceName
+            )
+        }
     }
 
     fun snapshot(): JSObject {

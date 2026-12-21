@@ -19,8 +19,10 @@ import {
   notifyWearWorkoutFinished,
   pushActiveWorkoutToWear,
   subscribeWearEvents,
+  syncRoutinesCatalogToWear,
   type WearActiveWorkoutPayload,
 } from "../lib/wear-sync";
+import { useAuthStore } from "./auth-store";
 
 export interface FinishResult {
   workout: Workout;
@@ -121,10 +123,12 @@ function buildWearPayload(state: ActiveWorkoutState): WearActiveWorkoutPayload |
       }
     }
   }
+  const weightUnit = useAuthStore.getState().user?.weight_unit ?? "kg";
   return {
     workoutId: w.id,
     title: w.title,
     startTime: w.start_time,
+    weightUnit,
     currentExerciseIndex,
     currentSetIndex,
     restTimerEndsAt: state.restTimer?.endsAt ?? null,
@@ -134,13 +138,18 @@ function buildWearPayload(state: ActiveWorkoutState): WearActiveWorkoutPayload |
       primaryMuscle: ex.primary_muscle,
       trackingType: ex.tracking_type,
       restSeconds: ex.rest_seconds ?? 90,
-      sets: ex.sets.map((s, j) => ({
-        setIndex: j,
-        setType: s.set_type,
-        weightKg: s.weight_kg,
-        reps: s.reps,
-        isCompleted: s.is_completed,
-      })),
+      sets: ex.sets.map((s, j) => {
+        const prev = ex.previous_sets?.[j];
+        return {
+          setIndex: j,
+          setType: s.set_type,
+          weightKg: s.weight_kg,
+          reps: s.reps,
+          previousWeightKg: prev?.weight_kg ?? null,
+          previousReps: prev?.reps ?? null,
+          isCompleted: s.is_completed,
+        };
+      }),
     })),
   };
 }
@@ -221,11 +230,12 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
         let unsubscribe: (() => void) | null = null;
 
         void get().refreshWearNodes();
+        void syncRoutinesCatalogToWear(useAuthStore.getState().user?.weight_unit ?? "kg");
 
         void subscribeWearEvents({
           onSetCompleted: (ev) => {
             const w = get().workout;
-            if (!w || (ev.workoutId && ev.workoutId !== w.id)) return;
+            if (!w || (ev.workoutId && !ev.workoutId.startsWith("pending-") && ev.workoutId !== w.id)) return;
             const ex = w.exercises[ev.exerciseIndex];
             if (!ex || !ex.sets[ev.setIndex]) return;
             if (ev.weightKg !== undefined || ev.reps !== undefined) {
@@ -264,6 +274,35 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
                   : state.activeCaloriesKcal,
               heartRateSamples: nextSamples,
             });
+          },
+          onRequestSync: () => {
+            void syncRoutinesCatalogToWear(useAuthStore.getState().user?.weight_unit ?? "kg");
+            if (get().workout) {
+              get().pushWearState();
+            }
+          },
+          onStartWorkout: (ev) => {
+            if (get().workout) {
+              get().pushWearState();
+              return;
+            }
+            void get()
+              .startWorkout({
+                routineId: ev.routineId ?? undefined,
+                title: ev.title ?? undefined,
+              })
+              .catch(() => {});
+          },
+          onFinishWorkout: () => {
+            if (!get().workout) return;
+            void get()
+              .finishWorkout()
+              .then(() => syncRoutinesCatalogToWear(useAuthStore.getState().user?.weight_unit ?? "kg"))
+              .catch(() => {});
+          },
+          onDiscardWorkout: () => {
+            if (!get().workout) return;
+            void get().discardWorkout().catch(() => {});
           },
         }).then((unsub) => {
           if (disposed) unsub();

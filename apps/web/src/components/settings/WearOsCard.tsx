@@ -9,7 +9,13 @@ import {
   Watch,
 } from "lucide-react";
 import { checkForAppUpdate, formatBytes, type ReleaseAssetInfo } from "../../lib/updater";
-import { getConnectedWearNodes, isWearSyncSupported, type WearNode } from "../../lib/wear-sync";
+import {
+  getConnectedWearNodes,
+  isWearSyncSupported,
+  syncRoutinesCatalogToWear,
+  type WearNode,
+} from "../../lib/wear-sync";
+import { useAuthStore } from "../../stores/auth-store";
 import { Badge, Button, Card, cn, useToast } from "../ui/primitives";
 import { WearInstallerModal } from "./WearInstallerModal";
 
@@ -17,9 +23,11 @@ const FALLBACK_WEAR_RELEASE_URL = "https://github.com/NoahSKipp/Fitness/releases
 
 export function WearOsCard() {
   const { toast } = useToast();
+  const weightUnit = useAuthStore((s) => s.user?.weight_unit ?? "kg");
   const nativeSupported = isWearSyncSupported();
   const [nodes, setNodes] = useState<WearNode[]>([]);
   const [checkingNodes, setCheckingNodes] = useState(false);
+  const [syncingRoutines, setSyncingRoutines] = useState(false);
   const [wearAsset, setWearAsset] = useState<ReleaseAssetInfo | null>(null);
   const [loadingAsset, setLoadingAsset] = useState(false);
   const [installerOpen, setInstallerOpen] = useState(false);
@@ -36,9 +44,26 @@ export function WearOsCard() {
       setNodes(found);
       if (!silent && found.length === 0) {
         toast("No paired Wear OS watch detected yet.", "info");
+      } else if (!silent && found.some((n) => n.hasAnvilApp)) {
+        void syncRoutinesCatalogToWear(weightUnit);
       }
     } finally {
       setCheckingNodes(false);
+    }
+  };
+
+  const handleSyncRoutines = async () => {
+    if (!nativeSupported) return;
+    setSyncingRoutines(true);
+    try {
+      const sent = await syncRoutinesCatalogToWear(weightUnit);
+      if (sent > 0) {
+        toast("Routines synced to your watch!", "success");
+      } else {
+        toast("Routines cached for your watch — open Anvil on watch to refresh.", "info");
+      }
+    } finally {
+      setSyncingRoutines(false);
     }
   };
 
@@ -61,7 +86,7 @@ export function WearOsCard() {
           <div>
             <h2 className="text-base font-semibold text-white">Wear OS Companion</h2>
             <p className="text-xs text-[#9CA3AF]">
-              Log sets, run haptic rest timers, and record live heart rate timelines directly on your watch.
+              Browse routines, start workouts, log sets, run haptic rest timers, and record live heart rate timelines on your watch.
             </p>
           </div>
         </div>
@@ -126,6 +151,17 @@ export function WearOsCard() {
               )}
               {watchHasApp ? "Update Watch App" : "Automatic Watch Installer"}
             </Button>
+            {watchHasApp && (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={syncingRoutines}
+                onClick={() => void handleSyncRoutines()}
+              >
+                <RefreshCw className={cn("w-3.5 h-3.5", syncingRoutines && "animate-spin")} />
+                {syncingRoutines ? "Syncing..." : "Sync Routines to Watch"}
+              </Button>
+            )}
             <Button
               size="sm"
               variant="secondary"

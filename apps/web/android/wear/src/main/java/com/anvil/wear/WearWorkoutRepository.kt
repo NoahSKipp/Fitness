@@ -16,6 +16,8 @@ data class WearSetItem(
     val setType: String,
     val weightKg: Double?,
     val reps: Int?,
+    val previousWeightKg: Double? = null,
+    val previousReps: Int? = null,
     val isCompleted: Boolean
 )
 
@@ -31,6 +33,7 @@ data class WearWorkoutState(
     val workoutId: String,
     val title: String,
     val startTime: String,
+    val weightUnit: String = "kg",
     val selectedExerciseIndex: Int,
     val selectedSetIndex: Int,
     val restTimerEndsAt: Long?,
@@ -38,15 +41,168 @@ data class WearWorkoutState(
     val exercises: List<WearExerciseItem>
 )
 
+data class WearRoutineFolder(
+    val id: String,
+    val name: String,
+    val sortOrder: Int
+)
+
+data class WearRoutineSet(
+    val setIndex: Int,
+    val setType: String,
+    val weightKg: Double?,
+    val reps: Int?
+)
+
+data class WearRoutineExercise(
+    val name: String,
+    val primaryMuscle: String,
+    val trackingType: String,
+    val restSeconds: Int,
+    val sets: List<WearRoutineSet>
+)
+
+data class WearRoutineItem(
+    val id: String,
+    val folderId: String?,
+    val name: String,
+    val exercises: List<WearRoutineExercise>
+)
+
+data class WearRoutinesCatalog(
+    val syncedAt: String,
+    val weightUnit: String,
+    val weeklyWorkoutsDone: Int,
+    val weeklyWorkoutsGoal: Int,
+    val folders: List<WearRoutineFolder>,
+    val routines: List<WearRoutineItem>
+)
+
 object WearWorkoutRepository {
+    private const val PREFS_NAME = "anvil_wear_cache"
+    private const val KEY_CATALOG_JSON = "routines_catalog_json"
+
     private val _workout = MutableStateFlow<WearWorkoutState?>(null)
     val workout: StateFlow<WearWorkoutState?> = _workout.asStateFlow()
+
+    private val _catalog = MutableStateFlow<WearRoutinesCatalog?>(null)
+    val catalog: StateFlow<WearRoutinesCatalog?> = _catalog.asStateFlow()
+
+    private val _isSyncingCatalog = MutableStateFlow(false)
+    val isSyncingCatalog: StateFlow<Boolean> = _isSyncingCatalog.asStateFlow()
 
     private val _liveBpm = MutableStateFlow<Int?>(null)
     val liveBpm: StateFlow<Int?> = _liveBpm.asStateFlow()
 
     private val _activeCalories = MutableStateFlow(0.0)
     val activeCalories: StateFlow<Double> = _activeCalories.asStateFlow()
+
+    fun loadCachedCatalog(context: Context) {
+        if (_catalog.value != null) return
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_CATALOG_JSON, null) ?: return
+        parseRoutinesCatalogJson(context, raw, persist = false)
+    }
+
+    private fun saveCachedCatalog(context: Context, json: String) {
+        try {
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.edit().putString(KEY_CATALOG_JSON, json).apply()
+        } catch (_: Exception) {
+            // non-fatal
+        }
+    }
+
+    fun parseRoutinesCatalogJson(context: Context?, json: String, persist: Boolean = true) {
+        val obj = try {
+            JSONObject(json)
+        } catch (_: Exception) {
+            _isSyncingCatalog.value = false
+            return
+        }
+
+        val folders = mutableListOf<WearRoutineFolder>()
+        val fArr = obj.optJSONArray("folders")
+        if (fArr != null) {
+            for (i in 0 until fArr.length()) {
+                val f = fArr.optJSONObject(i) ?: continue
+                folders.add(
+                    WearRoutineFolder(
+                        id = f.optString("id"),
+                        name = f.optString("name", "Folder"),
+                        sortOrder = f.optInt("sortOrder", i)
+                    )
+                )
+            }
+        }
+        folders.sortBy { it.sortOrder }
+
+        val routines = mutableListOf<WearRoutineItem>()
+        val rArr = obj.optJSONArray("routines")
+        if (rArr != null) {
+            for (i in 0 until rArr.length()) {
+                val r = rArr.optJSONObject(i) ?: continue
+                val exList = mutableListOf<WearRoutineExercise>()
+                val exArr = r.optJSONArray("exercises")
+                if (exArr != null) {
+                    for (j in 0 until exArr.length()) {
+                        val ex = exArr.optJSONObject(j) ?: continue
+                        val setList = mutableListOf<WearRoutineSet>()
+                        val sArr = ex.optJSONArray("sets")
+                        if (sArr != null) {
+                            for (k in 0 until sArr.length()) {
+                                val s = sArr.optJSONObject(k) ?: continue
+                                setList.add(
+                                    WearRoutineSet(
+                                        setIndex = s.optInt("setIndex", k),
+                                        setType = s.optString("setType", "normal"),
+                                        weightKg = if (s.has("weightKg") && !s.isNull("weightKg")) s.optDouble("weightKg") else null,
+                                        reps = if (s.has("reps") && !s.isNull("reps")) s.optInt("reps") else null
+                                    )
+                                )
+                            }
+                        }
+                        exList.add(
+                            WearRoutineExercise(
+                                name = ex.optString("name", "Exercise"),
+                                primaryMuscle = ex.optString("primaryMuscle", ""),
+                                trackingType = ex.optString("trackingType", "weight_reps"),
+                                restSeconds = ex.optInt("restSeconds", 90),
+                                sets = setList
+                            )
+                        )
+                    }
+                }
+                val folderId = if (r.has("folderId") && !r.isNull("folderId")) {
+                    r.optString("folderId").takeIf { it.isNotBlank() }
+                } else {
+                    null
+                }
+                routines.add(
+                    WearRoutineItem(
+                        id = r.optString("id"),
+                        folderId = folderId,
+                        name = r.optString("name", "Routine"),
+                        exercises = exList
+                    )
+                )
+            }
+        }
+
+        val parsed = WearRoutinesCatalog(
+            syncedAt = obj.optString("syncedAt", Instant.now().toString()),
+            weightUnit = obj.optString("weightUnit", "kg"),
+            weeklyWorkoutsDone = obj.optInt("weeklyWorkoutsDone", 0),
+            weeklyWorkoutsGoal = obj.optInt("weeklyWorkoutsGoal", 3).coerceAtLeast(1),
+            folders = folders,
+            routines = routines
+        )
+        _catalog.value = parsed
+        _isSyncingCatalog.value = false
+        if (persist && context != null) {
+            saveCachedCatalog(context, json)
+        }
+    }
 
     fun parseStateJson(json: String) {
         val obj = try {
@@ -67,22 +223,18 @@ object WearWorkoutRepository {
                 if (setsArr != null) {
                     for (j in 0 until setsArr.length()) {
                         val sObj = setsArr.optJSONObject(j) ?: continue
-                        val weightKg = if (sObj.has("weightKg") && !sObj.isNull("weightKg")) {
-                            sObj.optDouble("weightKg")
-                        } else {
-                            null
-                        }
-                        val reps = if (sObj.has("reps") && !sObj.isNull("reps")) {
-                            sObj.optInt("reps")
-                        } else {
-                            null
-                        }
+                        val weightKg = if (sObj.has("weightKg") && !sObj.isNull("weightKg")) sObj.optDouble("weightKg") else null
+                        val reps = if (sObj.has("reps") && !sObj.isNull("reps")) sObj.optInt("reps") else null
+                        val prevWeightKg = if (sObj.has("previousWeightKg") && !sObj.isNull("previousWeightKg")) sObj.optDouble("previousWeightKg") else null
+                        val prevReps = if (sObj.has("previousReps") && !sObj.isNull("previousReps")) sObj.optInt("previousReps") else null
                         sets.add(
                             WearSetItem(
                                 setIndex = sObj.optInt("setIndex", j),
                                 setType = sObj.optString("setType", "normal"),
                                 weightKg = weightKg,
                                 reps = reps,
+                                previousWeightKg = prevWeightKg,
+                                previousReps = prevReps,
                                 isCompleted = sObj.optBoolean("isCompleted", false)
                             )
                         )
@@ -100,38 +252,99 @@ object WearWorkoutRepository {
             }
         }
 
-        val currentExIdx = obj.optInt("currentExerciseIndex", 0)
+        val prev = _workout.value
+        val wasOptimistic = prev?.workoutId?.startsWith("pending-") == true
+        val sameWorkout = prev?.workoutId == workoutId || wasOptimistic
+        if (!sameWorkout) {
+            _activeCalories.value = 0.0
+        }
+
+        val rawExIdx = obj.optInt("currentExerciseIndex", 0)
+        val rawSetIdx = obj.optInt("currentSetIndex", 0)
+        val chosenExIdx = (if (sameWorkout && prev != null) prev.selectedExerciseIndex else rawExIdx)
             .coerceIn(0, (exercises.size - 1).coerceAtLeast(0))
-        val maxSet = (exercises.getOrNull(currentExIdx)?.sets?.size ?: 1) - 1
-        val currentSetIdx = obj.optInt("currentSetIndex", 0)
+        val maxSet = (exercises.getOrNull(chosenExIdx)?.sets?.size ?: 1) - 1
+        val chosenSetIdx = (if (sameWorkout && prev != null) prev.selectedSetIndex else rawSetIdx)
             .coerceIn(0, maxSet.coerceAtLeast(0))
 
         val restEndsAt = if (obj.has("restTimerEndsAt") && !obj.isNull("restTimerEndsAt")) {
             obj.optLong("restTimerEndsAt")
+        } else if (wasOptimistic) {
+            prev?.restTimerEndsAt
         } else {
             null
         }
         val restTotal = if (obj.has("restTimerTotalSeconds") && !obj.isNull("restTimerTotalSeconds")) {
             obj.optInt("restTimerTotalSeconds")
+        } else if (wasOptimistic) {
+            prev?.restTimerTotalSeconds
         } else {
             null
         }
 
-        val prev = _workout.value
-        val sameWorkout = prev?.workoutId == workoutId
-        if (!sameWorkout) {
-            _activeCalories.value = 0.0
-        }
+        val weightUnit = obj.optString("weightUnit", _catalog.value?.weightUnit ?: "kg")
 
         _workout.value = WearWorkoutState(
             workoutId = workoutId,
             title = obj.optString("title", "Workout"),
             startTime = obj.optString("startTime", Instant.now().toString()),
-            selectedExerciseIndex = currentExIdx,
-            selectedSetIndex = currentSetIdx,
+            weightUnit = weightUnit,
+            selectedExerciseIndex = chosenExIdx,
+            selectedSetIndex = chosenSetIdx,
             restTimerEndsAt = restEndsAt,
             restTimerTotalSeconds = restTotal,
             exercises = exercises
+        )
+    }
+
+    fun startRoutineOptimistically(routine: WearRoutineItem) {
+        val unit = _catalog.value?.weightUnit ?: "kg"
+        val exercises = routine.exercises.map { ex ->
+            WearExerciseItem(
+                name = ex.name,
+                primaryMuscle = ex.primaryMuscle,
+                trackingType = ex.trackingType,
+                restSeconds = ex.restSeconds,
+                sets = ex.sets.mapIndexed { idx, s ->
+                    WearSetItem(
+                        setIndex = idx,
+                        setType = s.setType,
+                        weightKg = s.weightKg,
+                        reps = s.reps,
+                        previousWeightKg = s.weightKg,
+                        previousReps = s.reps,
+                        isCompleted = false
+                    )
+                }
+            )
+        }
+        _activeCalories.value = 0.0
+        _workout.value = WearWorkoutState(
+            workoutId = "pending-${System.currentTimeMillis()}",
+            title = routine.name,
+            startTime = Instant.now().toString(),
+            weightUnit = unit,
+            selectedExerciseIndex = 0,
+            selectedSetIndex = 0,
+            restTimerEndsAt = null,
+            restTimerTotalSeconds = null,
+            exercises = exercises
+        )
+    }
+
+    fun startEmptyWorkoutOptimistically() {
+        val unit = _catalog.value?.weightUnit ?: "kg"
+        _activeCalories.value = 0.0
+        _workout.value = WearWorkoutState(
+            workoutId = "pending-${System.currentTimeMillis()}",
+            title = "Quick Workout",
+            startTime = Instant.now().toString(),
+            weightUnit = unit,
+            selectedExerciseIndex = 0,
+            selectedSetIndex = 0,
+            restTimerEndsAt = null,
+            restTimerTotalSeconds = null,
+            exercises = emptyList()
         )
     }
 
@@ -139,6 +352,13 @@ object WearWorkoutRepository {
         val w = _workout.value ?: return
         if (w.exercises.isEmpty()) return
         val nextIdx = (w.selectedExerciseIndex + delta).coerceIn(0, w.exercises.lastIndex)
+        selectExerciseAt(nextIdx)
+    }
+
+    fun selectExerciseAt(index: Int) {
+        val w = _workout.value ?: return
+        if (w.exercises.isEmpty()) return
+        val nextIdx = index.coerceIn(0, w.exercises.lastIndex)
         val firstIncomplete = w.exercises[nextIdx].sets.indexOfFirst { !it.isCompleted }.let {
             if (it >= 0) it else 0
         }
@@ -202,6 +422,10 @@ object WearWorkoutRepository {
         _activeCalories.value = calories
     }
 
+    fun setSyncingCatalog(syncing: Boolean) {
+        _isSyncingCatalog.value = syncing
+    }
+
     fun clearWorkout() {
         _workout.value = null
         _liveBpm.value = null
@@ -222,6 +446,29 @@ object WearWorkoutRepository {
         } catch (_: Exception) {
             // ignore when phone disconnected
         }
+    }
+
+    suspend fun requestRoutinesSync(context: Context) {
+        _isSyncingCatalog.value = true
+        sendToPhone(context, "/anvil/watch/request_sync", JSONObject())
+    }
+
+    suspend fun sendStartWorkout(context: Context, routineId: String?, title: String?) {
+        val json = JSONObject().apply {
+            if (!routineId.isNullOrBlank()) put("routineId", routineId)
+            if (!title.isNullOrBlank()) put("title", title)
+        }
+        sendToPhone(context, "/anvil/watch/start_workout", json)
+    }
+
+    suspend fun sendFinishWorkout(context: Context, workoutId: String) {
+        val json = JSONObject().apply { put("workoutId", workoutId) }
+        sendToPhone(context, "/anvil/watch/finish_workout", json)
+    }
+
+    suspend fun sendDiscardWorkout(context: Context, workoutId: String) {
+        val json = JSONObject().apply { put("workoutId", workoutId) }
+        sendToPhone(context, "/anvil/watch/discard_workout", json)
     }
 
     suspend fun sendSetCompleted(
