@@ -25,6 +25,7 @@ import {
 } from "./lib/widgets";
 import { syncRoutinesCatalogToWear } from "./lib/wear-sync";
 import { AppShell, type NavTab } from "./components/layout/AppShell";
+import { initWorkoutNotification } from "./lib/workout-notification";
 import { QuickActionSheet, type QuickActionType } from "./components/layout/QuickActionSheet";
 import { Button, Input, Label, Modal, ToastProvider, cn, useToast } from "./components/ui/primitives";
 import { BrandLogo, BrandWordmark } from "./components/ui/BrandMark";
@@ -323,6 +324,11 @@ function AnvilApp() {
       window.removeEventListener("anvilAppResume", onAppResume);
     };
   }, [user, navigateTab, openSheet, startWorkout, qc, toast]);
+
+  useEffect(() => {
+    if (!user) return;
+    return initWorkoutNotification();
+  }, [user]);
 
   const handleManualHealthSync = async () => {
     if (!isNativeAndroid()) {

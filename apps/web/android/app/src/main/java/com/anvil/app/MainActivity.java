@@ -79,6 +79,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(HealthConnectPlugin.class);
         registerPlugin(WearSyncPlugin.class);
+        registerPlugin(WorkoutNotificationPlugin.class);
         registerPlugin(WearInstallerPlugin.class);
         registerPlugin(WidgetsPlugin.class);
         super.onCreate(savedInstanceState);

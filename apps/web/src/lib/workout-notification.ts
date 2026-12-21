@@ -1,0 +1,122 @@
+import { registerPlugin } from "@capacitor/core";
+import { formatWeight } from "@anvil/shared";
+import { isNativeAndroid } from "./platform";
+import { useActiveWorkoutStore } from "../stores/active-workout-store";
+import { useAuthStore } from "../stores/auth-store";
+
+interface WorkoutNotificationPlugin {
+  show(opts: {
+    workoutTitle: string;
+    exercise: string;
+    detail: string;
+    restEndsAt: number;
+    restTotalSeconds: number;
+  }): Promise<void>;
+  cancel(): Promise<void>;
+  drain(): Promise<{ actions: string[] }>;
+  ensurePermission(): Promise<{ granted: boolean }>;
+  addListener(event: "restActionPending", fn: () => void): Promise<{ remove: () => Promise<void> }>;
+}
+
+const Native = registerPlugin<WorkoutNotificationPlugin>("WorkoutNotification");
+const ASKED_KEY = "anvil_notif_perm_asked";
+
+function describe(state: ReturnType<typeof useActiveWorkoutStore.getState>) {
+  const w = state.workout;
+  if (!w) return null;
+  const unit = useAuthStore.getState().user?.weight_unit ?? "kg";
+  for (const ex of w.exercises) {
+    const idx = ex.sets.findIndex((s) => !s.is_completed);
+    if (idx < 0) continue;
+    const set = ex.sets[idx];
+    const prev = ex.previous_sets?.[idx];
+    const weight = set.weight_kg ?? prev?.weight_kg ?? null;
+    const reps = set.reps ?? prev?.reps ?? null;
+    const target =
+      weight !== null && reps !== null
+        ? ` · ${formatWeight(weight, unit)} ${unit} × ${reps}`
+        : reps !== null
+        ? ` · ${reps} reps`
+        : "";
+    return { exercise: ex.exercise_name, detail: `Set ${idx + 1} of ${ex.sets.length}${target}`, title: w.title };
+  }
+  return { exercise: "All sets done", detail: "Finish your workout when you're ready", title: w.title };
+}
+
+async function applyPending() {
+  try {
+    const { actions } = await Native.drain();
+    const store = useActiveWorkoutStore.getState();
+    for (const a of actions) {
+      if (a === "add15") store.adjustRestTimer(15);
+      else if (a === "sub15") store.adjustRestTimer(-15);
+      else if (a === "skip") store.clearRestTimer();
+    }
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Mirrors the active workout into an ongoing Android notification (current set, rest countdown,
+ * -15s / Skip / +15s). Returns an unsubscribe function.
+ */
+export function initWorkoutNotification(): () => void {
+  if (!isNativeAndroid()) return () => {};
+  let lastKey = "";
+  let hadWorkout = false;
+
+  const push = async () => {
+    const state = useActiveWorkoutStore.getState();
+    const d = describe(state);
+    if (!d) {
+      if (hadWorkout || lastKey) {
+        hadWorkout = false;
+        lastKey = "";
+        void Native.cancel().catch(() => {});
+      }
+      return;
+    }
+    const rt = state.restTimer && state.restTimer.endsAt > Date.now() ? state.restTimer : null;
+    const key = JSON.stringify([d, rt?.endsAt ?? 0, rt?.totalSeconds ?? 0]);
+    if (key === lastKey) return;
+    lastKey = key;
+    if (!hadWorkout) {
+      hadWorkout = true;
+      if (!localStorage.getItem(ASKED_KEY)) {
+        try {
+          localStorage.setItem(ASKED_KEY, "1");
+          await Native.ensurePermission();
+        } catch {
+          // ignore
+        }
+      }
+    }
+    try {
+      await Native.show({
+        workoutTitle: d.title,
+        exercise: d.exercise,
+        detail: rt ? `Next: ${d.exercise} · ${d.detail}` : d.detail,
+        restEndsAt: rt?.endsAt ?? 0,
+        restTotalSeconds: rt?.totalSeconds ?? 0,
+      });
+    } catch {
+      // notifications unavailable
+    }
+  };
+
+  void push();
+  const unsub = useActiveWorkoutStore.subscribe(() => void push());
+  const onResume = () => void applyPending();
+  window.addEventListener("anvilAppResume", onResume);
+  let handle: { remove: () => Promise<void> } | null = null;
+  void Native.addListener("restActionPending", () => void applyPending()).then((h) => {
+    handle = h;
+  });
+  void applyPending();
+  return () => {
+    unsub();
+    window.removeEventListener("anvilAppResume", onResume);
+    void handle?.remove();
+  };
+}
