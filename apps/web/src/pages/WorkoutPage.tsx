@@ -5,9 +5,15 @@ import {
   DndContext,
   PointerSensor,
   closestCenter,
+  pointerWithin,
+  MeasuringStrategy,
+  useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -186,24 +192,66 @@ export function WorkoutPage({
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
-  const reorderGroup = async (group: Routine[], event: DragEndEvent) => {
+  const [dragOverContainer, setDragOverContainer] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const containerOf = (id: string): string | null => {
+    if (id.startsWith("folder:")) return id.slice(7);
+    const r = routines.find((x) => x.id === id);
+    return r ? (r.folder_id ?? "none") : null;
+  };
+
+  const collision: CollisionDetection = (args) => {
+    const hits = pointerWithin(args);
+    const cards = hits.filter((h) => !String(h.id).startsWith("folder:"));
+    if (cards.length) return cards;
+    if (hits.length) return hits;
+    return closestCenter(args);
+  };
+
+  const handleDragOver = (e: DragOverEvent) => {
+    setDragOverContainer(e.over ? containerOf(String(e.over.id)) : null);
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    setDragging(false);
+    setDragOverContainer(null);
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    const oldIndex = group.findIndex((r) => r.id === active.id);
-    const newIndex = group.findIndex((r) => r.id === over.id);
-    if (oldIndex < 0 || newIndex < 0) return;
-    const reordered = arrayMove(group, oldIndex, newIndex);
+    const activeId = String(active.id);
+    const overId = String(over.id);
+    const from = containerOf(activeId);
+    const to = containerOf(overId);
+    const moving = routines.find((r) => r.id === activeId);
+    if (!moving || from === null || to === null) return;
+    const inContainer = (c: string) =>
+      routines.filter((r) => (r.folder_id ?? "none") === c && r.id !== activeId);
+    const target = inContainer(to);
+    let insertAt = target.length;
+    if (!overId.startsWith("folder:")) {
+      const overIdx = target.findIndex((r) => r.id === overId);
+      if (overIdx >= 0) {
+        if (from === to) {
+          const group = routines.filter((r) => (r.folder_id ?? "none") === from);
+          const oldI = group.findIndex((r) => r.id === activeId);
+          const newI = group.findIndex((r) => r.id === overId);
+          insertAt = newI > oldI ? overIdx + 1 : overIdx;
+        } else insertAt = overIdx;
+      }
+    } else if (from === to) return;
+    const folderId = to === "none" ? null : to;
+    const next = [...target.slice(0, insertAt), moving, ...target.slice(insertAt)];
     try {
       await apiPut("/api/v1/routines/reorder", {
-        items: reordered.map((r, idx) => ({
-          id: r.id,
-          sort_order: idx,
-          folder_id: r.folder_id,
-        })),
+        items: next.map((r, idx) => ({ id: r.id, sort_order: idx, folder_id: folderId })),
       });
       await queryClient.invalidateQueries({ queryKey: ["routines"] });
+      if (from !== to) {
+        const name = folderId ? folders.find((f) => f.id === folderId)?.name : "My Routines";
+        toast(`Moved to ${name ?? "folder"}`, "success");
+      }
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to reorder routines", "error");
+      toast(err instanceof Error ? err.message : "Failed to move routine", "error");
     }
   };
 
@@ -263,17 +311,11 @@ export function WorkoutPage({
   );
 
   const renderRoutineGrid = (group: Routine[]) => (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      onDragEnd={(e) => void reorderGroup(group, e)}
-    >
-      <SortableContext items={group.map((r) => r.id)} strategy={rectSortingStrategy}>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          {group.map(renderRoutineCard)}
-        </div>
-      </SortableContext>
-    </DndContext>
+    <SortableContext items={group.map((r) => r.id)} strategy={rectSortingStrategy}>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        {group.map(renderRoutineCard)}
+      </div>
+    </SortableContext>
   );
 
   const unassignedRoutines = routines.filter((r) => !r.folder_id);
@@ -388,12 +430,24 @@ export function WorkoutPage({
               description="Tap New Routine or Import above to add structured routines with supersets and rest timers."
             />
           ) : (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={collision}
+              measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+              onDragStart={(_e: DragStartEvent) => setDragging(true)}
+              onDragOver={handleDragOver}
+              onDragCancel={() => {
+                setDragging(false);
+                setDragOverContainer(null);
+              }}
+              onDragEnd={(e) => void handleDragEnd(e)}
+            >
             <div className="space-y-1">
               {folders.map((folder) => {
                 const folderRoutines = routines.filter((r) => r.folder_id === folder.id);
                 const isCollapsed = collapsed[folder.id] ?? false;
                 return (
-                  <div key={folder.id} className="space-y-2.5">
+                  <DropSection key={folder.id} id={`folder:${folder.id}`} active={dragOverContainer === folder.id}>
                     <div className="flex items-center justify-between py-2.5 px-1">
                       <button
                         type="button"
@@ -485,12 +539,12 @@ export function WorkoutPage({
                         <div className="pb-2">{renderRoutineGrid(folderRoutines)}</div>
                       )
                     )}
-                  </div>
+                  </DropSection>
                 );
               })}
 
-              {unassignedRoutines.length > 0 && (
-                <div className="space-y-2.5">
+              {(unassignedRoutines.length > 0 || (dragging && folders.length > 0)) && (
+                <DropSection id="folder:none" active={dragOverContainer === "none"}>
                   <button
                     type="button"
                     onClick={() => setUnassignedCollapsed((v) => !v)}
@@ -506,9 +560,10 @@ export function WorkoutPage({
                   {!unassignedCollapsed && (
                     <div className="pb-2">{renderRoutineGrid(unassignedRoutines)}</div>
                   )}
-                </div>
+                </DropSection>
               )}
             </div>
+            </DndContext>
           )}
         </div>
       )}
@@ -882,6 +937,29 @@ export function WorkoutPage({
           queryClient.invalidateQueries({ queryKey: ["routines"] });
         }}
       />
+    </div>
+  );
+}
+
+function DropSection({
+  id,
+  active,
+  children,
+}: {
+  id: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  const { setNodeRef } = useDroppable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      className={cn(
+        "space-y-2.5 rounded-2xl transition-shadow",
+        active && "ring-2 ring-accent/60 bg-accent/[0.04]"
+      )}
+    >
+      {children}
     </div>
   );
 }
