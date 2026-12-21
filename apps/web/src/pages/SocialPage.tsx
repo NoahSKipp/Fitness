@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Award,
+  Trophy,
   BookmarkPlus,
   Flag,
   Check,
@@ -184,6 +184,7 @@ function WorkoutPostCard({
     : post.recent_comments.slice(-2);
 
   const descriptionText = post.caption || post.workout?.description || null;
+  const [showAllEx, setShowAllEx] = useState(false);
   const hasHr = Boolean(
     post.workout?.avg_heart_rate_bpm || (post.workout?.heart_rate_samples?.length ?? 0) > 0
   );
@@ -308,7 +309,7 @@ function WorkoutPostCard({
       {/* Linked Workout Summary */}
       {post.workout && (
         <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.07] p-3.5 space-y-3">
-          <div className={cn("grid gap-2 text-center", post.workout.avg_heart_rate_bpm ? "grid-cols-4" : "grid-cols-3")}>
+          <div className={cn("grid gap-2 text-center", (post.workout.avg_heart_rate_bpm ? 1 : 0) + (post.workout.pr_count > 0 ? 1 : 0) === 2 ? "grid-cols-5" : (post.workout.avg_heart_rate_bpm || post.workout.pr_count > 0) ? "grid-cols-4" : "grid-cols-3")}>
             <div>
               <div className="text-xs text-[#8a8178]">Time</div>
               <div className="font-mono text-sm font-bold text-white tabular-nums">
@@ -323,16 +324,20 @@ function WorkoutPostCard({
               </div>
             </div>
             <div>
-              <div className="text-xs text-[#8a8178]">Sets / PRs</div>
-              <div className="flex items-center justify-center gap-1 font-mono text-sm font-bold text-[#34D399] tabular-nums">
-                <span>{post.workout.total_sets}</span>
-                {post.workout.pr_count > 0 && (
-                  <Badge tone="emerald">
-                    <Award className="w-3 h-3" /> {post.workout.pr_count}
-                  </Badge>
-                )}
+              <div className="text-xs text-[#8a8178]">Sets</div>
+              <div className="font-mono text-sm font-bold text-white tabular-nums">
+                {post.workout.total_sets}
               </div>
             </div>
+            {post.workout.pr_count > 0 && (
+              <div>
+                <div className="text-xs text-[#8a8178]">Records</div>
+                <div className="inline-flex items-center justify-center gap-1 font-mono text-sm font-bold text-amber-300 tabular-nums">
+                  <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                  {post.workout.pr_count}
+                </div>
+              </div>
+            )}
             {post.workout.avg_heart_rate_bpm ? (
               <div>
                 <div className="text-xs text-[#8a8178]">Avg HR</div>
@@ -361,7 +366,7 @@ function WorkoutPostCard({
 
           {post.workout.exercises.length > 0 && (
             <div className="divide-y divide-white/[0.05] border-t border-white/[0.06] pt-2">
-              {post.workout.exercises.slice(0, 5).map((ex, i) => (
+              {(showAllEx ? post.workout.exercises : post.workout.exercises.slice(0, 3)).map((ex, i) => (
                 <div
                   key={`${ex.exercise_id}-${i}`}
                   className="flex items-center justify-between gap-2.5 py-1.5"
@@ -374,21 +379,22 @@ function WorkoutPostCard({
                     />
                     <div className="min-w-0">
                       <div className="text-xs font-medium text-[#ece7e1] truncate">
-                        {ex.sets_count} × {ex.name}
+                        {ex.sets_count} {ex.sets_count === 1 ? "set" : "sets"} · {ex.name}
                       </div>
                     </div>
                   </div>
-                  {ex.best_set_label && (
-                    <span className="text-xs font-mono text-[#a39a91] shrink-0">
-                      {ex.best_set_label}
-                    </span>
-                  )}
                 </div>
               ))}
-              {post.workout.exercises.length > 5 && (
-                <div className="pt-1.5 text-xs text-[#8a8178] text-center">
-                  +{post.workout.exercises.length - 5} more exercises
-                </div>
+              {post.workout.exercises.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllEx((v) => !v)}
+                  className="w-full pt-2 text-xs text-[#a39a91] hover:text-white text-center cursor-pointer"
+                >
+                  {showAllEx
+                    ? "Show less"
+                    : `See ${post.workout.exercises.length - 3} more exercises`}
+                </button>
               )}
             </div>
           )}
