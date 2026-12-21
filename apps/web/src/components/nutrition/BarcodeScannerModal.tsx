@@ -14,6 +14,7 @@ import {
   Utensils,
 } from "lucide-react";
 import type { MealSlot } from "@anvil/shared";
+import { MealSlotChips } from "./MealSlotChips";
 import { ApiError, apiGet, apiPost } from "../../lib/api";
 import { CommunityFoodModal } from "./CommunityFoodModal";
 import { maybeAutoWriteNutrition } from "../../lib/health-connect";
@@ -107,7 +108,7 @@ function saveRecentCode(code: string, name: string) {
 export function BarcodeScannerModal({
   open,
   onOpenChange,
-  mealSlot = "lunch",
+  mealSlot: initialSlot = "lunch",
   loggedDate,
   mode = "log",
   onPickFood,
@@ -123,6 +124,10 @@ export function BarcodeScannerModal({
   pickButtonLabel?: string;
   onOpenFoodDetail?: (food: FoodItem) => void;
 }) {
+  const [mealSlot, setMealSlot] = useState<MealSlot>(initialSlot);
+  useEffect(() => {
+    if (open) setMealSlot(initialSlot);
+  }, [open, initialSlot]);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -504,6 +509,11 @@ export function BarcodeScannerModal({
       maxWidth="max-w-md"
       fullScreenMobile
     >
+      {mode === "log" && (
+        <div className="mb-3">
+          <MealSlotChips value={mealSlot} onChange={setMealSlot} />
+        </div>
+      )}
       <CommunityFoodModal
         barcode={missingCode}
         onClose={() => {

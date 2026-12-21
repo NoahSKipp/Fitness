@@ -125,6 +125,8 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
         .where(
           and(eq(foods.barcode, code), or(eq(foods.userId, request.auth.userId), isNull(foods.userId)))
         )
+        // A user's own corrected copy wins over the shared entry
+        .orderBy(sql`(${foods.userId} IS NULL)`, desc(foods.updatedAt))
         .limit(1);
 
       if (local) {
@@ -403,6 +405,87 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
         .where(eq(foods.id, existing.id))
         .returning();
       return reply.send({ food: serializeFood(updated) });
+    }
+  );
+
+  app.post(
+    "/:id/correct",
+    {
+      preHandler: [app.authenticate(["nutrition:write"])],
+      schema: {
+        tags: ["Nutrition", "Foods"],
+        summary:
+          "Correct wrong serving size or macros. Updates your own food in place; for shared foods saves a personal corrected copy that wins for you (same barcode).",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.uuid() }),
+        body: z.object({
+          serving_size: z.number().positive().max(100000),
+          serving_unit: z.string().min(1).max(20),
+          calories_kcal: z.number().min(0).max(100000),
+          protein_g: z.number().min(0).max(10000),
+          carbs_g: z.number().min(0).max(10000),
+          fat_g: z.number().min(0).max(10000),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const b = request.body;
+      const uid = request.auth.userId;
+      const [src] = await db
+        .select()
+        .from(foods)
+        .where(and(eq(foods.id, request.params.id), or(eq(foods.userId, uid), isNull(foods.userId))))
+        .limit(1);
+      if (!src) {
+        return reply.code(404).send({ error: "not_found", message: "Food item not found." });
+      }
+      const values = {
+        servingSize: b.serving_size,
+        servingUnit: b.serving_unit.trim(),
+        caloriesKcal: b.calories_kcal,
+        proteinG: b.protein_g,
+        carbsG: b.carbs_g,
+        fatG: b.fat_g,
+        servingLabel: null,
+        updatedAt: new Date(),
+      };
+      const own = src.userId === uid || (src.source === "community" && src.createdBy === uid);
+      if (own) {
+        const [updated] = await db.update(foods).set(values).where(eq(foods.id, src.id)).returning();
+        return reply.send({ food: serializeFood(updated), copied: false });
+      }
+      // Reuse an existing personal correction of the same product if there is one
+      const [mine] = src.barcode
+        ? await db
+            .select()
+            .from(foods)
+            .where(and(eq(foods.userId, uid), eq(foods.barcode, src.barcode)))
+            .limit(1)
+        : [];
+      if (mine) {
+        const [updated] = await db.update(foods).set(values).where(eq(foods.id, mine.id)).returning();
+        return reply.send({ food: serializeFood(updated), copied: true });
+      }
+      const [created] = await db
+        .insert(foods)
+        .values({
+          ...values,
+          userId: uid,
+          source: "custom",
+          barcode: src.barcode,
+          name: src.name,
+          brand: src.brand,
+          fiberG: src.fiberG,
+          sugarG: src.sugarG,
+          sodiumMg: src.sodiumMg,
+          imageUrl: src.imageUrl,
+          nutriscoreGrade: src.nutriscoreGrade,
+          ingredientsText: src.ingredientsText,
+          category: src.category,
+        })
+        .returning();
+      return reply.code(201).send({ food: serializeFood(created), copied: true });
     }
   );
 

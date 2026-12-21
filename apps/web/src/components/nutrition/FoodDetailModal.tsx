@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Plus, Star, Utensils } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil, Plus, Star, Utensils } from "lucide-react";
 import type { MealSlot } from "@anvil/shared";
 import { apiGet, apiPost, apiPut } from "../../lib/api";
 import { maybeAutoWriteNutrition } from "../../lib/health-connect";
@@ -54,7 +54,60 @@ export function FoodDetailModal({
     enabled: Boolean(effectiveId),
   });
 
-  const food = data?.food ?? initialFood ?? null;
+  const [corrected, setCorrected] = useState<FoodItem | null>(null);
+  const [fixing, setFixing] = useState(false);
+  const [fix, setFix] = useState({ size: "", unit: "g", kcal: "", p: "", c: "", f: "" });
+  const [savingFix, setSavingFix] = useState(false);
+  const food = corrected ?? data?.food ?? initialFood ?? null;
+
+  useEffect(() => {
+    setCorrected(null);
+    setFixing(false);
+  }, [effectiveId]);
+
+  const openFix = () => {
+    if (!food) return;
+    setFix({
+      size: String(food.serving_size),
+      unit: food.serving_unit,
+      kcal: String(Math.round(food.calories_kcal * 10) / 10),
+      p: String(Math.round(food.protein_g * 10) / 10),
+      c: String(Math.round(food.carbs_g * 10) / 10),
+      f: String(Math.round(food.fat_g * 10) / 10),
+    });
+    setFixing(true);
+  };
+
+  const saveFix = async () => {
+    if (!food) return;
+    const size = parseFloat(fix.size);
+    if (!(size > 0)) {
+      toast("Enter a serving size above 0.", "error");
+      return;
+    }
+    setSavingFix(true);
+    try {
+      const res = await apiPost<{ food: FoodItem }>(`/api/v1/foods/${food.id}/correct`, {
+        serving_size: size,
+        serving_unit: fix.unit.trim() || "g",
+        calories_kcal: parseFloat(fix.kcal) || 0,
+        protein_g: parseFloat(fix.p) || 0,
+        carbs_g: parseFloat(fix.c) || 0,
+        fat_g: parseFloat(fix.f) || 0,
+      });
+      setCorrected(res.food);
+      setFixing(false);
+      setQty("1");
+      setMeasureMode("servings");
+      setGramsVal(String(res.food.serving_size));
+      queryClient.invalidateQueries({ queryKey: ["foods-search"] });
+      toast("Saved. Your corrected values will be used from now on.", "success");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not save correction", "error");
+    } finally {
+      setSavingFix(false);
+    }
+  };
 
   useEffect(() => {
     setSlot(mealSlot);
@@ -296,6 +349,59 @@ export function FoodDetailModal({
               )}
             </div>
           </div>
+
+          {/* Fix wrong info */}
+          {fixing ? (
+            <div className="rounded-2xl bg-[#0d0c0a] border border-white/[0.08] p-4 space-y-3">
+              <div className="text-sm font-semibold text-white">Correct this food</div>
+              <p className="text-xs text-[#8a8178]">
+                Values are per serving. Fixed values are saved to your account and used whenever you
+                log or scan this product.
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <Label>Serving size</Label>
+                  <Input type="number" inputMode="decimal" value={fix.size} onChange={(e) => setFix({ ...fix, size: e.target.value })} className="font-mono" />
+                </div>
+                <div>
+                  <Label>Unit</Label>
+                  <Input value={fix.unit} onChange={(e) => setFix({ ...fix, unit: e.target.value })} />
+                </div>
+                <div>
+                  <Label>Calories</Label>
+                  <Input type="number" inputMode="decimal" value={fix.kcal} onChange={(e) => setFix({ ...fix, kcal: e.target.value })} className="font-mono" />
+                </div>
+                <div>
+                  <Label>Protein (g)</Label>
+                  <Input type="number" inputMode="decimal" value={fix.p} onChange={(e) => setFix({ ...fix, p: e.target.value })} className="font-mono" />
+                </div>
+                <div>
+                  <Label>Carbs (g)</Label>
+                  <Input type="number" inputMode="decimal" value={fix.c} onChange={(e) => setFix({ ...fix, c: e.target.value })} className="font-mono" />
+                </div>
+                <div>
+                  <Label>Fat (g)</Label>
+                  <Input type="number" inputMode="decimal" value={fix.f} onChange={(e) => setFix({ ...fix, f: e.target.value })} className="font-mono" />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setFixing(false)}>
+                  Cancel
+                </Button>
+                <Button size="sm" onClick={() => void saveFix()} disabled={savingFix}>
+                  {savingFix ? "Saving..." : "Save correction"}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={openFix}
+              className="w-full flex items-center justify-center gap-1.5 text-xs text-[#a39a91] hover:text-white py-1 cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" /> Portion or nutrition wrong? Fix it
+            </button>
+          )}
 
           {/* Macro Ratio Bar + Facts Grid */}
           <div className="rounded-2xl bg-[#0d0c0a] border border-white/[0.08] p-4 space-y-3">

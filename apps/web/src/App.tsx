@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { defaultMealSlot } from "./lib/meal-slot";
 import { Onboarding } from "./components/onboarding/Onboarding";
 import { useModeFlags } from "./lib/app-mode";
 import type { PluginListenerHandle } from "@capacitor/core";
@@ -78,6 +79,8 @@ function AnvilApp() {
   const [foodSearchOpen, setFoodSearchOpen] = useState(false);
   const [aiMealOpen, setAiMealOpen] = useState(false);
   const [barcodeOpen, setBarcodeOpen] = useState(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const quickSlot = useMemo(() => defaultMealSlot(), [foodSearchOpen, aiMealOpen, barcodeOpen]);
   const [weightModalOpen, setWeightModalOpen] = useState(false);
   const [quickWeightVal, setQuickWeightVal] = useState("");
   const [quickWeightFat, setQuickWeightFat] = useState("");
@@ -601,7 +604,7 @@ function AnvilApp() {
       <FoodSearchModal
         open={foodSearchOpen}
         onOpenChange={setFoodSearchOpen}
-        mealSlot="lunch"
+        mealSlot={quickSlot}
         loggedDate={today}
         onLogged={() => qc.invalidateQueries({ queryKey: ["nutrition"] })}
         onOpenFoodDetail={(food) => setDetailFood(food)}
@@ -610,7 +613,7 @@ function AnvilApp() {
       <AiMealParserModal
         open={aiMealOpen}
         onOpenChange={setAiMealOpen}
-        mealSlot="lunch"
+        mealSlot={quickSlot}
         loggedDate={today}
         onOpenSettings={() => openSettingsSection("ai")}
       />
@@ -618,7 +621,7 @@ function AnvilApp() {
       <BarcodeScannerModal
         open={barcodeOpen}
         onOpenChange={setBarcodeOpen}
-        mealSlot="lunch"
+        mealSlot={quickSlot}
         loggedDate={today}
         onOpenFoodDetail={(food) => setDetailFood(food)}
       />
@@ -626,7 +629,7 @@ function AnvilApp() {
       <FoodDetailModal
         foodId={detailFood?.id ?? null}
         initialFood={detailFood}
-        mealSlot="lunch"
+        mealSlot={quickSlot}
         loggedDate={today}
         onClose={() => setDetailFood(null)}
       />

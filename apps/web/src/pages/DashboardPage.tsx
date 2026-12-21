@@ -1,3 +1,4 @@
+import { defaultMealSlot } from "../lib/meal-slot";
 import { useEffect, useState } from "react";
 import { ProgressPhotosModal } from "../components/nutrition/ProgressPhotosModal";
 import { useModeFlags, widgetAllowed } from "../lib/app-mode";
@@ -1079,7 +1080,7 @@ export function DashboardPage({
         <AiMealParserModal
           open={aiOpenLocal}
           onOpenChange={setAiOpenLocal}
-          mealSlot="lunch"
+          mealSlot={defaultMealSlot()}
           loggedDate={today}
           onOpenSettings={() => onNavigate("settings")}
         />

@@ -7,11 +7,12 @@ import { maybeAutoWriteNutrition } from "../../lib/health-connect";
 import type { FoodItem, Recipe } from "../../lib/types";
 import { Badge, Button, Input, Label, Modal, SelectNative, cn, useToast } from "../ui/primitives";
 import { FoodDetailModal } from "./FoodDetailModal";
+import { MealSlotChips } from "./MealSlotChips";
 
 export function FoodSearchModal({
   open,
   onOpenChange,
-  mealSlot,
+  mealSlot: initialSlot,
   loggedDate,
   onLogged,
   onOpenFoodDetail,
@@ -25,6 +26,10 @@ export function FoodSearchModal({
 }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [mealSlot, setMealSlot] = useState<MealSlot>(initialSlot);
+  useEffect(() => {
+    if (open) setMealSlot(initialSlot);
+  }, [open, initialSlot]);
 
   const [tab, setTab] = useState<"search" | "recipes" | "quick" | "custom">("search");
   const [query, setQuery] = useState("");
@@ -194,6 +199,7 @@ export function FoodSearchModal({
       fullScreenMobile
     >
       <div className="space-y-4 font-nutrition">
+        <MealSlotChips value={mealSlot} onChange={setMealSlot} />
         <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#0d0c0a] p-1 border border-white/[0.06]">
           {[
             { id: "search", label: "Search" },
