@@ -15,7 +15,9 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Link2, Plus, Trash2 } from "lucide-react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, GripVertical, Link2, MoreVertical, Plus, Trash2 } from "lucide-react";
 import {
   SUPERSET_COLORS,
   formatWeight,
@@ -24,7 +26,7 @@ import {
   toKg,
   type SetType,
 } from "@anvil/shared";
-import { apiPost, apiPut } from "../../lib/api";
+import { apiGet, apiPost, apiPut } from "../../lib/api";
 import type { Exercise, Routine, RoutineExercise, RoutineFolder, RoutineSet } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";
 import { Button, Input, Label, Modal, SelectNative, Textarea, cn, useToast } from "../ui/primitives";
@@ -52,7 +54,17 @@ function SortableExerciseCard({
   rpeMode,
   onChange,
   onRemove,
+  onDuplicate,
+  onMoveUp,
+  onMoveDown,
+  otherRoutines,
+  onMoveToRoutine,
 }: {
+  onDuplicate: () => void;
+  onMoveUp: (() => void) | null;
+  onMoveDown: (() => void) | null;
+  otherRoutines: { id: string; name: string }[];
+  onMoveToRoutine: (routineId: string) => void;
   item: DraftExercise;
   index: number;
   unit: "kg" | "lb";
@@ -127,6 +139,58 @@ function SortableExerciseCard({
             <Link2 className="w-3 h-3" />
             {hasSuperset ? `SS ${String.fromCharCode(65 + item.superset_id!)}` : "SS"}
           </button>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                aria-label="Exercise menu"
+                className="p-1.5 text-[#8a8178] hover:text-white rounded-lg hover:bg-white/[0.08] cursor-pointer"
+              >
+                <MoreVertical className="w-4 h-4" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                className="z-[80] min-w-[190px] rounded-xl bg-[#1d1a18] border border-white/10 p-1 shadow-2xl text-sm text-[#ece7e1]"
+              >
+                <DropdownMenu.Item onSelect={onDuplicate} className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
+                  <Copy className="w-4 h-4" /> Duplicate exercise
+                </DropdownMenu.Item>
+                <DropdownMenu.Item disabled={!onMoveUp} onSelect={() => onMoveUp?.()} className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
+                  <ArrowUp className="w-4 h-4" /> Move up
+                </DropdownMenu.Item>
+                <DropdownMenu.Item disabled={!onMoveDown} onSelect={() => onMoveDown?.()} className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
+                  <ArrowDown className="w-4 h-4" /> Move down
+                </DropdownMenu.Item>
+                <DropdownMenu.Sub>
+                  <DropdownMenu.SubTrigger className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
+                    <ArrowRightLeft className="w-4 h-4" /> Move to routine
+                  </DropdownMenu.SubTrigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.SubContent
+                      sideOffset={6}
+                      className="z-[80] min-w-[170px] max-h-64 overflow-y-auto rounded-xl bg-[#1d1a18] border border-white/10 p-1 shadow-2xl text-sm text-[#ece7e1]"
+                    >
+                      {otherRoutines.length === 0 ? (
+                        <div className="px-3 py-2 text-xs text-[#8a8178]">No other routines</div>
+                      ) : (
+                        otherRoutines.map((r) => (
+                          <DropdownMenu.Item
+                            key={r.id}
+                            onSelect={() => onMoveToRoutine(r.id)}
+                            className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06]"
+                          >
+                            {r.name}
+                          </DropdownMenu.Item>
+                        ))
+                      )}
+                    </DropdownMenu.SubContent>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Sub>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
           <button
             type="button"
             onClick={onRemove}
@@ -383,6 +447,68 @@ export function RoutineBuilderModal({
     }
   };
 
+  const { data: allRoutines, refetch: refetchRoutines } = useQuery({
+    queryKey: ["routines-picker"],
+    queryFn: () => apiGet<{ routines: Routine[] }>("/api/v1/routines"),
+    enabled: open,
+  });
+  const otherRoutines = (allRoutines?.routines ?? [])
+    .filter((r) => r.id !== routine?.id)
+    .map((r) => ({ id: r.id, name: r.name }));
+
+  const toPayloadExercise = (ex: DraftExercise, i: number) => ({
+    exercise_id: ex.exercise_id,
+    order_index: i,
+    superset_id: null,
+    rest_seconds: ex.rest_seconds,
+    notes: ex.notes?.trim() || null,
+    sets: ex.sets.map((s, j) => ({
+      set_index: j,
+      set_type: s.set_type,
+      target_weight_kg: s.target_weight_kg,
+      target_reps: s.target_reps,
+      target_distance_km: s.target_distance_km ?? null,
+      target_duration_seconds: s.target_duration_seconds ?? null,
+      target_rpe: s.target_rpe,
+    })),
+  });
+
+  const handleMoveToRoutine = async (idx: number, targetId: string) => {
+    const ex = exercises[idx];
+    const target = allRoutines?.routines.find((r) => r.id === targetId);
+    if (!ex || !target) return;
+    try {
+      const existing = target.exercises.map((e, i) => ({
+        exercise_id: e.exercise_id,
+        order_index: i,
+        superset_id: e.superset_id,
+        rest_seconds: e.rest_seconds,
+        notes: e.notes ?? null,
+        sets: e.sets.map((s, j) => ({
+          set_index: j,
+          set_type: s.set_type,
+          target_weight_kg: s.target_weight_kg,
+          target_reps: s.target_reps,
+          target_distance_km: s.target_distance_km ?? null,
+          target_duration_seconds: s.target_duration_seconds ?? null,
+          target_rpe: s.target_rpe,
+        })),
+      }));
+      await apiPut(`/api/v1/routines/${targetId}`, {
+        name: target.name,
+        folder_id: target.folder_id ?? null,
+        notes: target.notes ?? null,
+        exercises: [...existing, toPayloadExercise(ex, existing.length)],
+      });
+      setExercises((prev) => prev.filter((_, i) => i !== idx));
+      toast(`Moved to "${target.name}" — save to finish`, "success");
+      void refetchRoutines();
+      onSaved();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to move exercise", "error");
+    }
+  };
+
   const handleAddExercises = (list: Exercise[]) => {
     setExercises((prev) => {
       const base = Date.now();
@@ -536,6 +662,28 @@ export function RoutineBuilderModal({
                         onRemove={() =>
                           setExercises((prev) => prev.filter((_, idx) => idx !== i))
                         }
+                        onDuplicate={() =>
+                          setExercises((prev) => {
+                            const copy: DraftExercise = {
+                              ...ex,
+                              id: undefined,
+                              clientId: `draft-dup-${Date.now()}-${i}`,
+                              superset_id: null,
+                              sets: ex.sets.map((s) => ({ ...s })),
+                            } as DraftExercise;
+                            const next = prev.slice();
+                            next.splice(i + 1, 0, copy);
+                            return next;
+                          })
+                        }
+                        onMoveUp={i > 0 ? () => setExercises((prev) => arrayMove(prev, i, i - 1)) : null}
+                        onMoveDown={
+                          i < exercises.length - 1
+                            ? () => setExercises((prev) => arrayMove(prev, i, i + 1))
+                            : null
+                        }
+                        otherRoutines={otherRoutines}
+                        onMoveToRoutine={(rid) => void handleMoveToRoutine(i, rid)}
                       />
                     ))}
                   </div>

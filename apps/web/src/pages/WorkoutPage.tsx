@@ -18,6 +18,8 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   Archive,
+  ArrowDown,
+  ArrowUp,
   Award,
   BookmarkPlus,
   ChevronDown,
@@ -27,6 +29,7 @@ import {
   Download,
   Dumbbell,
   Edit2,
+  FolderInput,
   FolderPlus,
   GripVertical,
   Heart,
@@ -204,6 +207,21 @@ export function WorkoutPage({
     }
   };
 
+  const moveFolder = async (folder: RoutineFolder, dir: -1 | 1) => {
+    const i = folders.findIndex((f) => f.id === folder.id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= folders.length) return;
+    const next = arrayMove(folders, i, j);
+    try {
+      await apiPut("/api/v1/routine-folders/reorder", {
+        items: next.map((f, idx) => ({ id: f.id, sort_order: idx })),
+      });
+      await queryClient.invalidateQueries({ queryKey: ["routine-folders"] });
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to reorder folders", "error");
+    }
+  };
+
   const renderRoutineCard = (r: Routine) => (
     <SortableRoutineCard
       key={r.id}
@@ -212,6 +230,19 @@ export function WorkoutPage({
       onEdit={() => {
         setEditingRoutine(r);
         setBuilderOpen(true);
+      }}
+      folders={folders}
+      onMoveToFolder={async (folderId) => {
+        try {
+          const siblings = routines.filter((x) => (x.folder_id ?? null) === folderId && x.id !== r.id);
+          await apiPut("/api/v1/routines/reorder", {
+            items: [{ id: r.id, sort_order: siblings.length, folder_id: folderId }],
+          });
+          await queryClient.invalidateQueries({ queryKey: ["routines"] });
+          toast(folderId ? "Moved to folder" : "Removed from folder", "success");
+        } catch (err) {
+          toast(err instanceof Error ? err.message : "Failed to move routine", "error");
+        }
       }}
       onDuplicate={async () => {
         await apiPost(`/api/v1/routines/${r.id}/duplicate`);
@@ -415,6 +446,20 @@ export function WorkoutPage({
                               className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
                             >
                               <Edit2 className="w-4 h-4" /> Rename Folder
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item
+                              disabled={folders.indexOf(folder) === 0}
+                              onSelect={() => void moveFolder(folder, -1)}
+                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40"
+                            >
+                              <ArrowUp className="w-4 h-4" /> Move up
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item
+                              disabled={folders.indexOf(folder) === folders.length - 1}
+                              onSelect={() => void moveFolder(folder, 1)}
+                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40"
+                            >
+                              <ArrowDown className="w-4 h-4" /> Move down
                             </DropdownMenu.Item>
                             <DropdownMenu.Separator className="h-px bg-white/[0.08] my-1" />
                             <DropdownMenu.Item
@@ -848,7 +893,11 @@ function SortableRoutineCard({
   onDuplicate,
   onToggleArchive,
   onDelete,
+  folders,
+  onMoveToFolder,
 }: {
+  folders: RoutineFolder[];
+  onMoveToFolder: (folderId: string | null) => void;
   routine: Routine;
   onStart: () => void;
   onEdit: () => void;
@@ -921,6 +970,30 @@ function SortableRoutineCard({
                   >
                     <Copy className="w-4 h-4" /> Duplicate
                   </DropdownMenu.Item>
+                  <DropdownMenu.Sub>
+                    <DropdownMenu.SubTrigger
+                      className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                    >
+                      <FolderInput className="w-4 h-4" /> Move to folder
+                    </DropdownMenu.SubTrigger>
+                    <DropdownMenu.Portal>
+                      <DropdownMenu.SubContent
+                        sideOffset={6}
+                        className="z-50 min-w-[160px] max-h-64 overflow-y-auto rounded-xl bg-[#1d1a18] border border-white/10 p-1 shadow-2xl text-sm text-[#ece7e1]"
+                      >
+                        {[{ id: null as string | null, name: "No folder" }, ...folders].map((f) => (
+                          <DropdownMenu.Item
+                            key={f.id ?? "none"}
+                            disabled={(r.folder_id ?? null) === f.id}
+                            onSelect={() => onMoveToFolder(f.id)}
+                            className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] data-[disabled]:opacity-40 data-[disabled]:cursor-default"
+                          >
+                            {f.name}
+                          </DropdownMenu.Item>
+                        ))}
+                      </DropdownMenu.SubContent>
+                    </DropdownMenu.Portal>
+                  </DropdownMenu.Sub>
                   <DropdownMenu.Item
                     onSelect={onToggleArchive}
                     className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
