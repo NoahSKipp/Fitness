@@ -22,6 +22,7 @@ import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final AtomicReference<String> PENDING_AUTH_CALLBACK_URL = new AtomicReference<>(null);
+    private static final AtomicReference<String> PENDING_WIDGET_ACTION = new AtomicReference<>(null);
     private ActivityResultLauncher<Set<String>> healthConnectPermissionLauncher;
     private Consumer<Set<String>> pendingHealthCallback;
 
@@ -31,6 +32,10 @@ public class MainActivity extends BridgeActivity {
 
     public static String peekPendingAuthCallback() {
         return PENDING_AUTH_CALLBACK_URL.get();
+    }
+
+    public static String consumePendingWidgetAction() {
+        return PENDING_WIDGET_ACTION.getAndSet(null);
     }
 
     public void launchHealthConnectPermissions(Set<String> permissions, Consumer<Set<String>> callback) {
@@ -74,11 +79,13 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(HealthConnectPlugin.class);
         registerPlugin(WearSyncPlugin.class);
+        registerPlugin(WidgetsPlugin.class);
         super.onCreate(savedInstanceState);
 
         configureEdgeToEdgeInsets();
         configureBackHandler();
         captureAuthCallbackIfPresent(getIntent());
+        captureWidgetActionIfPresent(getIntent());
     }
 
     @SuppressWarnings("deprecation")
@@ -138,13 +145,16 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         captureAuthCallbackIfPresent(intent);
+        captureWidgetActionIfPresent(intent);
     }
 
     @Override
     public void onResume() {
         super.onResume();
         captureAuthCallbackIfPresent(getIntent());
+        captureWidgetActionIfPresent(getIntent());
         deliverPendingAuthCallback();
+        deliverPendingWidgetAction();
         notifyWebViewResumed();
     }
 
@@ -164,6 +174,15 @@ public class MainActivity extends BridgeActivity {
         deliverPendingAuthCallback();
     }
 
+    private void captureWidgetActionIfPresent(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getStringExtra(WidgetDataStore.ACTION_EXTRA);
+        if (action == null || action.isEmpty()) return;
+        PENDING_WIDGET_ACTION.set(action);
+        intent.removeExtra(WidgetDataStore.ACTION_EXTRA);
+        deliverPendingWidgetAction();
+    }
+
     private void deliverPendingAuthCallback() {
         String fullUrl = PENDING_AUTH_CALLBACK_URL.get();
         if (fullUrl == null) return;
@@ -179,6 +198,24 @@ public class MainActivity extends BridgeActivity {
                 );
             } catch (Exception ignored) {
                 // Pending URL remains buffered in PENDING_AUTH_CALLBACK_URL for JS polling on mount/resume
+            }
+        }
+    }
+
+    private void deliverPendingWidgetAction() {
+        String action = PENDING_WIDGET_ACTION.get();
+        if (action == null || action.isEmpty()) return;
+        if (bridge != null && bridge.getWebView() != null) {
+            try {
+                String quoted = JSONObject.quote(action);
+                bridge.eval(
+                        "(function(){var a=" + quoted
+                                + ";window.__pendingAnvilWidgetAction=a;"
+                                + "window.dispatchEvent(new CustomEvent('anvilWidgetAction',{detail:{action:a}}));})();",
+                        null
+                );
+            } catch (Exception ignored) {
+                // Remains buffered in PENDING_WIDGET_ACTION for JS polling on mount/resume
             }
         }
     }

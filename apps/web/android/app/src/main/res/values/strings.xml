@@ -4,4 +4,10 @@
     <string name="title_activity_main">Anvil</string>
     <string name="package_name">com.anvil.app</string>
     <string name="custom_url_scheme">com.anvil.app</string>
+    <string name="widget_calendar_name">Workout Calendar</string>
+    <string name="widget_calendar_desc">Monthly workout calendar with workout count, duration, and total volume.</string>
+    <string name="widget_nutrition_name">Daily Nutrition</string>
+    <string name="widget_nutrition_desc">Today\'s calories, protein, carbs, fat, and water progress.</string>
+    <string name="widget_quick_name">Quick Actions &amp; Streak</string>
+    <string name="widget_quick_desc">Launch a workout or log a meal right from your home screen.</string>
 </resources>

@@ -37,6 +37,7 @@ import {
 import { HevyImportExportCard } from "../components/settings/HevyImportExportCard";
 import { HealthConnectCard } from "../components/settings/HealthConnectCard";
 import { WearOsCard } from "../components/settings/WearOsCard";
+import { AndroidWidgetsCard } from "../components/settings/AndroidWidgetsCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import { NutritionTargetCalculatorModal } from "../components/nutrition/NutritionTargetCalculatorModal";
@@ -677,6 +678,8 @@ export function SettingsPage() {
       <HealthConnectCard />
 
       <WearOsCard />
+
+      <AndroidWidgetsCard />
 
       <HevyImportExportCard />
 

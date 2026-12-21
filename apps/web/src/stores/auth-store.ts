@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { apiGet, apiPatch, apiPost, getStoredToken, setStoredToken } from "../lib/api";
 import { isNativeAndroid } from "../lib/platform";
 import { AppUpdater } from "../lib/updater";
+import { clearAndroidWidgets } from "../lib/widgets";
 import type { User } from "../lib/types";
 
 declare global {
@@ -233,7 +234,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     lastHandledAuthCallbackUrl = null;
     if (typeof window !== "undefined") {
       delete window.__pendingAnvilAuthUrl;
+      delete window.__pendingAnvilWidgetAction;
     }
+    void clearAndroidWidgets();
     setStoredToken(null);
     set({ user: null, token: null });
   },

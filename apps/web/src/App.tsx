@@ -16,6 +16,11 @@ import {
 import { isNativeAndroid } from "./lib/platform";
 import type { DayNutrition, FoodItem } from "./lib/types";
 import { AppUpdater } from "./lib/updater";
+import {
+  consumePendingWidgetAction,
+  syncAndroidWidgets,
+  type AndroidWidgetAction,
+} from "./lib/widgets";
 import { AppShell, type NavTab } from "./components/layout/AppShell";
 import { QuickActionSheet, type QuickActionType } from "./components/layout/QuickActionSheet";
 import { Button, Input, Label, Modal, ToastProvider, cn, useToast } from "./components/ui/primitives";
@@ -204,6 +209,83 @@ function AnvilApp() {
       return useActiveWorkoutStore.getState().initWearSync();
     }
   }, [user, hydrateActiveWorkout]);
+
+  // Android Home Screen Widget deep-link actions & auto-sync
+  useEffect(() => {
+    if (!user || !isNativeAndroid()) return;
+
+    const handleWidgetAction = async (action: AndroidWidgetAction) => {
+      if (action === "open_workout") {
+        navigateTab("workout");
+      } else if (action === "open_nutrition") {
+        navigateTab("nutrition");
+      } else if (action === "quick_food") {
+        navigateTab("nutrition");
+        setFoodSearchOpen(true);
+      } else if (action === "start_workout") {
+        if (useActiveWorkoutStore.getState().workout) {
+          openSheet();
+        } else {
+          try {
+            await startWorkout();
+            openSheet();
+          } catch (err) {
+            toast(err instanceof Error ? err.message : "Could not start workout", "error");
+          }
+        }
+      }
+    };
+
+    const drainAction = async () => {
+      const action = await consumePendingWidgetAction();
+      if (action) void handleWidgetAction(action);
+    };
+
+    let syncTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleSync = () => {
+      if (syncTimer) clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        const currentUser = useAuthStore.getState().user;
+        if (currentUser) void syncAndroidWidgets(currentUser);
+      }, 1200);
+    };
+
+    const onWidgetEvent = (evt: Event) => {
+      const action = (evt as CustomEvent<{ action?: string }>).detail?.action;
+      if (action) {
+        void consumePendingWidgetAction();
+        void handleWidgetAction(action as AndroidWidgetAction);
+      } else {
+        void drainAction();
+      }
+    };
+
+    const onAppResume = () => {
+      void drainAction();
+      scheduleSync();
+    };
+
+    // Initial drain & sync on login/hydration
+    void drainAction();
+    void syncAndroidWidgets(user);
+
+    const unsubscribeCache = qc.getQueryCache().subscribe((event) => {
+      if (event.type !== "updated" || event.action.type !== "success") return;
+      const rootKey = event.query.queryKey[0];
+      if (rootKey === "workouts" || rootKey === "nutrition") {
+        scheduleSync();
+      }
+    });
+
+    window.addEventListener("anvilWidgetAction", onWidgetEvent);
+    window.addEventListener("anvilAppResume", onAppResume);
+    return () => {
+      if (syncTimer) clearTimeout(syncTimer);
+      unsubscribeCache();
+      window.removeEventListener("anvilWidgetAction", onWidgetEvent);
+      window.removeEventListener("anvilAppResume", onAppResume);
+    };
+  }, [user, navigateTab, openSheet, startWorkout, qc, toast]);
 
   const handleManualHealthSync = async () => {
     if (!isNativeAndroid()) {

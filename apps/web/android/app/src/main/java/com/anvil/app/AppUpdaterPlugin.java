@@ -87,7 +87,7 @@ public class AppUpdaterPlugin extends Plugin {
                     ? info.getLongVersionCode()
                     : info.versionCode;
             JSObject ret = new JSObject();
-            ret.put("versionName", info.versionName != null ? info.versionName : "0.5.0");
+            ret.put("versionName", info.versionName != null ? info.versionName : "0.6.0");
             ret.put("versionCode", versionCode);
             ret.put("packageName", ctx.getPackageName());
             call.resolve(ret);

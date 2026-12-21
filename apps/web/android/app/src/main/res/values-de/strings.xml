@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_calendar_name">Trainingskalender</string>
+    <string name="widget_calendar_desc">Monatlicher Trainingskalender mit Anzahl, Dauer und Gesamtvolumen.</string>
+    <string name="widget_nutrition_name">Tägliche Ernährung</string>
+    <string name="widget_nutrition_desc">Heutige Kalorien, Protein, Kohlenhydrate, Fett und Wasserfortschritt.</string>
+    <string name="widget_quick_name">Schnellstart &amp; Serie</string>
+    <string name="widget_quick_desc">Starte ein Training oder logge eine Mahlzeit direkt vom Startbildschirm.</string>
+</resources>
