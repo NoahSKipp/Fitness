@@ -120,9 +120,9 @@ export function AuthPage() {
   const authentikLabel = providers?.authentik?.label || "Sign in with Authentik";
 
   return (
-    <div className="min-h-screen bg-[#000000] flex flex-col items-center justify-center px-4 py-12 safe-pt safe-pb">
+    <div className="min-h-screen bg-[#0a0908] flex flex-col items-center justify-center px-4 py-12 safe-pt safe-pb">
       <div className="w-full max-w-sm space-y-6">
-        {/* Clean Brand Header — Hevy-palette logo + cool display title only */}
+        {/* Brand header */}
         <div className="flex flex-col items-center gap-3.5 text-center">
           <BrandLogo className="w-16 h-16" />
           <BrandWordmark size="lg" />
@@ -130,14 +130,14 @@ export function AuthPage() {
 
         {/* Server URL Card (shown in Android APK) */}
         {native && (
-          <Card className="p-4 space-y-3 bg-[#0C0C0E] border-[#0085FF]/30">
+          <Card className="p-4 space-y-3 bg-[#0d0c0a] border-accent/30">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                <Server className="w-4 h-4 text-[#0085FF]" />
+                <Server className="w-4 h-4 text-accent" />
                 Server URL
               </div>
               {connectedUrl && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#60A5FA]">
+                <span className="inline-flex items-center gap-1 text-xs font-mono text-accent-soft">
                   <CheckCircle2 className="w-3 h-3" />
                   {serverLatency !== null ? `${serverLatency}ms` : "Ready"}
                 </span>
@@ -153,7 +153,7 @@ export function AuthPage() {
                 autoCorrect="off"
               />
               {serverError && (
-                <div className="rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/30 px-2.5 py-1.5 text-[11px] text-[#FDA4AF]">
+                <div className="rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/30 px-2.5 py-1.5 text-xs text-[#FDA4AF]">
                   {serverError}
                 </div>
               )}
@@ -171,18 +171,18 @@ export function AuthPage() {
           </Card>
         )}
 
-        <Card className="p-6 space-y-5 bg-[#0C0C0E] border-white/10">
+        <Card className="p-6 space-y-5 bg-[#0d0c0a] border-white/10">
           {authentikEnabled && (
             <div className="space-y-4">
               <Button
                 type="button"
-                className="w-full bg-[#0085FF] hover:bg-[#1E8BFF] text-white font-semibold"
+                className="w-full bg-accent hover:bg-[#1E8BFF] text-on-accent font-semibold"
                 onClick={handleAuthentikLogin}
               >
                 <ShieldCheck className="w-4 h-4" />
                 {authentikLabel}
               </Button>
-              <div className="relative flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#6B7280]">
+              <div className="relative flex items-center gap-3 text-xs text-[#8a8178]">
                 <span className="h-px flex-1 bg-white/[0.08]" />
                 <span>or email</span>
                 <span className="h-px flex-1 bg-white/[0.08]" />
@@ -200,7 +200,7 @@ export function AuthPage() {
                   clearExternalError();
                 }}
                 className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                  mode === "login" ? "bg-[#0085FF] text-white" : "text-[#9CA3AF] hover:text-white"
+                  mode === "login" ? "bg-accent text-on-accent" : "text-[#a39a91] hover:text-on-accent"
                 }`}
               >
                 Sign In
@@ -213,7 +213,7 @@ export function AuthPage() {
                   clearExternalError();
                 }}
                 className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                  mode === "register" ? "bg-[#0085FF] text-white" : "text-[#9CA3AF] hover:text-white"
+                  mode === "register" ? "bg-accent text-on-accent" : "text-[#a39a91] hover:text-on-accent"
                 }`}
               >
                 Create Account

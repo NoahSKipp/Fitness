@@ -101,10 +101,10 @@ export function AndroidWidgetsCard() {
     <Card className="p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <LayoutGrid className="w-4 h-4 text-[#0085FF]" />
+          <LayoutGrid className="w-4 h-4 text-accent" />
           <div>
             <h2 className="text-base font-semibold text-white">Android Home Screen Widgets</h2>
-            <p className="text-xs text-[#8E8E93]">
+            <p className="text-xs text-[#a39a91]">
               Keep your workout calendar, macros, and quick actions right on your launcher.
             </p>
           </div>
@@ -117,29 +117,29 @@ export function AndroidWidgetsCard() {
         )}
       </div>
 
-      <div className="divide-y divide-white/[0.07] rounded-xl bg-[#0C0C0E] border border-white/[0.06]">
+      <div className="divide-y divide-white/[0.07] rounded-xl bg-[#0d0c0a] border border-white/[0.06]">
         {WIDGET_ITEMS.map((item) => {
           const Icon = item.icon;
           const count = status?.[item.countKey] ?? 0;
           return (
             <div key={item.type} className="p-3.5 flex items-center justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#1C1C1E] border border-white/[0.06] flex items-center justify-center shrink-0 text-[#0085FF]">
+                <div className="w-9 h-9 rounded-xl bg-[#1d1a18] border border-white/[0.06] flex items-center justify-center shrink-0 text-accent">
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-white truncate">{item.title}</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1C1C1E] text-[#8E8E93]">
+                    <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[#1d1a18] text-[#a39a91]">
                       {item.size}
                     </span>
                     {count > 0 && (
-                      <span className="text-[10px] font-medium text-[#34D399]">
+                      <span className="text-xs font-medium text-[#34D399]">
                         {count} pinned
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#8E8E93] mt-0.5">{item.description}</p>
+                  <p className="text-xs text-[#a39a91] mt-0.5">{item.description}</p>
                 </div>
               </div>
 
@@ -162,7 +162,7 @@ export function AndroidWidgetsCard() {
 
       {nativeAndroid && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] text-[#6E6E73]">
+          <span className="text-xs text-[#867d74]">
             {status?.lastUpdatedMs
               ? `Last synced ${new Date(status.lastUpdatedMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
               : "Auto-syncs on workout & meal updates"}

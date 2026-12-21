@@ -484,7 +484,7 @@ function AnvilApp() {
 
   if (!initialized) {
     return (
-      <div className="min-h-screen bg-[#000000] flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen bg-[#0a0908] flex flex-col items-center justify-center gap-4">
         <BrandLogo className="w-16 h-16 animate-pulse" />
         <BrandWordmark size="md" />
       </div>
@@ -515,8 +515,8 @@ function AnvilApp() {
               className={cn(
                 "w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer",
                 dashboardCustomizing
-                  ? "bg-[#0085FF]/20 text-[#60A5FA]"
-                  : "text-[#9CA3AF] hover:text-white hover:bg-white/[0.06]"
+                  ? "bg-accent/20 text-accent-soft"
+                  : "text-[#a39a91] hover:text-white hover:bg-white/[0.06]"
               )}
             >
               <SlidersHorizontal className="w-[18px] h-[18px]" />

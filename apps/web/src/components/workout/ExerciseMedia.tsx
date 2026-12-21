@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Dumbbell, Loader2, Pause, Play } from "lucide-react";
-import { resolveExerciseMediaUrls, type MuscleGroup } from "@anvil/shared";
+import { type MuscleGroup } from "@anvil/shared";
+import { resolveExerciseMedia } from "../../lib/exercise-media";
 import { cn } from "../ui/primitives";
 import { MuscleMap } from "./MuscleMap";
 
@@ -27,7 +28,7 @@ export function ExerciseThumbnail({
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
-  const resolved = resolveExerciseMediaUrls(name, imageUrls, slug);
+  const resolved = resolveExerciseMedia(name, imageUrls, slug);
   const src = resolved.length > 0 ? resolved[0] : null;
   const initials = getExerciseInitials(name);
 
@@ -39,14 +40,14 @@ export function ExerciseThumbnail({
     return (
       <div
         className={cn(
-          "w-11 h-11 rounded-full bg-[#2C2C2E] border border-white/[0.06] flex items-center justify-center shrink-0 text-[#E5E7EB]",
+          "w-11 h-11 rounded-full bg-[#2e2a26] border border-white/[0.06] flex items-center justify-center shrink-0 text-[#ece7e1]",
           className
         )}
       >
         {initials ? (
           <span className="text-xs font-semibold tracking-wide select-none">{initials}</span>
         ) : (
-          <Dumbbell className="w-4 h-4 text-[#8E8E93]" />
+          <Dumbbell className="w-4 h-4 text-[#a39a91]" />
         )}
       </div>
     );
@@ -83,7 +84,7 @@ export function ExerciseDemoPlayer({
   primaryMuscle: MuscleGroup;
   secondaryMuscles?: MuscleGroup[];
 }) {
-  const validCandidates = resolveExerciseMediaUrls(name, imageUrls, slug);
+  const validCandidates = resolveExerciseMedia(name, imageUrls, slug);
   const [failedUrls, setFailedUrls] = useState<Set<string>>(() => new Set());
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -167,7 +168,7 @@ export function ExerciseDemoPlayer({
       <div className="relative aspect-[4/3] max-h-72 w-full flex items-center justify-center bg-white">
         {!loaded && (
           <div className="absolute inset-0 flex items-center justify-center bg-white">
-            <Loader2 className="w-6 h-6 text-[#0085FF] animate-spin" />
+            <Loader2 className="w-6 h-6 text-accent animate-spin" />
           </div>
         )}
 
@@ -226,7 +227,7 @@ export function ExerciseDemoPlayer({
           </>
         )}
 
-        {/* Hevy-style circular top-right Pause / Play button */}
+        {/* Circular top-right pause / play button */}
         {(isGif || isMultiFrame) && loaded && (
           <button
             type="button"
@@ -248,7 +249,7 @@ export function ExerciseDemoPlayer({
             href="https://repdb.co"
             target="_blank"
             rel="noreferrer"
-            className="absolute bottom-2 left-2.5 px-1.5 py-0.5 rounded bg-black/10 hover:bg-black/20 text-[9px] font-medium text-neutral-600"
+            className="absolute bottom-2 left-2.5 px-1.5 py-0.5 rounded bg-black/10 hover:bg-black/20 text-xs font-medium text-neutral-600"
           >
             Exercise data by RepDB
           </a>
@@ -266,9 +267,9 @@ export function ExerciseDemoPlayer({
                   setPlaying(false);
                 }}
                 className={cn(
-                  "px-2 py-0.5 rounded-full text-[10px] font-semibold transition-colors cursor-pointer shadow-sm",
+                  "px-2 py-0.5 rounded-full text-xs font-semibold transition-colors cursor-pointer shadow-sm",
                   idx === currentIdx
-                    ? "bg-[#0085FF] text-white"
+                    ? "bg-accent text-on-accent"
                     : "bg-black/40 text-white/90 hover:bg-black/60"
                 )}
               >

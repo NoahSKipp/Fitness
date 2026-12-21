@@ -41,7 +41,7 @@ import {
   Badge,
   Button,
   Card,
-  HevySwitch,
+  Toggle,
   Input,
   Label,
   Modal,
@@ -55,6 +55,8 @@ import {
 import { HevyImportExportCard } from "../components/settings/HevyImportExportCard";
 import { HealthConnectCard } from "../components/settings/HealthConnectCard";
 import { WearOsCard } from "../components/settings/WearOsCard";
+import { PrivacyLegalCard } from "../components/settings/PrivacyLegalCard";
+import { FEATURES } from "../lib/build-channel";
 import { AndroidWidgetsCard } from "../components/settings/AndroidWidgetsCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
 import { AvatarUploader } from "../components/social/AvatarUploader";
@@ -72,7 +74,8 @@ export type SettingsSectionId =
   | "widgets"
   | "data"
   | "api"
-  | "updates";
+  | "updates"
+  | "legal";
 
 interface MenuItem {
   id: SettingsSectionId;
@@ -98,7 +101,8 @@ const SECTION_TITLES: Record<SettingsSectionId, string> = {
   widgets: "Home Screen Widgets",
   data: "Export & Import Data",
   api: "API Keys & Developer",
-  updates: "App Updates & Server",
+  updates: FEATURES.inAppApkUpdater ? "App Updates & Server" : "Server & About",
+  legal: "Privacy & Legal",
 };
 
 const REST_PRESETS = [60, 90, 120, 180];
@@ -462,8 +466,13 @@ export function SettingsPage({
             hint: activeKeyCount > 0 ? `${activeKeyCount} active` : undefined,
           },
           {
+            id: "legal",
+            label: "Privacy & Legal",
+            icon: Shield,
+          },
+          {
             id: "updates",
-            label: "App Updates & Server",
+            label: FEATURES.inAppApkUpdater ? "App Updates & Server" : "Server & About",
             icon: Smartphone,
             hint: `v${APP_VERSION}`,
           },
@@ -485,10 +494,10 @@ export function SettingsPage({
     <div className="space-y-5">
       {menuGroups.map((group) => (
         <section key={group.title} className="space-y-2">
-          <h2 className="px-1 sm:px-0 text-[15px] font-semibold tracking-tight text-white">
+          <h2 className="px-1 sm:px-0 text-lg font-bold tracking-tight text-white">
             {group.title}
           </h2>
-          <div className="-mx-4 sm:mx-0 bg-[#161618] divide-y divide-white/[0.07] border-y border-white/[0.07] sm:rounded-2xl sm:border sm:border-white/[0.07] overflow-hidden">
+          <div className="-mx-4 sm:mx-0 bg-[#151311] divide-y divide-white/[0.07] border-y border-white/[0.07] sm:rounded-2xl sm:border sm:border-white/[0.07] overflow-hidden">
             {group.items.map((item) => {
               const Icon = item.icon;
               const isDesktopSelected = desktopSection === item.id;
@@ -499,29 +508,29 @@ export function SettingsPage({
                   onClick={() => setActiveSection(item.id)}
                   className={cn(
                     "w-full flex items-center gap-4 px-4 min-h-[56px] py-3.5 text-left transition-colors cursor-pointer hover:bg-white/[0.04] active:bg-white/[0.07]",
-                    isDesktopSelected && "lg:bg-[#0085FF]/12"
+                    isDesktopSelected && "lg:bg-accent/12"
                   )}
                 >
                   <Icon
                     className={cn(
                       "w-[21px] h-[21px] shrink-0 stroke-[1.75] transition-colors",
-                      isDesktopSelected ? "text-[#E5E5EA] lg:text-[#0085FF]" : "text-[#E5E5EA]"
+                      isDesktopSelected ? "text-[#ece7e1] lg:text-accent" : "text-[#ece7e1]"
                     )}
                   />
                   <span
                     className={cn(
-                      "flex-1 text-[15px] font-normal truncate",
-                      isDesktopSelected ? "text-[#F5F5F7] lg:text-white lg:font-medium" : "text-[#F5F5F7]"
+                      "flex-1 text-base font-medium truncate",
+                      isDesktopSelected ? "text-[#f6f3ef] lg:text-white lg:font-medium" : "text-[#f6f3ef]"
                     )}
                   >
                     {item.label}
                   </span>
                   {item.hint && (
-                    <span className="text-xs text-[#8E8E93] truncate max-w-[120px] shrink-0">
+                    <span className="text-xs text-[#a39a91] truncate max-w-[120px] shrink-0">
                       {item.hint}
                     </span>
                   )}
-                  <ChevronRight className="w-4 h-4 text-[#6E6E73] shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-[#867d74] shrink-0" />
                 </button>
               );
             })}
@@ -531,7 +540,7 @@ export function SettingsPage({
 
       {/* Sign Out */}
       <div className="pt-1">
-        <div className="-mx-4 sm:mx-0 bg-[#161618] border-y border-white/[0.07] sm:rounded-2xl sm:border sm:border-white/[0.07] overflow-hidden">
+        <div className="-mx-4 sm:mx-0 bg-[#151311] border-y border-white/[0.07] sm:rounded-2xl sm:border sm:border-white/[0.07] overflow-hidden">
           <button
             type="button"
             onClick={() => void renderSignOut()}
@@ -541,7 +550,7 @@ export function SettingsPage({
             <span className="flex-1 text-[15px] font-medium text-[#F87171]">Sign Out</span>
           </button>
         </div>
-        <div className="text-center text-[11px] font-mono text-[#6E6E73] pt-4 pb-1">
+        <div className="text-center text-xs font-mono text-[#867d74] pt-4 pb-1">
           Anvil v{APP_VERSION}
         </div>
       </div>
@@ -556,7 +565,7 @@ export function SettingsPage({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-white">Profile</h2>
-                <p className="text-xs text-[#8E8E93]">
+                <p className="text-xs text-[#a39a91]">
                   How you appear on your workouts, profile, and social feed.
                 </p>
               </div>
@@ -602,7 +611,7 @@ export function SettingsPage({
             </div>
 
             <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
-              <span className="text-[11px] text-[#6E6E73] truncate">{user?.email}</span>
+              <span className="text-xs text-[#867d74] truncate">{user?.email}</span>
               <Button
                 size="sm"
                 onClick={() => saveProfileMutation.mutate()}
@@ -619,17 +628,17 @@ export function SettingsPage({
           <Card className="overflow-hidden divide-y divide-white/[0.07]">
             <div className="p-5 flex items-center justify-between gap-4">
               <div className="flex items-start gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#0085FF]/15 text-[#60A5FA] flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent-soft flex items-center justify-center shrink-0 mt-0.5">
                   <Lock className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-white">Private Profile</div>
-                  <p className="text-xs text-[#8E8E93] mt-0.5 leading-relaxed">
+                  <p className="text-xs text-[#a39a91] mt-0.5 leading-relaxed">
                     Default all newly logged workouts to private and hide your profile and feed posts from non-friends.
                   </p>
                 </div>
               </div>
-              <HevySwitch
+              <Toggle
                 checked={Boolean(user?.is_private)}
                 onChange={(checked) =>
                   void patchPreference(
@@ -641,8 +650,8 @@ export function SettingsPage({
               />
             </div>
 
-            <div className="p-5 bg-[#0C0C0E]/60 text-xs text-[#9CA3AF] space-y-2 leading-relaxed">
-              <div className="font-semibold text-[#E5E7EB]">How privacy works on Anvil</div>
+            <div className="p-5 bg-[#0d0c0a]/60 text-xs text-[#a39a91] space-y-2 leading-relaxed">
+              <div className="font-semibold text-[#ece7e1]">How privacy works on Anvil</div>
               <ul className="list-disc pl-4 space-y-1">
                 <li>You can still toggle visibility individually when finishing any workout.</li>
                 <li>Private workouts never appear in the public feed and stay visible only to you.</li>
@@ -658,7 +667,7 @@ export function SettingsPage({
             <div className="p-5 space-y-3">
               <div>
                 <h2 className="text-sm font-semibold text-white">Effort Scale</h2>
-                <p className="text-xs text-[#8E8E93] mt-0.5">
+                <p className="text-xs text-[#a39a91] mt-0.5">
                   Choose whether sets track RPE (Rate of Perceived Exertion) or RIR (Reps in Reserve).
                 </p>
               </div>
@@ -681,7 +690,7 @@ export function SettingsPage({
             <div className="p-5 space-y-3">
               <div>
                 <h2 className="text-sm font-semibold text-white">Default Rest Timer</h2>
-                <p className="text-xs text-[#8E8E93] mt-0.5">
+                <p className="text-xs text-[#a39a91] mt-0.5">
                   Used for exercises without a custom rest timer set in the routine.
                 </p>
               </div>
@@ -699,8 +708,8 @@ export function SettingsPage({
                       className={cn(
                         "rounded-lg px-3 py-1.5 text-xs font-mono border cursor-pointer transition-colors",
                         active
-                          ? "bg-[#0085FF]/15 border-[#0085FF]/40 text-[#60A5FA]"
-                          : "bg-[#1C1C1E] border-white/[0.08] text-[#9CA3AF] hover:text-white"
+                          ? "bg-accent/15 border-accent/40 text-accent-soft"
+                          : "bg-[#1d1a18] border-white/[0.08] text-[#a39a91] hover:text-white"
                       )}
                     >
                       {sec}s
@@ -721,7 +730,7 @@ export function SettingsPage({
                   max={900}
                   value={defaultRest}
                   onChange={(e) => setDefaultRest(e.target.value)}
-                  className="font-mono"
+                  className="font-code"
                 />
                 <Button
                   type="submit"
@@ -737,11 +746,11 @@ export function SettingsPage({
             <div className="p-5 flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-white">Rest Timer Sound</div>
-                <p className="text-xs text-[#8E8E93] mt-0.5">
+                <p className="text-xs text-[#a39a91] mt-0.5">
                   Play an audio chime when your rest timer reaches zero.
                 </p>
               </div>
-              <HevySwitch
+              <Toggle
                 checked={user?.rest_timer_sound ?? true}
                 onChange={(checked) =>
                   void patchPreference(
@@ -761,7 +770,7 @@ export function SettingsPage({
             <div className="p-5 space-y-2.5">
               <div>
                 <h2 className="text-sm font-semibold text-white">Weight</h2>
-                <p className="text-xs text-[#8E8E93]">
+                <p className="text-xs text-[#a39a91]">
                   Applies to workouts, plates, volume totals, and body weight.
                 </p>
               </div>
@@ -781,7 +790,7 @@ export function SettingsPage({
             <div className="p-5 space-y-2.5">
               <div>
                 <h2 className="text-sm font-semibold text-white">Body Measurements</h2>
-                <p className="text-xs text-[#8E8E93]">
+                <p className="text-xs text-[#a39a91]">
                   Used for circumference and body progress tracking.
                 </p>
               </div>
@@ -801,7 +810,7 @@ export function SettingsPage({
             <div className="p-5 space-y-2.5">
               <div>
                 <h2 className="text-sm font-semibold text-white">Hydration</h2>
-                <p className="text-xs text-[#8E8E93]">
+                <p className="text-xs text-[#a39a91]">
                   Displayed on daily water tracking and quick-log buttons.
                 </p>
               </div>
@@ -826,7 +835,7 @@ export function SettingsPage({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-white">Daily Nutrition Targets</h2>
-                <p className="text-xs text-[#9CA3AF]">
+                <p className="text-xs text-[#a39a91]">
                   {targetMode === "same"
                     ? "Using one unified calorie and macro target every day."
                     : "Training day targets apply automatically on days you complete a workout."}
@@ -866,9 +875,9 @@ export function SettingsPage({
                 .map((g) => {
                   const realIdx = goalsDraft.findIndex((row) => row.day_type === g.day_type);
                   return (
-                    <div key={g.day_type} className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 space-y-2.5">
+                    <div key={g.day_type} className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5 space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase text-white">
+                        <span className="text-xs font-semibold text-white">
                           {targetMode === "same" ? "Daily Target (All Days)" : `${g.day_type} Day`}
                         </span>
                         <Badge tone={g.day_type === "training" ? "blue" : g.day_type === "rest" ? "emerald" : "neutral"}>
@@ -889,7 +898,7 @@ export function SettingsPage({
                           ] as const
                         ).map(([field, label]) => (
                           <div key={field}>
-                            <Label className="text-[10px] mb-0.5">{label}</Label>
+                            <Label className="text-xs mb-0.5">{label}</Label>
                             <Input
                               type="number"
                               value={g[field]}
@@ -899,7 +908,7 @@ export function SettingsPage({
                                   prev.map((row, i) => (i === realIdx ? { ...row, [field]: val } : row))
                                 );
                               }}
-                              className="h-8 text-xs font-mono px-2"
+                              className="h-8 text-xs font-code px-2"
                             />
                           </div>
                         ))}
@@ -916,7 +925,7 @@ export function SettingsPage({
           <Card className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#60A5FA]" />
+                <Sparkles className="w-4 h-4 text-accent-soft" />
                 <h2 className="text-base font-semibold text-white">AI Meal Parser Provider</h2>
               </div>
               <Badge tone={aiData?.effective_configured ? "emerald" : "amber"}>
@@ -933,13 +942,13 @@ export function SettingsPage({
             </div>
 
             {aiData?.is_admin && (
-              <div className="rounded-xl bg-[#0C0C0E] border border-[#0085FF]/35 p-4 space-y-3">
+              <div className="rounded-xl bg-[#0d0c0a] border border-accent/35 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Shield className="w-4 h-4 text-[#0085FF]" />
+                    <Shield className="w-4 h-4 text-accent" />
                     <div>
                       <div className="text-sm font-semibold text-white">Server-Wide AI Provider (Admin)</div>
-                      <div className="text-[11px] text-[#9CA3AF]">
+                      <div className="text-xs text-[#a39a91]">
                         Shared automatically with all users on this server. API keys are encrypted and never exposed to non-admins.
                       </div>
                     </div>
@@ -1020,12 +1029,12 @@ export function SettingsPage({
             )}
 
             {!aiData?.is_admin && (
-              <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 text-xs">
+              <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5 text-xs">
                 {aiData?.server_configured ? (
                   <div className="flex items-center justify-between gap-2">
                     <div className="space-y-0.5">
                       <div className="font-semibold text-[#34D399]">Configured by Server Admin</div>
-                      <div className="text-[#9CA3AF]">
+                      <div className="text-[#a39a91]">
                         AI meal logging uses <span className="text-white font-mono">{aiData.server_provider}</span> ({aiData.server_model}) automatically — no personal API key required.
                       </div>
                     </div>
@@ -1040,7 +1049,7 @@ export function SettingsPage({
                     )}
                   </div>
                 ) : (
-                  <div className="text-[#9CA3AF]">
+                  <div className="text-[#a39a91]">
                     No server-wide AI provider is configured yet. Ask your server admin to enable one, or configure your own personal key below.
                   </div>
                 )}
@@ -1051,7 +1060,7 @@ export function SettingsPage({
               <button
                 type="button"
                 onClick={() => setShowPersonalOverride((v) => !v)}
-                className="flex items-center gap-1.5 text-xs font-semibold text-[#9CA3AF] hover:text-white cursor-pointer"
+                className="flex items-center gap-1.5 text-xs font-semibold text-[#a39a91] hover:text-white cursor-pointer"
               >
                 {showPersonalOverride ? (
                   <ChevronDown className="w-3.5 h-3.5" />
@@ -1157,7 +1166,7 @@ export function SettingsPage({
                 <KeyRound className="w-4 h-4 text-[#10B981]" />
                 <div>
                   <h2 className="text-base font-semibold text-white">Scoped API Keys & AI Coach Access</h2>
-                  <p className="text-xs text-[#9CA3AF]">
+                  <p className="text-xs text-[#a39a91]">
                     Grant external AI agents, MCP servers, or n8n workflows scoped access to your data.
                   </p>
                 </div>
@@ -1167,7 +1176,7 @@ export function SettingsPage({
                   href={resolveApiUrl("/api/docs")}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C1C1E] border border-white/10 px-3 py-1.5 text-xs font-medium text-[#60A5FA] hover:bg-[#262629]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1d1a18] border border-white/10 px-3 py-1.5 text-xs font-medium text-accent-soft hover:bg-[#282421]"
                 >
                   API Docs <ExternalLink className="w-3 h-3" />
                 </a>
@@ -1175,7 +1184,7 @@ export function SettingsPage({
                   href={resolveApiUrl("/api/openapi.json")}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C0C0E] border border-white/10 px-3 py-1.5 text-xs font-mono text-[#9CA3AF] hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d0c0a] border border-white/10 px-3 py-1.5 text-xs font-mono text-[#a39a91] hover:text-white"
                 >
                   OpenAPI 3.1
                 </a>
@@ -1183,7 +1192,7 @@ export function SettingsPage({
             </div>
 
             <form
-              className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-4 space-y-3"
+              className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-4 space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!newKeyName.trim() || selectedScopes.length === 0) return;
@@ -1209,10 +1218,10 @@ export function SettingsPage({
                       key={scope}
                       type="button"
                       onClick={() => toggleScope(scope)}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-mono border cursor-pointer transition-colors ${
+                      className={`rounded-md px-2.5 py-1 text-xs font-mono border cursor-pointer transition-colors ${
                         active
                           ? "bg-[#10B981]/20 border-[#10B981]/40 text-[#34D399]"
-                          : "bg-[#161618] border-white/[0.08] text-[#6B7280] hover:text-white"
+                          : "bg-[#151311] border-white/[0.08] text-[#8a8178] hover:text-white"
                       }`}
                     >
                       {scope}
@@ -1228,7 +1237,7 @@ export function SettingsPage({
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-white">{k.name}</span>
-                      <span className="font-mono text-[11px] text-[#6B7280]">{k.key_prefix}••••</span>
+                      <span className="font-code text-xs text-[#8a8178]">{k.key_prefix}••••</span>
                       {k.revoked_at && <Badge tone="rose">Revoked</Badge>}
                     </div>
                     <div className="flex flex-wrap gap-1">
@@ -1261,13 +1270,16 @@ export function SettingsPage({
 
       case "updates":
         return <AppUpdateCard />;
+
+      case "legal":
+        return <PrivacyLegalCard />;
     }
   };
 
   return (
     <div className="space-y-4">
-      {/* Mobile Hevy-Style Centered Back Header */}
-      <div className="lg:hidden -mx-4 -mt-3.5 px-3 h-12 bg-[#121214] border-b border-white/[0.07] flex items-center justify-between">
+      {/* Mobile centered back header */}
+      <div className="lg:hidden -mx-4 -mt-3.5 px-3 h-12 bg-[#100f0d] border-b border-white/[0.07] flex items-center justify-between">
         <button
           type="button"
           onClick={() => {
@@ -1278,7 +1290,7 @@ export function SettingsPage({
             }
           }}
           aria-label={activeSection ? "Back to Settings" : "Back"}
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-[#F5F5F7] hover:bg-white/[0.08] cursor-pointer shrink-0"
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-[#f6f3ef] hover:bg-white/[0.08] cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -1313,8 +1325,8 @@ export function SettingsPage({
         maxWidth="max-w-lg"
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-2 rounded-xl bg-[#0C0C0E] border border-[#10B981]/30 p-3">
-            <code className="text-xs font-mono text-[#34D399] break-all flex-1">
+          <div className="flex items-center gap-2 rounded-xl bg-[#0d0c0a] border border-[#10B981]/30 p-3">
+            <code className="text-xs font-code text-[#34D399] break-all flex-1">
               {revealedKey}
             </code>
             <Button
@@ -1328,7 +1340,7 @@ export function SettingsPage({
               <Copy className="w-3.5 h-3.5" />
             </Button>
           </div>
-          <pre className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3 text-[11px] font-mono text-[#9CA3AF] overflow-x-auto">
+          <pre className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3 text-xs font-code text-[#a39a91] overflow-x-auto">
 {`curl -H "Authorization: Bearer ${revealedKey}" \\
   ${getPublicBaseUrl()}/api/v1/workouts/analytics/summary?days=30`}
           </pre>

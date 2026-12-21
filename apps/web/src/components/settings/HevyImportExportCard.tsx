@@ -121,11 +121,14 @@ export function HevyImportExportCard() {
       <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <FileSpreadsheet className="w-4 h-4 text-[#3B82F6]" />
+            <FileSpreadsheet className="w-4 h-4 text-accent" />
             <div>
-              <h2 className="text-base font-semibold text-white">Hevy CSV Import &amp; Export</h2>
-              <p className="text-xs text-[#9CA3AF]">
-                Lossless 14-column Hevy format across English, German, Spanish, French, Italian &amp; Portuguese locales.
+              <h2 className="text-lg font-bold text-white">CSV Import &amp; Export</h2>
+              <p className="text-xs text-[#a39a91]">
+                Move your own training history between apps using the common 14-column CSV layout.
+              </p>
+              <p className="mt-1 text-xs text-[#867d74]">
+                Anvil is an independent app. It is not affiliated with, sponsored or endorsed by Hevy. &ldquo;Hevy&rdquo; is a trademark of its owner and is used here only to describe file compatibility.
               </p>
             </div>
           </div>
@@ -163,23 +166,23 @@ export function HevyImportExportCard() {
           className={cn(
             "rounded-xl border-2 border-dashed p-8 text-center cursor-pointer transition-colors",
             dragging
-              ? "border-[#3B82F6] bg-[#3B82F6]/10"
-              : "border-white/15 bg-[#0C0C0E] hover:border-[#3B82F6]/50"
+              ? "border-accent bg-accent/10"
+              : "border-white/15 bg-[#0d0c0a] hover:border-accent/50"
           )}
         >
-          <Upload className="w-7 h-7 text-[#60A5FA] mx-auto mb-2" />
+          <Upload className="w-7 h-7 text-accent-soft mx-auto mb-2" />
           <div className="text-sm font-medium text-white">
             {loadingPreview
               ? "Analyzing CSV export..."
               : "Drop your Hevy workout_data.csv here or click to browse"}
           </div>
-          <div className="text-[11px] text-[#6B7280] mt-1">
+          <div className="text-xs text-[#8a8178] mt-1">
             Auto-creates custom exercises, preserves supersets &amp; decimals, deduplicates re-imports, and recalculates PRs.
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.06]">
-          <span className="text-xs text-[#9CA3AF]">
+          <span className="text-xs text-[#a39a91]">
             Want to bring your Hevy routine templates &amp; folders over too?
           </span>
           <Button
@@ -213,27 +216,27 @@ export function HevyImportExportCard() {
         {preview && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
-                <div className="text-[10px] uppercase text-[#6B7280]">New Workouts</div>
+              <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-3">
+                <div className="text-xs text-[#8a8178]">New Workouts</div>
                 <div className="font-mono text-lg font-bold text-[#34D399] tabular-nums">
                   {preview.workouts_imported}
                 </div>
               </div>
-              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
-                <div className="text-[10px] uppercase text-[#6B7280]">Duplicates</div>
+              <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-3">
+                <div className="text-xs text-[#8a8178]">Duplicates</div>
                 <div className="font-mono text-lg font-bold text-[#FBBF24] tabular-nums">
                   {preview.workouts_skipped_duplicate}
                 </div>
               </div>
-              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
-                <div className="text-[10px] uppercase text-[#6B7280]">Sets</div>
+              <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-3">
+                <div className="text-xs text-[#8a8178]">Sets</div>
                 <div className="font-mono text-lg font-bold text-white tabular-nums">
                   {preview.sets_imported}
                 </div>
               </div>
-              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
-                <div className="text-[10px] uppercase text-[#6B7280]">New Exercises</div>
-                <div className="font-mono text-lg font-bold text-[#60A5FA] tabular-nums">
+              <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-3">
+                <div className="text-xs text-[#8a8178]">New Exercises</div>
+                <div className="font-mono text-lg font-bold text-accent-soft tabular-nums">
                   {preview.exercises_created}
                 </div>
               </div>
@@ -241,10 +244,10 @@ export function HevyImportExportCard() {
 
             {preview.created_exercises.length > 0 && (
               <div className="space-y-1.5">
-                <div className="text-xs font-semibold text-[#9CA3AF]">
+                <div className="text-xs font-semibold text-[#a39a91]">
                   Auto-Created Custom Exercises
                 </div>
-                <div className="max-h-36 overflow-y-auto rounded-lg bg-[#0C0C0E] border border-white/[0.06] divide-y divide-white/[0.05]">
+                <div className="max-h-36 overflow-y-auto rounded-lg bg-[#0d0c0a] border border-white/[0.06] divide-y divide-white/[0.05]">
                   {preview.created_exercises.map((ex) => (
                     <div key={ex.name} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
                       <span className="text-white truncate">{ex.name}</span>
@@ -259,15 +262,15 @@ export function HevyImportExportCard() {
             )}
 
             <div className="space-y-1.5">
-              <div className="text-xs font-semibold text-[#9CA3AF]">
+              <div className="text-xs font-semibold text-[#a39a91]">
                 Workouts Detected ({preview.workouts_found})
               </div>
-              <div className="max-h-40 overflow-y-auto rounded-lg bg-[#0C0C0E] border border-white/[0.06] divide-y divide-white/[0.05]">
+              <div className="max-h-40 overflow-y-auto rounded-lg bg-[#0d0c0a] border border-white/[0.06] divide-y divide-white/[0.05]">
                 {preview.preview_workouts.slice(0, 20).map((w, idx) => (
                   <div key={idx} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
                       <div className="text-white truncate">{w.title}</div>
-                      <div className="text-[10px] font-mono text-[#6B7280]">
+                      <div className="text-xs font-mono text-[#8a8178]">
                         {new Date(w.start_time).toISOString().slice(0, 16).replace("T", " ")} UTC · {w.exercises_count} ex · {w.sets_count} sets
                       </div>
                     </div>
@@ -320,25 +323,25 @@ export function HevyImportExportCard() {
               Successfully synced your workout history and recalculated PRs.
             </div>
             <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
-                <span className="text-[#6B7280] block">Workouts Imported</span>
+              <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-3">
+                <span className="text-[#8a8178] block">Workouts Imported</span>
                 <span className="font-mono text-base font-bold text-white">{result.workouts_imported}</span>
               </div>
-              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
-                <span className="text-[#6B7280] block">Duplicates Skipped</span>
+              <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-3">
+                <span className="text-[#8a8178] block">Duplicates Skipped</span>
                 <span className="font-mono text-base font-bold text-[#FBBF24]">{result.workouts_skipped_duplicate}</span>
               </div>
-              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
-                <span className="text-[#6B7280] block">Sets Imported</span>
+              <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-3">
+                <span className="text-[#8a8178] block">Sets Imported</span>
                 <span className="font-mono text-base font-bold text-white">{result.sets_imported}</span>
               </div>
-              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
-                <span className="text-[#6B7280] block">PRs Recalculated</span>
+              <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-3">
+                <span className="text-[#8a8178] block">PRs Recalculated</span>
                 <span className="font-mono text-base font-bold text-[#34D399]">{result.prs_calculated}</span>
               </div>
-              <div className="col-span-2 rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
-                <span className="text-[#6B7280] block">Custom Exercises Created</span>
-                <span className="font-mono text-base font-bold text-[#60A5FA]">{result.exercises_created}</span>
+              <div className="col-span-2 rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-3">
+                <span className="text-[#8a8178] block">Custom Exercises Created</span>
+                <span className="font-mono text-base font-bold text-accent-soft">{result.exercises_created}</span>
               </div>
             </div>
             <Button className="w-full" onClick={() => setResult(null)}>

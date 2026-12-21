@@ -8,6 +8,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -171,7 +172,7 @@ export const userAiSettings = pgTable("user_ai_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
-// 2. Nutrition, Hydration & Body Metrics (SparkyFitness Core)
+// 2. Nutrition, Hydration & Body Metrics 
 export const nutritionGoals = pgTable(
   "nutrition_goals",
   {
@@ -358,7 +359,7 @@ export const bodyMetrics = pgTable(
   (table) => [index("body_metrics_user_date_idx").on(table.userId, table.recordedDate)]
 );
 
-// 3. Workouts, Routines & PR Engine (Hevy Clone Core)
+// 3. Workouts, Routines & PR Engine 
 export const exercises = pgTable(
   "exercises",
   {
@@ -667,4 +668,44 @@ export const postComments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index("post_comments_post_created_idx").on(table.postId, table.createdAt)]
+);
+
+
+// ---------------------------------------------------------------------------
+// 5. Moderation (user blocking + content reports; required for app-store UGC policy)
+// ---------------------------------------------------------------------------
+export const userBlocks = pgTable(
+  "user_blocks",
+  {
+    blockerId: uuid("blocker_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    blockedId: uuid("blocked_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.blockerId, table.blockedId] }),
+    index("user_blocks_blocked_idx").on(table.blockedId),
+  ]
+);
+
+export const contentReports = pgTable(
+  "content_reports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetType: text("target_type").notNull().$type<"user" | "post" | "comment">(),
+    targetId: uuid("target_id").notNull(),
+    targetUserId: uuid("target_user_id").references(() => users.id, { onDelete: "set null" }),
+    reason: text("reason").notNull(),
+    details: text("details"),
+    status: text("status").notNull().default("open").$type<"open" | "resolved" | "dismissed">(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (table) => [index("content_reports_status_idx").on(table.status, table.createdAt)]
 );

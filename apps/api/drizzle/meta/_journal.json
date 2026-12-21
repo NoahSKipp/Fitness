@@ -43,6 +43,13 @@
       "when": 1797825000000,
       "tag": "0005_social_privacy_and_wear_telemetry",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797830000000,
+      "tag": "0006_moderation",
+      "breakpoints": true
     }
   ]
 }

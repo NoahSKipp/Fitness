@@ -22,20 +22,20 @@ function ProgressBar({
     <div className="space-y-1">
       <div className={cn("flex items-baseline justify-between gap-x-2 text-xs", compact && "flex-col gap-y-0.5")}>
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <span className={cn("font-medium", compact ? "text-[#9CA3AF] text-[11px]" : "text-[#E5E7EB]")}>
+          <span className={cn("font-medium", compact ? "text-[#a39a91] text-xs" : "text-[#ece7e1]")}>
             {label}
           </span>
           {!compact && target > 0 && (
-            <span className={cn("text-[10px] font-mono tabular-nums", over ? "text-[#FB7185]" : "text-[#6B7280]")}>
+            <span className={cn("text-xs font-mono tabular-nums", over ? "text-[#FB7185]" : "text-[#8a8178]")}>
               {over ? `${Math.abs(delta)}${unit} over` : `${delta}${unit} left`}
             </span>
           )}
         </div>
-        <span className="font-mono tabular-nums text-[11px] whitespace-nowrap shrink-0">
+        <span className="font-mono tabular-nums text-xs whitespace-nowrap shrink-0">
           <span className={over ? "text-[#FB7185] font-semibold" : "text-white font-semibold"}>
             {Math.round(value)}
           </span>
-          <span className="text-[#6B7280]">
+          <span className="text-[#8a8178]">
             /{Math.round(target)}
             {unit}
           </span>
@@ -89,20 +89,20 @@ export function MacroRings({
 
   return (
     <div className="space-y-4 font-nutrition">
-      {/* SparkyFitness-style Goal − Food = Remaining strip */}
-      <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-3 py-2 text-center">
+      {/* Goal − Food = Remaining strip */}
+      <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2 text-center">
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-[#6B7280]">Goal</div>
+          <div className="text-xs text-[#8a8178]">Goal</div>
           <div className="font-mono text-sm font-bold text-white tabular-nums">{goal.toLocaleString()}</div>
         </div>
         <span className="text-sm font-mono text-[#4B5563]">−</span>
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-[#6B7280]">Food</div>
-          <div className="font-mono text-sm font-bold text-[#60A5FA] tabular-nums">{food.toLocaleString()}</div>
+          <div className="text-xs text-[#8a8178]">Food</div>
+          <div className="font-mono text-sm font-bold text-accent-soft tabular-nums">{food.toLocaleString()}</div>
         </div>
         <span className="text-sm font-mono text-[#4B5563]">=</span>
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-[#6B7280]">
+          <div className="text-xs text-[#8a8178]">
             {isOver ? "Over" : "Remaining"}
           </div>
           <div
@@ -133,7 +133,7 @@ export function MacroRings({
               cy="70"
               r={radius}
               fill="none"
-              stroke={isOver ? "#F43F5E" : "#3B82F6"}
+              stroke={isOver ? "#F43F5E" : "#ff6b2c"}
               strokeWidth="12"
               strokeLinecap="round"
               strokeDasharray={circumference}
@@ -150,10 +150,10 @@ export function MacroRings({
             >
               {Math.abs(remaining).toLocaleString()}
             </span>
-            <span className="text-[10px] uppercase tracking-wider text-[#9CA3AF] mt-1">
+            <span className="text-xs text-[#a39a91] mt-1">
               {isOver ? "kcal over" : "kcal left"}
             </span>
-            <span className="text-[11px] font-mono text-[#6B7280] tabular-nums mt-0.5">
+            <span className="text-xs font-mono text-[#8a8178] tabular-nums mt-0.5">
               {Math.round(clamped * 100)}% of goal
             </span>
           </div>
@@ -176,7 +176,7 @@ export function MacroRings({
           value={totals.sodium_mg}
           target={target.sodium_mg}
           unit="mg"
-          color="#9CA3AF"
+          color="#a39a91"
           compact
         />
       </div>

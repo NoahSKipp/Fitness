@@ -36,13 +36,13 @@ export function RestTimerBar() {
   const pct = Math.max(0, Math.min(100, (remaining / Math.max(1, restTimer.totalSeconds)) * 100));
 
   return (
-    <div className="border-t border-[#0085FF]/30 bg-[#121214] px-4 py-3 shrink-0">
+    <div className="animate-fade-up border-t border-accent/30 bg-[#100f0d] px-4 py-3 shrink-0 safe-pb">
       <div className="flex items-center justify-between gap-3 mb-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Timer className="w-4 h-4 text-[#0085FF] shrink-0" />
+          <Timer className="w-5 h-5 text-accent shrink-0" />
           <div className="min-w-0">
-            <div className="text-[11px] text-[#8E8E93] truncate">{restTimer.exerciseName}</div>
-            <div className="font-mono text-lg font-bold text-white tabular-nums leading-tight">
+            <div className="text-sm font-medium text-[#a39a91] truncate">Rest · {restTimer.exerciseName}</div>
+            <div className={`text-2xl font-extrabold tabular-nums leading-tight transition-colors ${remaining <= 5 ? "text-accent" : "text-white"}`}>
               {formatDuration(remaining)}
             </div>
           </div>
@@ -61,7 +61,7 @@ export function RestTimerBar() {
       </div>
       <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
         <div
-          className="h-full rounded-full bg-[#0085FF] transition-all duration-200"
+          className="h-full rounded-full bg-accent transition-[width] duration-300 ease-linear"
           style={{ width: `${pct}%` }}
         />
       </div>

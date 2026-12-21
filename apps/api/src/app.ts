@@ -73,9 +73,9 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
       openapi: "3.1.0",
       info: {
         title: "Anvil Unified Fitness & Nutrition API",
-        version: "0.9.0",
+        version: "0.10.0",
         description:
-          "AI-first REST API combining SparkyFitness nutrition/AI meal logging with a high-precision Hevy-style strength tracking & routine engine. Authenticate using a Web Session JWT or a scoped API key (`Authorization: Bearer anv_...`).",
+          "AI-first REST API for strength tracking, routines, personal records, nutrition and AI meal logging. Authenticate using a Web Session JWT or a scoped API key (`Authorization: Bearer anv_...`).",
       },
       servers: [{ url: "/", description: "Current host" }],
       tags: [
@@ -92,7 +92,7 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
         { name: "Workouts", description: "Active workout drafts, history, programmatic logging & PR detection" },
         { name: "Body Metrics", description: "Weight, body fat %, and circumference measurements" },
         { name: "Health Connect", description: "Android Health Connect daily sync & summaries" },
-        { name: "Social", description: "Hevy-style friends, workout feed, likes, comments & copy-routine" },
+        { name: "Social", description: "Friends, workout feed, likes, comments & copy-routine" },
         { name: "Analytics", description: "Muscle volume, streaks, 1RM trends & unified correlations" },
       ],
       components: {

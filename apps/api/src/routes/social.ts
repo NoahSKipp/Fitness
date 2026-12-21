@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq, gte, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
+  contentReports,
   exercises,
   friendships,
   personalRecords,
@@ -11,6 +12,7 @@ import {
   routineExercises,
   routines,
   routineSets,
+  userBlocks,
   users,
   workoutExercises,
   workoutPosts,
@@ -19,6 +21,12 @@ import {
 } from "../db/schema.js";
 import { getDb } from "../db/client.js";
 import { buildExerciseTimeline } from "../services/workout-telemetry.js";
+import {
+  excludeIds,
+  getBlockedPeerIds,
+  isBlockedEitherWay,
+  severFriendship,
+} from "../services/moderation.js";
 
 function serializePublicUser(u: {
   id: string;
@@ -107,6 +115,7 @@ async function enrichPosts(
     .innerJoin(users, eq(postComments.userId, users.id))
     .where(inArray(postComments.postId, postIds))
     .orderBy(desc(postComments.createdAt));
+  const blockedForComments = new Set(await getBlockedPeerIds(viewerId));
 
   const commentCounts = new Map<string, number>();
   const recentComments = new Map<
@@ -119,6 +128,7 @@ async function enrichPosts(
     }>
   >();
   for (const c of commentRows) {
+    if (blockedForComments.has(c.userId)) continue;
     commentCounts.set(c.postId, (commentCounts.get(c.postId) ?? 0) + 1);
     const list = recentComments.get(c.postId) ?? [];
     if (list.length < 3) {
@@ -374,7 +384,8 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       const db = getDb();
       const me = request.auth.userId;
       const { scope, limit, offset } = request.query;
-      const friendIds = await getAcceptedFriendIds(me);
+      const blockedIds = await getBlockedPeerIds(me);
+      const friendIds = (await getAcceptedFriendIds(me)).filter((id) => !blockedIds.includes(id));
 
       // Whole-profile privacy: non-friends cannot see posts from private profiles in Discover All
       const privateUserRows = await db
@@ -423,10 +434,18 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         whereCond = and(isNotNull(workoutPosts.workoutId), or(...visibleParts));
       }
 
+      const notBlocked =
+        blockedIds.length > 0
+          ? sql`${workoutPosts.userId} NOT IN (${sql.join(
+              blockedIds.map((id) => sql`${id}`),
+              sql`, `
+            )})`
+          : undefined;
+
       const rows = await db
         .select()
         .from(workoutPosts)
-        .where(whereCond)
+        .where(notBlocked ? and(whereCond, notBlocked) : whereCond)
         .orderBy(desc(workoutPosts.createdAt))
         .limit(limit)
         .offset(offset);
@@ -635,7 +654,8 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request) => {
       const db = getDb();
-      const rows = await db
+      const blockedIds = new Set(await getBlockedPeerIds(request.auth.userId));
+      const rows = (await db
         .select({
           id: postComments.id,
           content: postComments.content,
@@ -648,7 +668,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         .from(postComments)
         .innerJoin(users, eq(postComments.userId, users.id))
         .where(eq(postComments.postId, request.params.id))
-        .orderBy(postComments.createdAt);
+        .orderBy(postComments.createdAt)).filter((r) => !blockedIds.has(r.userId));
 
       return {
         comments: rows.map((r) => ({
@@ -681,6 +701,17 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       const db = getDb();
       const me = request.auth.userId;
+      const [target] = await db
+        .select({ userId: workoutPosts.userId })
+        .from(workoutPosts)
+        .where(eq(workoutPosts.id, request.params.id))
+        .limit(1);
+      if (target && (await isBlockedEitherWay(me, target.userId))) {
+        return reply.code(403).send({
+          error: "blocked",
+          message: "You can't interact with this athlete.",
+        });
+      }
       const [created] = await db
         .insert(postComments)
         .values({
@@ -910,7 +941,8 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         .where(ne(users.id, me))
         .limit(30);
 
-      const discover = allOthers
+      const blockedIds = await getBlockedPeerIds(me);
+      const discover = excludeIds(allOthers, blockedIds)
         .filter((u) => !excludedDiscover.has(u.id))
         .map(serializePublicUser);
 
@@ -959,7 +991,8 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         )
         .limit(25);
 
-      return { users: rows.map(serializePublicUser) };
+      const blockedIds = await getBlockedPeerIds(me);
+      return { users: excludeIds(rows, blockedIds).map(serializePublicUser) };
     }
   );
 
@@ -980,6 +1013,11 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       const targetId = request.body.user_id;
       if (targetId === me) {
         return reply.code(400).send({ error: "invalid_request", message: "Cannot add yourself." });
+      }
+      if (await isBlockedEitherWay(me, targetId)) {
+        return reply
+          .code(403)
+          .send({ error: "blocked", message: "You can't send a request to this athlete." });
       }
 
       const [existing] = await db
@@ -1083,7 +1121,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: [app.authenticate([], { jwtOnly: true })],
       schema: {
         tags: ["Social"],
-        summary: "Get a Hevy-style athlete profile with stats and visible workout posts",
+        summary: "Get an athlete profile with stats and visible workout posts",
         security: [{ bearerAuth: [] }],
         params: z.object({ userId: z.uuid() }),
       },
@@ -1105,7 +1143,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         .from(users)
         .where(eq(users.id, targetId))
         .limit(1);
-      if (!target) {
+      if (!target || (targetId !== me && (await isBlockedEitherWay(me, targetId)))) {
         return reply.code(404).send({ error: "not_found", message: "Athlete not found." });
       }
 
@@ -1196,6 +1234,174 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         friendship_id: friendshipId,
         posts,
       };
+    }
+  );
+
+  // ── Moderation: block + report (Google Play UGC policy) ──────────────
+  app.get(
+    "/blocks",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: { tags: ["Social"], summary: "List users I have blocked", security: [{ bearerAuth: [] }] },
+    },
+    async (request) => {
+      const db = getDb();
+      const rows = await db
+        .select({
+          id: users.id,
+          displayName: users.displayName,
+          username: users.username,
+          bio: users.bio,
+          avatarUrl: users.avatarUrl,
+        })
+        .from(userBlocks)
+        .innerJoin(users, eq(users.id, userBlocks.blockedId))
+        .where(eq(userBlocks.blockerId, request.auth.userId));
+      return { users: rows.map(serializePublicUser) };
+    }
+  );
+
+  app.post(
+    "/blocks/:userId",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Social"],
+        summary: "Block a user (removes any friendship)",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ userId: z.uuid() }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const me = request.auth.userId;
+      const targetId = request.params.userId;
+      if (targetId === me) {
+        return reply.code(400).send({ error: "invalid_request", message: "You can't block yourself." });
+      }
+      const [target] = await db.select({ id: users.id }).from(users).where(eq(users.id, targetId)).limit(1);
+      if (!target) {
+        return reply.code(404).send({ error: "not_found", message: "Athlete not found." });
+      }
+      await db.insert(userBlocks).values({ blockerId: me, blockedId: targetId }).onConflictDoNothing();
+      await severFriendship(me, targetId);
+      return { blocked: true };
+    }
+  );
+
+  app.delete(
+    "/blocks/:userId",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Social"],
+        summary: "Unblock a user",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ userId: z.uuid() }),
+      },
+    },
+    async (request) => {
+      await getDb()
+        .delete(userBlocks)
+        .where(
+          and(
+            eq(userBlocks.blockerId, request.auth.userId),
+            eq(userBlocks.blockedId, request.params.userId)
+          )
+        );
+      return { blocked: false };
+    }
+  );
+
+  app.post(
+    "/reports",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Social"],
+        summary: "Report a user, post or comment for review",
+        security: [{ bearerAuth: [] }],
+        body: z.object({
+          target_type: z.enum(["user", "post", "comment"]),
+          target_id: z.uuid(),
+          reason: z.enum(["spam", "harassment", "inappropriate", "impersonation", "other"]),
+          details: z.string().trim().max(1000).optional(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const me = request.auth.userId;
+      const { target_type, target_id, reason, details } = request.body;
+
+      let targetUserId: string | null = null;
+      if (target_type === "user") {
+        const [u] = await db.select({ id: users.id }).from(users).where(eq(users.id, target_id)).limit(1);
+        targetUserId = u?.id ?? null;
+      } else if (target_type === "post") {
+        const [r] = await db
+          .select({ userId: workoutPosts.userId })
+          .from(workoutPosts)
+          .where(eq(workoutPosts.id, target_id))
+          .limit(1);
+        targetUserId = r?.userId ?? null;
+      } else {
+        const [r] = await db
+          .select({ userId: postComments.userId })
+          .from(postComments)
+          .where(eq(postComments.id, target_id))
+          .limit(1);
+        targetUserId = r?.userId ?? null;
+      }
+      if (!targetUserId) {
+        return reply.code(404).send({ error: "not_found", message: "Nothing to report here." });
+      }
+      if (targetUserId === me) {
+        return reply.code(400).send({ error: "invalid_request", message: "You can't report yourself." });
+      }
+
+      const [created] = await db
+        .insert(contentReports)
+        .values({
+          reporterId: me,
+          targetType: target_type,
+          targetId: target_id,
+          targetUserId,
+          reason,
+          details: details || null,
+        })
+        .returning({ id: contentReports.id });
+      return reply.code(201).send({ id: created.id, status: "open" });
+    }
+  );
+
+  app.get(
+    "/reports",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Social"],
+        summary: "List open content reports (admin only)",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const [me] = await db
+        .select({ isAdmin: users.isAdmin })
+        .from(users)
+        .where(eq(users.id, request.auth.userId))
+        .limit(1);
+      if (!me?.isAdmin) {
+        return reply.code(403).send({ error: "forbidden", message: "Admins only." });
+      }
+      const rows = await db
+        .select()
+        .from(contentReports)
+        .where(eq(contentReports.status, "open"))
+        .orderBy(desc(contentReports.createdAt))
+        .limit(200);
+      return { reports: rows };
     }
   );
 };

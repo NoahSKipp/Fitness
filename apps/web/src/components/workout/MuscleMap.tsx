@@ -48,7 +48,7 @@ const MUSCLE_TO_SLUGS: Record<MuscleGroup, Slug[]> = {
 
 const NEUTRAL_BODY_PARTS: Slug[] = ["head", "neck", "hands", "feet", "knees", "ankles"];
 const HIDDEN_PARTS: Slug[] = ["hair"];
-const HEATMAP_TIERS = ["#1B4D89", "#0C6FD1", "#0085FF"] as const;
+const HEATMAP_TIERS = ["#6b3419", "#c4511f", "#ff6b2c"] as const;
 
 function buildBodyData({
   primaryMuscle,
@@ -64,7 +64,7 @@ function buildBodyData({
   for (const slug of NEUTRAL_BODY_PARTS) {
     bySlug.set(slug, {
       slug,
-      styles: { fill: "#3A3A3C" },
+      styles: { fill: "#3d3834" },
     });
   }
 
@@ -105,8 +105,8 @@ function buildBodyData({
     for (const slug of MUSCLE_TO_SLUGS[sec] ?? []) {
       bySlug.set(slug, {
         slug,
-        color: "#225A9E",
-        styles: { fill: "#225A9E" },
+        color: "#8a4524",
+        styles: { fill: "#8a4524" },
       });
     }
   }
@@ -115,8 +115,8 @@ function buildBodyData({
     for (const slug of MUSCLE_TO_SLUGS[primaryMuscle] ?? []) {
       bySlug.set(slug, {
         slug,
-        color: "#0085FF",
-        styles: { fill: "#0085FF" },
+        color: "#ff6b2c",
+        styles: { fill: "#ff6b2c" },
       });
     }
   }
@@ -147,7 +147,7 @@ export function MiniMuscleSilhouette({
         gender="male"
         scale={0.12}
         border="none"
-        defaultFill="#2C2C2E"
+        defaultFill="#2e2a26"
         hiddenParts={HIDDEN_PARTS}
       />
       <Body
@@ -156,7 +156,7 @@ export function MiniMuscleSilhouette({
         gender="male"
         scale={0.12}
         border="none"
-        defaultFill="#2C2C2E"
+        defaultFill="#2e2a26"
         hiddenParts={HIDDEN_PARTS}
       />
     </div>
@@ -190,7 +190,7 @@ export function MuscleMap({
   return (
     <div
       className={cn(
-        !frameless && "rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5",
+        !frameless && "rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5",
         className
       )}
     >
@@ -212,11 +212,11 @@ export function MuscleMap({
             gender="male"
             scale={0.65}
             border="#48484A"
-            defaultFill="#2C2C2E"
+            defaultFill="#2e2a26"
             hiddenParts={HIDDEN_PARTS}
           />
           {!hideLegend && (
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6E6E73] mt-1.5">
+            <span className="text-xs font-semibold text-[#867d74] mt-1.5">
               Front
             </span>
           )}
@@ -234,11 +234,11 @@ export function MuscleMap({
             gender="male"
             scale={0.65}
             border="#48484A"
-            defaultFill="#2C2C2E"
+            defaultFill="#2e2a26"
             hiddenParts={HIDDEN_PARTS}
           />
           {!hideLegend && (
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6E6E73] mt-1.5">
+            <span className="text-xs font-semibold text-[#867d74] mt-1.5">
               Back
             </span>
           )}
@@ -246,15 +246,15 @@ export function MuscleMap({
       </div>
 
       {!hideLegend && (
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11px]">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-xs">
           {activeMuscles ? (
             activeList.length > 0 ? (
               activeList.slice(0, 6).map(([muscle, count]) => (
-                <span key={muscle} className="inline-flex items-center gap-1.5 text-[#E5E7EB]">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#0085FF]" />
+                <span key={muscle} className="inline-flex items-center gap-1.5 text-[#ece7e1]">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-accent" />
                   <span>
                     {MUSCLE_GROUP_LABELS[muscle] ?? muscle}{" "}
-                    <span className="text-[#8E8E93] tabular-nums">({count})</span>
+                    <span className="text-[#a39a91] tabular-nums">({count})</span>
                   </span>
                 </span>
               ))
@@ -262,14 +262,14 @@ export function MuscleMap({
           ) : (
             <>
               {primaryMuscle && (
-                <span className="inline-flex items-center gap-1.5 text-[#E5E7EB]">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#0085FF]" />
+                <span className="inline-flex items-center gap-1.5 text-[#ece7e1]">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-accent" />
                   Primary: <strong>{MUSCLE_GROUP_LABELS[primaryMuscle]}</strong>
                 </span>
               )}
               {visibleSecondary.length > 0 && (
-                <span className="inline-flex items-center gap-1.5 text-[#8E8E93]">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#225A9E] border border-[#0085FF]/40" />
+                <span className="inline-flex items-center gap-1.5 text-[#a39a91]">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#8a4524] border border-accent/40" />
                   Secondary: {visibleSecondary.map((m) => MUSCLE_GROUP_LABELS[m]).join(", ")}
                 </span>
               )}

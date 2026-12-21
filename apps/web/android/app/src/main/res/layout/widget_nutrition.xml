@@ -23,7 +23,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:text="Nutrition"
-            android:textColor="#F5F5F7"
+            android:textColor="#F6F3EF"
             android:textSize="14.5sp" />
 
         <TextView
@@ -38,7 +38,7 @@
             android:paddingEnd="7dp"
             android:paddingBottom="2dp"
             android:text="Training"
-            android:textColor="#8E8E93"
+            android:textColor="#A39A91"
             android:textSize="9.5sp" />
 
         <TextView
@@ -94,7 +94,7 @@
             android:fontFamily="sans-serif"
             android:maxLines="1"
             android:text="/ 2,400 kcal"
-            android:textColor="#8E8E93"
+            android:textColor="#A39A91"
             android:textSize="11sp" />
 
         <TextView
@@ -105,7 +105,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="560 left"
-            android:textColor="#0085FF"
+            android:textColor="#FF6B2C"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -140,7 +140,7 @@
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
                 android:text="Protein"
-                android:textColor="#8E8E93"
+                android:textColor="#A39A91"
                 android:textSize="9.5sp" />
 
             <TextView
@@ -152,7 +152,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="142 / 180g"
-                android:textColor="#F5F5F7"
+                android:textColor="#F6F3EF"
                 android:textSize="10.5sp" />
 
             <ProgressBar
@@ -181,7 +181,7 @@
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
                 android:text="Carbs"
-                android:textColor="#8E8E93"
+                android:textColor="#A39A91"
                 android:textSize="9.5sp" />
 
             <TextView
@@ -193,7 +193,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="195 / 260g"
-                android:textColor="#F5F5F7"
+                android:textColor="#F6F3EF"
                 android:textSize="10.5sp" />
 
             <ProgressBar
@@ -221,7 +221,7 @@
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
                 android:text="Fat"
-                android:textColor="#8E8E93"
+                android:textColor="#A39A91"
                 android:textSize="9.5sp" />
 
             <TextView
@@ -233,7 +233,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="54 / 75g"
-                android:textColor="#F5F5F7"
+                android:textColor="#F6F3EF"
                 android:textSize="10.5sp" />
 
             <ProgressBar
@@ -265,7 +265,7 @@
             android:fontFamily="sans-serif"
             android:maxLines="1"
             android:text="Water: 1.8 / 2.5 L"
-            android:textColor="#8E8E93"
+            android:textColor="#A39A91"
             android:textSize="10sp" />
 
         <TextView

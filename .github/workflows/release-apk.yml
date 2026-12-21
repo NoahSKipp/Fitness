@@ -93,13 +93,13 @@ jobs:
           APP_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleRelease :wear:assembleRelease --no-daemon
+          ./gradlew :app:assembleSelfhostRelease :wear:assembleRelease --no-daemon
 
       - name: Verify APK signatures and generate SHA-256 checksums
         id: pkg
         run: |
           TAG="${{ steps.ver.outputs.tag_name }}"
-          PHONE_SRC="apps/web/android/app/build/outputs/apk/release/app-release.apk"
+          PHONE_SRC="apps/web/android/app/build/outputs/apk/selfhost/release/app-selfhost-release.apk"
           PHONE_OUT="anvil-${TAG}-release.apk"
           WEAR_SRC="apps/web/android/wear/build/outputs/apk/release/wear-release.apk"
           WEAR_OUT="anvil-wear-${TAG}-release.apk"

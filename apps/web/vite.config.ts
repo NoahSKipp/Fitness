@@ -12,7 +12,7 @@ const isCapacitor = process.env.CAPACITOR_BUILD === "true";
 
 export default defineConfig({
   define: {
-    __APP_VERSION__: JSON.stringify(pkg.version ?? "0.9.0"),
+    __APP_VERSION__: JSON.stringify(pkg.version ?? "0.10.0"),
   },
   plugins: [
     react(),
@@ -26,8 +26,8 @@ export default defineConfig({
               name: "Anvil",
               short_name: "Anvil",
               description: "Anvil",
-              theme_color: "#121214",
-              background_color: "#000000",
+              theme_color: "#100f0d",
+              background_color: "#0a0908",
               display: "standalone",
               orientation: "portrait",
               start_url: "/",

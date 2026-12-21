@@ -1,8 +1,8 @@
 {
   "name": "anvil",
   "private": true,
-  "version": "0.9.0",
-  "description": "Self-hosted unified fitness & nutrition platform (SparkyFitness + Hevy hybrid)",
+  "version": "0.10.0",
+  "description": "Self-hosted strength training & nutrition tracker",
   "packageManager": "pnpm@10.0.0",
   "engines": {
     "node": ">=22.0.0"
@@ -11,7 +11,7 @@
     "dev": "pnpm --parallel --filter @anvil/api --filter @anvil/web dev",
     "build": "pnpm --filter @anvil/shared build && pnpm --filter @anvil/api build && pnpm --filter @anvil/web build",
     "typecheck": "pnpm --filter @anvil/shared typecheck && pnpm --filter @anvil/api typecheck && pnpm --filter @anvil/web typecheck",
-    "test": "pnpm --filter @anvil/api test",
+    "test": "pnpm --filter @anvil/api test && pnpm --filter @anvil/web test",
     "db:generate": "pnpm --filter @anvil/api db:generate",
     "db:migrate": "pnpm --filter @anvil/api db:migrate",
     "db:seed": "pnpm --filter @anvil/api db:seed"

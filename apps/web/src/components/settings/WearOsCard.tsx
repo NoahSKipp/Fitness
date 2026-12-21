@@ -18,6 +18,7 @@ import {
 import { useAuthStore } from "../../stores/auth-store";
 import { Badge, Button, Card, cn, useToast } from "../ui/primitives";
 import { WearInstallerModal } from "./WearInstallerModal";
+import { FEATURES } from "../../lib/build-channel";
 
 const FALLBACK_WEAR_RELEASE_URL = "https://github.com/NoahSKipp/Fitness/releases/latest";
 
@@ -71,6 +72,10 @@ export function WearOsCard() {
     if (nativeSupported) {
       void scanNodes(true);
     }
+    if (!FEATURES.watchSideloadInstaller) {
+      setLoadingAsset(false);
+      return;
+    }
     setLoadingAsset(true);
     void checkForAppUpdate()
       .then((res) => setWearAsset(res.wearApkAsset))
@@ -82,10 +87,10 @@ export function WearOsCard() {
     <Card className="p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Watch className="w-4 h-4 text-[#0085FF]" />
+          <Watch className="w-4 h-4 text-accent" />
           <div>
             <h2 className="text-base font-semibold text-white">Wear OS Companion</h2>
-            <p className="text-xs text-[#9CA3AF]">
+            <p className="text-xs text-[#a39a91]">
               Browse routines, start workouts, log sets, run haptic rest timers, and record live heart rate timelines on your watch.
             </p>
           </div>
@@ -105,12 +110,12 @@ export function WearOsCard() {
         )}
       </div>
 
-      <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 text-xs text-[#9CA3AF] space-y-2">
+      <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5 text-xs text-[#a39a91] space-y-2">
         <div className="flex items-start gap-2">
           <Heart className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
           <span>
             When a Wear OS watch running Anvil is connected during a workout, live BPM streams to the phone logger and an{" "}
-            <strong className="text-[#E5E7EB]">Avg HR + Exercise Timeline</strong> chart is automatically saved to your workout and social feed card.
+            <strong className="text-[#ece7e1]">Avg HR + Exercise Timeline</strong> chart is automatically saved to your workout and social feed card.
           </span>
         </div>
         {nativeSupported && nodes.length > 0 && (
@@ -119,7 +124,7 @@ export function WearOsCard() {
               <span
                 key={n.id}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
+                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
                   n.hasAnvilApp
                     ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-300"
                     : "bg-amber-500/15 border-amber-500/25 text-amber-300"
@@ -143,14 +148,16 @@ export function WearOsCard() {
       <div className="flex flex-wrap items-center gap-2">
         {nativeSupported ? (
           <>
-            <Button size="sm" onClick={() => setInstallerOpen(true)}>
-              {watchHasApp ? (
-                <Download className="w-3.5 h-3.5" />
-              ) : (
-                <Sparkles className="w-3.5 h-3.5" />
-              )}
-              {watchHasApp ? "Update Watch App" : "Automatic Watch Installer"}
-            </Button>
+            {FEATURES.watchSideloadInstaller && (
+              <Button size="sm" onClick={() => setInstallerOpen(true)}>
+                {watchHasApp ? (
+                  <Download className="w-3.5 h-3.5" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5" />
+                )}
+                {watchHasApp ? "Update Watch App" : "Automatic Watch Installer"}
+              </Button>
+            )}
             {watchHasApp && (
               <Button
                 size="sm"
@@ -175,7 +182,7 @@ export function WearOsCard() {
               href={wearAsset?.url ?? FALLBACK_WEAR_RELEASE_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1C1C1E] hover:bg-[#262629] border border-white/[0.06] px-3 h-8 text-xs font-medium text-[#D4D4D8] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1d1a18] hover:bg-[#282421] border border-white/[0.06] px-3 h-8 text-xs font-medium text-[#d8d0c8] transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
               {wearAsset ? `Manual APK (${formatBytes(wearAsset.sizeBytes)})` : "Manual APK"}
@@ -186,7 +193,7 @@ export function WearOsCard() {
             href={wearAsset?.url ?? FALLBACK_WEAR_RELEASE_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0085FF] hover:bg-[#1A94FF] px-3.5 py-2 text-xs font-semibold text-white transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-accent hover:bg-accent-hover px-3.5 py-2 text-xs font-semibold text-on-accent transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             {wearAsset
@@ -203,7 +210,7 @@ export function WearOsCard() {
         <button
           type="button"
           onClick={() => setGuideOpen((v) => !v)}
-          className="flex items-center gap-1.5 text-xs font-semibold text-[#9CA3AF] hover:text-white cursor-pointer"
+          className="flex items-center gap-1.5 text-xs font-semibold text-[#a39a91] hover:text-white cursor-pointer"
         >
           {guideOpen ? (
             <ChevronDown className="w-3.5 h-3.5" />
@@ -214,7 +221,7 @@ export function WearOsCard() {
         </button>
 
         {guideOpen && (
-          <div className="mt-3 rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 space-y-2.5 text-xs text-[#D4D4D8]">
+          <div className="mt-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5 space-y-2.5 text-xs text-[#d8d0c8]">
             <ol className="space-y-2 pl-4 list-decimal leading-relaxed">
               <li>
                 <strong className="text-white">Connect to the same Wi-Fi:</strong> On your watch, open{" "}
@@ -222,13 +229,13 @@ export function WearOsCard() {
               </li>
               <li>
                 <strong className="text-white">Enable Developer options:</strong>
-                <ul className="mt-1 space-y-1 pl-4 list-disc text-[#9CA3AF]">
+                <ul className="mt-1 space-y-1 pl-4 list-disc text-[#a39a91]">
                   <li>
-                    <strong className="text-[#E5E7EB]">Samsung Galaxy Watch:</strong>{" "}
+                    <strong className="text-[#ece7e1]">Samsung Galaxy Watch:</strong>{" "}
                     <em>Settings → About watch → Software information</em> → tap <em>Software version</em> 7×.
                   </li>
                   <li>
-                    <strong className="text-[#E5E7EB]">Pixel Watch / Wear OS 3–5:</strong>{" "}
+                    <strong className="text-[#ece7e1]">Pixel Watch / Wear OS 3–5:</strong>{" "}
                     <em>Settings → System → About → Versions</em> → tap <em>Build number</em> 7×.
                   </li>
                 </ul>
@@ -240,22 +247,22 @@ export function WearOsCard() {
               </li>
               <li>
                 <strong className="text-white">One-time pairing:</strong> Tap <em>Pair new device</em> on the watch, enter the Pairing IP, Port &amp; 6-digit code in the{" "}
-                <strong className="text-[#60A5FA]">Automatic Watch Installer</strong>, then enter the main Wireless debugging port to push &amp; launch Anvil.
+                <strong className="text-accent-soft">Automatic Watch Installer</strong>, then enter the main Wireless debugging port to push &amp; launch Anvil.
               </li>
               <li>
                 <strong className="text-white">After installing:</strong> Tap <em>Allow</em> for Body Sensors / Heart Rate on the watch, then turn <em>Wireless debugging</em> OFF to save battery.
               </li>
             </ol>
             {!nativeSupported && (
-              <p className="text-[11px] text-[#8E8E93] pt-1 border-t border-white/[0.06]">
-                Open the <strong className="text-[#D4D4D8]">Anvil Android app</strong> on your phone to use the one-tap Automatic Watch Installer directly over Wi-Fi, or install the APK manually with <code>adb install</code>.
+              <p className="text-xs text-[#a39a91] pt-1 border-t border-white/[0.06]">
+                Open the <strong className="text-[#d8d0c8]">Anvil Android app</strong> on your phone to use the one-tap Automatic Watch Installer directly over Wi-Fi, or install the APK manually with <code>adb install</code>.
               </p>
             )}
           </div>
         )}
       </div>
 
-      {nativeSupported && (
+      {nativeSupported && FEATURES.watchSideloadInstaller && (
         <WearInstallerModal
           open={installerOpen}
           onOpenChange={setInstallerOpen}

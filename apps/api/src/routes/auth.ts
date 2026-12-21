@@ -4,7 +4,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { LoginSchema, RegisterSchema, UpdateProfileSchema } from "@anvil/shared";
 import { getDb, type Database } from "../db/client.js";
-import { nutritionGoals, users } from "../db/schema.js";
+import { exercises, nutritionGoals, routines, users, workouts } from "../db/schema.js";
 import { getConfig } from "../config.js";
 import { decryptSecret, encryptSecret, hashPassword, verifyPassword } from "../services/crypto.js";
 import {
@@ -498,6 +498,68 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         auth_type: request.auth.authType,
         scopes: request.auth.scopes,
       });
+    }
+  );
+
+  app.delete(
+    "/me",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Auth"],
+        summary: "Permanently delete the current account and all of its data",
+        description:
+          "Required by app-store policy. Removes the profile, workouts, routines, custom exercises, nutrition logs, body metrics, social data and API keys. Local accounts must confirm with their password.",
+        security: [{ bearerAuth: [] }],
+        body: z.object({
+          confirm: z.literal("DELETE"),
+          password: z.string().optional(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const [user] = await db.select().from(users).where(eq(users.id, request.auth.userId)).limit(1);
+      if (!user) {
+        return reply.code(404).send({ error: "not_found", message: "User not found." });
+      }
+
+      if (user.authProvider === "local") {
+        const ok = request.body.password
+          ? await verifyPassword(request.body.password, user.passwordHash)
+          : false;
+        if (!ok) {
+          return reply.code(403).send({
+            error: "invalid_password",
+            message: "Password is required to delete this account.",
+          });
+        }
+      }
+
+      if (user.isAdmin) {
+        const [{ cnt: otherAdmins }] = await db
+          .select({ cnt: sql<number>`count(*)::int` })
+          .from(users)
+          .where(and(eq(users.isAdmin, true), ne(users.id, user.id)));
+        const [{ cnt: totalUsers }] = await db.select({ cnt: sql<number>`count(*)::int` }).from(users);
+        if (otherAdmins === 0 && totalUsers > 1) {
+          return reply.code(409).send({
+            error: "last_admin",
+            message: "Promote another administrator before deleting the last admin account.",
+          });
+        }
+      }
+
+      // Order matters: workout/routine rows reference exercises with RESTRICT,
+      // so they must go before the user's custom exercises and the user row.
+      await db.transaction(async (tx) => {
+        await tx.delete(workouts).where(eq(workouts.userId, user.id));
+        await tx.delete(routines).where(eq(routines.userId, user.id));
+        await tx.delete(exercises).where(eq(exercises.userId, user.id));
+        await tx.delete(users).where(eq(users.id, user.id));
+      });
+
+      return reply.send({ ok: true });
     }
   );
 

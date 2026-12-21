@@ -194,7 +194,7 @@ export function FoodSearchModal({
       fullScreenMobile
     >
       <div className="space-y-4 font-nutrition">
-        <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#0C0C0E] p-1 border border-white/[0.06]">
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#0d0c0a] p-1 border border-white/[0.06]">
           {[
             { id: "search", label: "Search" },
             { id: "recipes", label: "Recipes" },
@@ -210,7 +210,7 @@ export function FoodSearchModal({
               }}
               className={cn(
                 "py-1.5 text-xs font-medium rounded-lg cursor-pointer transition-colors",
-                tab === t.id ? "bg-[#2563EB] text-white" : "text-[#9CA3AF] hover:text-white"
+                tab === t.id ? "bg-[#2563EB] text-white" : "text-[#a39a91] hover:text-white"
               )}
             >
               {t.label}
@@ -219,10 +219,10 @@ export function FoodSearchModal({
         </div>
 
         {selectedFood ? (
-          <div className="rounded-xl bg-[#0C0C0E] border border-[#3B82F6]/30 p-4 space-y-4">
+          <div className="rounded-xl bg-[#0d0c0a] border border-accent/30 p-4 space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-12 h-12 rounded-xl bg-[#161618] border border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#151311] border border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
                   {selectedFood.image_url && !failedImgs[selectedFood.id] ? (
                     <img
                       src={selectedFood.image_url}
@@ -233,19 +233,19 @@ export function FoodSearchModal({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <Utensils className="w-5 h-5 text-[#6B7280]" />
+                    <Utensils className="w-5 h-5 text-[#8a8178]" />
                   )}
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-white truncate">{selectedFood.name}</h3>
-                  <p className="text-xs text-[#9CA3AF] truncate">
+                  <p className="text-xs text-[#a39a91] truncate">
                     {selectedFood.brand ?? selectedFood.source} · {selectedFood.serving_size}
                     {selectedFood.serving_unit} per serving
                   </p>
                   <button
                     type="button"
                     onClick={() => openFoodDetail(selectedFood)}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#60A5FA] hover:underline mt-0.5 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-accent-soft hover:underline mt-0.5 cursor-pointer"
                   >
                     <Info className="w-3 h-3" /> View Food Page
                   </button>
@@ -257,13 +257,13 @@ export function FoodSearchModal({
             </div>
 
             {supportsGrams && (
-              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#161618] p-1 border border-white/[0.06]">
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#151311] p-1 border border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => setMeasureMode("servings")}
                   className={cn(
                     "py-1 text-xs font-semibold rounded-md cursor-pointer transition-colors",
-                    measureMode === "servings" ? "bg-[#2563EB] text-white" : "text-[#9CA3AF] hover:text-white"
+                    measureMode === "servings" ? "bg-[#2563EB] text-white" : "text-[#a39a91] hover:text-white"
                   )}
                 >
                   Servings
@@ -276,7 +276,7 @@ export function FoodSearchModal({
                   }}
                   className={cn(
                     "py-1 text-xs font-semibold rounded-md cursor-pointer transition-colors",
-                    measureMode === "grams" ? "bg-[#2563EB] text-white" : "text-[#9CA3AF] hover:text-white"
+                    measureMode === "grams" ? "bg-[#2563EB] text-white" : "text-[#a39a91] hover:text-white"
                   )}
                 >
                   Exact {selectedFood.serving_unit}
@@ -306,7 +306,7 @@ export function FoodSearchModal({
                         size="sm"
                         variant={gramsVal === preset ? "primary" : "secondary"}
                         onClick={() => setGramsVal(preset)}
-                        className="px-1 text-[11px]"
+                        className="px-1 text-xs"
                       >
                         {preset}
                       </Button>
@@ -352,8 +352,8 @@ export function FoodSearchModal({
                 { label: "Carbs", val: (selectedFood.carbs_g * mult).toFixed(1), unit: "g", color: "text-[#FBBF24]" },
                 { label: "Fat", val: (selectedFood.fat_g * mult).toFixed(1), unit: "g", color: "text-[#FB7185]" },
               ].map((m) => (
-                <div key={m.label} className="rounded-lg bg-[#161618] p-2.5 border border-white/[0.06]">
-                  <div className="text-[10px] text-[#6B7280] uppercase">{m.label}</div>
+                <div key={m.label} className="rounded-lg bg-[#151311] p-2.5 border border-white/[0.06]">
+                  <div className="text-xs text-[#8a8178] ">{m.label}</div>
                   <div className={cn("font-mono text-sm font-bold tabular-nums mt-0.5", m.color ?? "text-white")}>
                     {m.val}
                     {m.unit}
@@ -393,7 +393,7 @@ export function FoodSearchModal({
           <div className="space-y-3">
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#8a8178] absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
                   autoFocus
                   placeholder="Search foods, OpenFoodFacts & USDA..."
@@ -424,11 +424,11 @@ export function FoodSearchModal({
               </SelectNative>
             </div>
 
-            <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-white/[0.06] bg-[#0C0C0E] divide-y divide-white/[0.06]">
+            <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-white/[0.06] bg-[#0d0c0a] divide-y divide-white/[0.06]">
               {isFetching && displayedFoods.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#9CA3AF]">Searching databases...</div>
+                <div className="p-6 text-center text-xs text-[#a39a91]">Searching databases...</div>
               ) : displayedFoods.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#9CA3AF]">
+                <div className="p-6 text-center text-xs text-[#a39a91]">
                   {favOnly
                     ? "No favorite foods match your search."
                     : "No foods found. Try searching another term or create a custom food."}
@@ -437,7 +437,7 @@ export function FoodSearchModal({
                 displayedFoods.map((f) => (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-[#1C1C1E] transition-colors"
+                    className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-[#1d1a18] transition-colors"
                   >
                     <button
                       type="button"
@@ -449,7 +449,7 @@ export function FoodSearchModal({
                       }}
                       className="flex items-center gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
                     >
-                      <div className="w-10 h-10 rounded-lg bg-[#161618] border border-white/[0.06] overflow-hidden flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-[#151311] border border-white/[0.06] overflow-hidden flex items-center justify-center shrink-0">
                         {f.image_url && !failedImgs[f.id] ? (
                           <img
                             src={f.image_url}
@@ -479,7 +479,7 @@ export function FoodSearchModal({
                             {f.source === "openfoodfacts" ? "OFF" : f.source === "usda" ? "USDA" : "Local"}
                           </Badge>
                         </div>
-                        <div className="text-[11px] text-[#9CA3AF] font-mono tabular-nums mt-0.5 truncate">
+                        <div className="text-xs text-[#a39a91] font-mono tabular-nums mt-0.5 truncate">
                           {Math.round(f.calories_kcal)} kcal · P {Math.round(f.protein_g)}g · C{" "}
                           {Math.round(f.carbs_g)}g · F {Math.round(f.fat_g)}g ({f.serving_size}
                           {f.serving_unit})
@@ -490,7 +490,7 @@ export function FoodSearchModal({
                       <button
                         type="button"
                         onClick={() => openFoodDetail(f)}
-                        className="p-1.5 text-[#6B7280] hover:text-[#60A5FA] cursor-pointer"
+                        className="p-1.5 text-[#8a8178] hover:text-accent-soft cursor-pointer"
                         title="View food details"
                       >
                         <Info className="w-4 h-4" />
@@ -505,7 +505,7 @@ export function FoodSearchModal({
                             toast(err instanceof Error ? err.message : "Failed to update favorite", "error");
                           }
                         }}
-                        className="p-1.5 text-[#6B7280] hover:text-[#FBBF24] cursor-pointer"
+                        className="p-1.5 text-[#8a8178] hover:text-[#FBBF24] cursor-pointer"
                         title="Toggle favorite"
                       >
                         <Star
@@ -517,7 +517,7 @@ export function FoodSearchModal({
                         onClick={() => quickLogFood(f)}
                         disabled={logFoodMutation.isPending}
                         title={`Quick log 1 serving to ${mealSlot}`}
-                        className="h-8 w-8 rounded-lg bg-[#2563EB]/15 text-[#60A5FA] hover:bg-[#2563EB] hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                        className="h-8 w-8 rounded-lg bg-[#2563EB]/15 text-accent-soft hover:bg-[#2563EB] hover:text-white flex items-center justify-center cursor-pointer transition-colors"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -530,14 +530,14 @@ export function FoodSearchModal({
         ) : tab === "recipes" ? (
           <div className="space-y-2 max-h-[50vh] overflow-y-auto">
             {(recipesData?.recipes ?? []).length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#6B7280]">
+              <div className="p-6 text-center text-xs text-[#8a8178]">
                 No custom recipes yet. Create one from the Nutrition page!
               </div>
             ) : (
               (recipesData?.recipes ?? []).map((r) => (
                 <div
                   key={r.id}
-                  className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-4 py-3 hover:bg-[#1C1C1E]"
+                  className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-4 py-3 hover:bg-[#1d1a18]"
                 >
                   <button
                     type="button"
@@ -564,7 +564,7 @@ export function FoodSearchModal({
                   >
                     <div>
                       <div className="text-sm font-semibold text-white">{r.name}</div>
-                      <div className="text-[11px] text-[#9CA3AF] font-mono tabular-nums">
+                      <div className="text-xs text-[#a39a91] font-mono tabular-nums">
                         {Math.round(r.calories_per_serving)} kcal · P {Math.round(r.protein_per_serving)}g · C{" "}
                         {Math.round(r.carbs_per_serving)}g · F {Math.round(r.fat_per_serving)}g / serving
                       </div>
@@ -583,7 +583,7 @@ export function FoodSearchModal({
                         toast(err instanceof Error ? err.message : "Failed to delete recipe", "error");
                       }
                     }}
-                    className="p-1.5 text-[#6B7280] hover:text-[#FB7185] cursor-pointer shrink-0"
+                    className="p-1.5 text-[#8a8178] hover:text-[#FB7185] cursor-pointer shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

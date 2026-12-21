@@ -1054,7 +1054,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/cardio/jump-rope.gif"],
   },
 
-  // ADDITIONAL POPULAR HEVY LIFTS
+  // ADDITIONAL POPULAR LIFTS
   {
     slug: "smith-machine-bench-press",
     name: "Smith Machine Bench Press",

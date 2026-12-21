@@ -321,7 +321,7 @@ export function NutritionPage({
             <button
               type="button"
               onClick={() => setTargetCalcOpen(true)}
-              className="inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors bg-[#1C1C1E] border-white/[0.08] text-[#D1D5DB] hover:border-[#0085FF]/40 hover:text-white"
+              className="inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors bg-[#1d1a18] border-white/[0.08] text-[#d8d0c8] hover:border-accent/40 hover:text-white"
             >
               <span className="w-2 h-2 rounded-full bg-[#34D399]" />
               Daily Target
@@ -334,15 +334,15 @@ export function NutritionPage({
               className={cn(
                 "inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-60",
                 day.day_type === "training"
-                  ? "bg-[#0085FF]/15 border-[#0085FF]/40 text-[#60A5FA]"
-                  : "bg-[#1C1C1E] border-white/[0.08] text-[#9CA3AF] hover:text-white"
+                  ? "bg-accent/15 border-accent/40 text-accent-soft"
+                  : "bg-[#1d1a18] border-white/[0.08] text-[#a39a91] hover:text-white"
               )}
               title="Tap to switch between Training and Rest Day targets"
             >
               <span
                 className={cn(
                   "w-2 h-2 rounded-full",
-                  day.day_type === "training" ? "bg-[#0085FF]" : "bg-[#6B7280]"
+                  day.day_type === "training" ? "bg-accent" : "bg-[#8a8178]"
                 )}
               />
               {toggleDayTypeMutation.isPending
@@ -350,7 +350,7 @@ export function NutritionPage({
                 : day.day_type === "training"
                 ? "Training Day"
                 : "Rest Day"}
-              <span className="text-[10px] opacity-65">
+              <span className="text-xs opacity-65">
                 ({day.day_type_source === "auto_workout" ? "auto" : "tap"})
               </span>
             </button>
@@ -375,7 +375,7 @@ export function NutritionPage({
             </div>
             <span className="font-mono text-xs tabular-nums">
               <span className="text-[#22D3EE] font-semibold">{waterDisplay(waterConsumed)}</span>
-              <span className="text-[#6B7280]"> / {waterDisplay(waterTarget)}</span>
+              <span className="text-[#8a8178]"> / {waterDisplay(waterTarget)}</span>
             </span>
           </div>
           {/* 8-segment hydration cup indicator */}
@@ -389,7 +389,7 @@ export function NutritionPage({
                   className="h-3.5 rounded bg-white/[0.06] overflow-hidden border border-white/[0.05]"
                 >
                   <div
-                    className="h-full bg-gradient-to-t from-[#06B6D4] to-[#3B82F6] transition-all duration-300"
+                    className="h-full bg-gradient-to-t from-[#06B6D4] to-accent transition-all duration-300"
                     style={{ width: `${segFill}%` }}
                   />
                 </div>
@@ -442,7 +442,7 @@ export function NutritionPage({
                     ? `${formatWeight(latestMetric.weight_kg, weightUnit)} ${weightUnit}`
                     : "—"}
                 </div>
-                <div className="text-[11px] text-[#6B7280]">
+                <div className="text-xs text-[#8a8178]">
                   Last logged {latestMetric.recorded_date}
                 </div>
               </div>
@@ -450,14 +450,14 @@ export function NutritionPage({
                 <Badge tone="emerald">{latestMetric.body_fat_pct}% BF</Badge>
               )}
               {latestMetric.waist_cm !== null && (
-                <span className="text-xs font-mono text-[#9CA3AF] tabular-nums">
+                <span className="text-xs font-mono text-[#a39a91] tabular-nums">
                   Waist: {measUnit === "in" ? cmToIn(latestMetric.waist_cm) : latestMetric.waist_cm}{" "}
                   {measUnit}
                 </span>
               )}
             </div>
           ) : (
-            <div className="text-xs text-[#6B7280]">
+            <div className="text-xs text-[#8a8178]">
               No body metrics logged yet. Tap Log to record weight, body fat %, or circumferences.
             </div>
           )}
@@ -475,10 +475,10 @@ export function NutritionPage({
 
           return (
             <Card key={slot} className="overflow-hidden flex flex-col">
-              <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2 bg-[#161C28]/60">
+              <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2 bg-[#211e1b]/60">
                 <div>
                   <h3 className="text-sm font-semibold text-white">{SLOT_LABELS[slot]}</h3>
-                  <div className="text-[11px] font-mono text-[#9CA3AF] tabular-nums">
+                  <div className="text-xs font-mono text-[#a39a91] tabular-nums">
                     {slotCal} kcal · P {slotPro}g · C {slotCarb}g · F {slotFat}g
                   </div>
                 </div>
@@ -489,7 +489,7 @@ export function NutritionPage({
                     title="AI log"
                     onClick={() => setAiModal({ open: true, slot })}
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-[#60A5FA]" />
+                    <Sparkles className="w-3.5 h-3.5 text-accent-soft" />
                   </Button>
                   <Button
                     size="icon"
@@ -511,7 +511,7 @@ export function NutritionPage({
 
               <div className="divide-y divide-white/[0.05] flex-1">
                 {entries.length === 0 ? (
-                  <div className="px-4 py-5 text-xs text-[#6B7280] text-center">
+                  <div className="px-4 py-5 text-xs text-[#8a8178] text-center">
                     Nothing logged for {SLOT_LABELS[slot].toLowerCase()}.
                   </div>
                 ) : (
@@ -528,19 +528,19 @@ export function NutritionPage({
                               onClick={() =>
                                 setDetailFood({ id: entry.food_id!, slot: entry.meal_slot })
                               }
-                              className="truncate text-sm font-medium text-[#E5E7EB] hover:text-[#60A5FA] hover:underline text-left cursor-pointer"
+                              className="truncate text-sm font-medium text-[#ece7e1] hover:text-accent-soft hover:underline text-left cursor-pointer"
                             >
                               {entry.name}
                             </button>
                           ) : (
-                            <span className="truncate text-sm font-medium text-[#E5E7EB]">
+                            <span className="truncate text-sm font-medium text-[#ece7e1]">
                               {entry.name}
                             </span>
                           )}
                           {entry.entry_type === "ai_parsed" && <Badge tone="blue">AI</Badge>}
                           {entry.entry_type === "recipe" && <Badge tone="emerald">Recipe</Badge>}
                         </div>
-                        <div className="text-[11px] font-mono text-[#6B7280] tabular-nums">
+                        <div className="text-xs font-mono text-[#8a8178] tabular-nums">
                           <button
                             type="button"
                             title="Edit entry"
@@ -570,7 +570,7 @@ export function NutritionPage({
                             setEditingQty(String(entry.quantity));
                             setEditingSlot(entry.meal_slot);
                           }}
-                          className="p-1 text-[#6B7280] hover:text-white cursor-pointer"
+                          className="p-1 text-[#8a8178] hover:text-white cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
@@ -580,7 +580,7 @@ export function NutritionPage({
                             await apiDelete(`/api/v1/nutrition/logs/${entry.id}`);
                             queryClient.invalidateQueries({ queryKey: ["nutrition"] });
                           }}
-                          className="p-1 text-[#6B7280] hover:text-[#FB7185] cursor-pointer"
+                          className="p-1 text-[#8a8178] hover:text-[#FB7185] cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -691,7 +691,7 @@ export function NutritionPage({
             </div>
           </div>
           <div className="pt-2 border-t border-white/[0.06]">
-            <div className="text-[11px] font-semibold uppercase text-[#9CA3AF] mb-2">
+            <div className="text-xs font-semibold text-[#a39a91] mb-2">
               Circumferences ({measUnit}) — optional
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">

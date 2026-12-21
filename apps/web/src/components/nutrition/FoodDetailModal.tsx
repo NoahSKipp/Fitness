@@ -160,11 +160,11 @@ export function FoodDetailModal({
       fullScreenMobile
     >
       {!food ? (
-        <div className="py-12 text-center text-xs text-[#6B7280]">Loading food details...</div>
+        <div className="py-12 text-center text-xs text-[#8a8178]">Loading food details...</div>
       ) : (
         <div className="space-y-4 font-nutrition">
           {/* Product Image & Badges */}
-          <div className="flex flex-col sm:flex-row gap-4 items-center sm:items-start rounded-2xl bg-[#0C0C0E] border border-white/[0.08] p-4">
+          <div className="flex flex-col sm:flex-row gap-4 items-center sm:items-start rounded-2xl bg-[#0d0c0a] border border-white/[0.08] p-4">
             {food.image_url && !imgFailed ? (
               <div className="w-32 h-32 rounded-2xl bg-white border border-white/10 overflow-hidden flex items-center justify-center p-1.5 shrink-0">
                 <img
@@ -175,7 +175,7 @@ export function FoodDetailModal({
                 />
               </div>
             ) : (
-              <div className="w-24 h-24 rounded-2xl bg-[#1C1C1E] border border-white/10 flex items-center justify-center text-[#60A5FA] shrink-0">
+              <div className="w-24 h-24 rounded-2xl bg-[#1d1a18] border border-white/10 flex items-center justify-center text-accent-soft shrink-0">
                 <Utensils className="w-9 h-9" />
               </div>
             )}
@@ -192,18 +192,18 @@ export function FoodDetailModal({
                   <Star
                     className={cn(
                       "w-4.5 h-4.5",
-                      food.is_favorite ? "fill-[#FBBF24] text-[#FBBF24]" : "text-[#6B7280]"
+                      food.is_favorite ? "fill-[#FBBF24] text-[#FBBF24]" : "text-[#8a8178]"
                     )}
                   />
                 </button>
               </div>
-              {food.brand && <div className="text-xs text-[#9CA3AF]">{food.brand}</div>}
+              {food.brand && <div className="text-xs text-[#a39a91]">{food.brand}</div>}
 
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
                 {food.nutriscore_grade && (
                   <span
                     className={cn(
-                      "px-2 py-0.5 rounded-md text-[11px] font-black uppercase",
+                      "px-2 py-0.5 rounded-md text-xs font-black ",
                       NUTRISCORE_BG[food.nutriscore_grade.toLowerCase()] ?? "bg-white/10 text-white"
                     )}
                   >
@@ -214,8 +214,8 @@ export function FoodDetailModal({
                 {food.barcode && <Badge tone="cyan">{food.barcode}</Badge>}
               </div>
 
-              <div className="text-[11px] text-[#6B7280]">
-                Base serving: <span className="font-mono text-[#D1D5DB]">{food.serving_size}{food.serving_unit}</span>
+              <div className="text-xs text-[#8a8178]">
+                Base serving: <span className="font-mono text-[#d8d0c8]">{food.serving_size}{food.serving_unit}</span>
                 {food.serving_label ? ` (${food.serving_label})` : ""}
                 {data && data.usage_count > 0 && (
                   <>
@@ -227,15 +227,15 @@ export function FoodDetailModal({
           </div>
 
           {/* Interactive Quantity & Slot Picker */}
-          <div className="rounded-2xl bg-[#0C0C0E] border border-white/[0.08] p-4 space-y-3">
+          <div className="rounded-2xl bg-[#0d0c0a] border border-white/[0.08] p-4 space-y-3">
             {supportsGrams && (
-              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#161618] p-1 border border-white/[0.06]">
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#151311] p-1 border border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => setMeasureMode("servings")}
                   className={cn(
                     "py-1.5 text-xs font-semibold rounded-md cursor-pointer",
-                    measureMode === "servings" ? "bg-[#0085FF] text-white" : "text-[#9CA3AF]"
+                    measureMode === "servings" ? "bg-accent text-on-accent" : "text-[#a39a91]"
                   )}
                 >
                   Servings
@@ -248,7 +248,7 @@ export function FoodDetailModal({
                   }}
                   className={cn(
                     "py-1.5 text-xs font-semibold rounded-md cursor-pointer",
-                    measureMode === "grams" ? "bg-[#0085FF] text-white" : "text-[#9CA3AF]"
+                    measureMode === "grams" ? "bg-accent text-on-accent" : "text-[#a39a91]"
                   )}
                 >
                   Exact {food.serving_unit}
@@ -298,13 +298,13 @@ export function FoodDetailModal({
           </div>
 
           {/* Macro Ratio Bar + Facts Grid */}
-          <div className="rounded-2xl bg-[#0C0C0E] border border-white/[0.08] p-4 space-y-3">
+          <div className="rounded-2xl bg-[#0d0c0a] border border-white/[0.08] p-4 space-y-3">
             <div className="flex items-baseline justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+              <span className="text-xs font-semibold text-[#a39a91]">
                 Nutrition Facts
               </span>
               <span className="font-mono text-2xl font-bold text-white tabular-nums">
-                {cal} <span className="text-xs font-medium text-[#6B7280]">kcal</span>
+                {cal} <span className="text-xs font-medium text-[#8a8178]">kcal</span>
               </span>
             </div>
 
@@ -315,53 +315,53 @@ export function FoodDetailModal({
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-[#161618] p-2.5 border border-white/[0.06]">
-                <div className="text-[10px] text-[#34D399] font-semibold uppercase">Protein ({proPct}%)</div>
+              <div className="rounded-xl bg-[#151311] p-2.5 border border-white/[0.06]">
+                <div className="text-xs text-[#34D399] font-semibold ">Protein ({proPct}%)</div>
                 <div className="font-mono text-base font-bold text-white tabular-nums mt-0.5">{pro}g</div>
               </div>
-              <div className="rounded-xl bg-[#161618] p-2.5 border border-white/[0.06]">
-                <div className="text-[10px] text-[#FBBF24] font-semibold uppercase">Carbs ({carbPct}%)</div>
+              <div className="rounded-xl bg-[#151311] p-2.5 border border-white/[0.06]">
+                <div className="text-xs text-[#FBBF24] font-semibold ">Carbs ({carbPct}%)</div>
                 <div className="font-mono text-base font-bold text-white tabular-nums mt-0.5">{carb}g</div>
               </div>
-              <div className="rounded-xl bg-[#161618] p-2.5 border border-white/[0.06]">
-                <div className="text-[10px] text-[#FB7185] font-semibold uppercase">Fat ({fatPct}%)</div>
+              <div className="rounded-xl bg-[#151311] p-2.5 border border-white/[0.06]">
+                <div className="text-xs text-[#FB7185] font-semibold ">Fat ({fatPct}%)</div>
                 <div className="font-mono text-base font-bold text-white tabular-nums mt-0.5">{fat}g</div>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center pt-1">
-              <div className="rounded-lg bg-[#161618]/70 px-2 py-2 border border-white/[0.05]">
-                <div className="text-[10px] text-[#6B7280]">Fiber</div>
+              <div className="rounded-lg bg-[#151311]/70 px-2 py-2 border border-white/[0.05]">
+                <div className="text-xs text-[#8a8178]">Fiber</div>
                 <div className="font-mono text-xs font-semibold text-[#22D3EE] tabular-nums">{fib}g</div>
               </div>
-              <div className="rounded-lg bg-[#161618]/70 px-2 py-2 border border-white/[0.05]">
-                <div className="text-[10px] text-[#6B7280]">Sugar</div>
+              <div className="rounded-lg bg-[#151311]/70 px-2 py-2 border border-white/[0.05]">
+                <div className="text-xs text-[#8a8178]">Sugar</div>
                 <div className="font-mono text-xs font-semibold text-[#FBBF24] tabular-nums">{sug}g</div>
               </div>
-              <div className="rounded-lg bg-[#161618]/70 px-2 py-2 border border-white/[0.05]">
-                <div className="text-[10px] text-[#6B7280]">Sodium</div>
-                <div className="font-mono text-xs font-semibold text-[#D1D5DB] tabular-nums">{sod}mg</div>
+              <div className="rounded-lg bg-[#151311]/70 px-2 py-2 border border-white/[0.05]">
+                <div className="text-xs text-[#8a8178]">Sodium</div>
+                <div className="font-mono text-xs font-semibold text-[#d8d0c8] tabular-nums">{sod}mg</div>
               </div>
             </div>
           </div>
 
           {/* Expandable Ingredients */}
           {food.ingredients_text && (
-            <div className="rounded-2xl bg-[#0C0C0E] border border-white/[0.08] overflow-hidden">
+            <div className="rounded-2xl bg-[#0d0c0a] border border-white/[0.08] overflow-hidden">
               <button
                 type="button"
                 onClick={() => setShowIngredients((v) => !v)}
-                className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-[#D1D5DB] hover:bg-white/[0.03] cursor-pointer"
+                className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-[#d8d0c8] hover:bg-white/[0.03] cursor-pointer"
               >
                 <span>Ingredients</span>
                 {showIngredients ? (
-                  <ChevronDown className="w-4 h-4 text-[#6B7280]" />
+                  <ChevronDown className="w-4 h-4 text-[#8a8178]" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-[#6B7280]" />
+                  <ChevronRight className="w-4 h-4 text-[#8a8178]" />
                 )}
               </button>
               {showIngredients && (
-                <div className="px-4 pb-3.5 text-xs text-[#9CA3AF] leading-relaxed">
+                <div className="px-4 pb-3.5 text-xs text-[#a39a91] leading-relaxed">
                   {food.ingredients_text}
                 </div>
               )}

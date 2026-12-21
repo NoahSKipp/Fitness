@@ -12,7 +12,7 @@ import type { ExerciseTimelineSegment, HeartRateSample } from "../../lib/types";
 import { cn } from "../ui/primitives";
 
 const SEGMENT_COLORS = [
-  "#0085FF",
+  "#ff6b2c",
   "#10B981",
   "#A855F7",
   "#F59E0B",
@@ -104,7 +104,7 @@ export function HeartRateTimelineChart({
   return (
     <div
       className={cn(
-        "rounded-2xl bg-[#0C0C0E] border border-white/[0.06] overflow-hidden",
+        "rounded-2xl bg-[#0d0c0a] border border-white/[0.06] overflow-hidden",
         compact ? "p-2.5" : "p-3.5",
         className
       )}
@@ -119,24 +119,24 @@ export function HeartRateTimelineChart({
             </span>
           ) : null}
           {maxBpm ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] border border-white/[0.07] px-2 py-0.5 text-[11px] font-mono text-[#D1D5DB]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] border border-white/[0.07] px-2 py-0.5 text-xs font-mono text-[#d8d0c8]">
               Max {maxBpm}
             </span>
           ) : null}
           {minBpm ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] border border-white/[0.07] px-2 py-0.5 text-[11px] font-mono text-[#9CA3AF]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] border border-white/[0.07] px-2 py-0.5 text-xs font-mono text-[#a39a91]">
               Min {minBpm}
             </span>
           ) : null}
           {activeCaloriesKcal ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/20 px-2 py-0.5 text-[11px] font-mono text-amber-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/20 px-2 py-0.5 text-xs font-mono text-amber-300">
               <Flame className="w-3 h-3" />
               {Math.round(activeCaloriesKcal)} kcal
             </span>
           ) : null}
         </div>
         {deviceName && (
-          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#6B7280]">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#8a8178]">
             <Watch className="w-3 h-3" />
             {deviceName}
           </span>
@@ -159,14 +159,14 @@ export function HeartRateTimelineChart({
                 type="number"
                 domain={[0, totalDuration]}
                 tickFormatter={formatOffset}
-                tick={{ fill: "#6B7280", fontSize: 10 }}
+                tick={{ fill: "#8a8178", fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
                 minTickGap={36}
               />
               <YAxis
                 domain={["dataMin - 8", "dataMax + 8"]}
-                tick={{ fill: "#6B7280", fontSize: 10 }}
+                tick={{ fill: "#8a8178", fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
               />
@@ -175,14 +175,14 @@ export function HeartRateTimelineChart({
                   if (!active || !payload?.length) return null;
                   const p = payload[0].payload as ChartPoint;
                   return (
-                    <div className="rounded-xl bg-[#1C1C1E] border border-white/[0.12] px-2.5 py-1.5 shadow-xl text-xs">
+                    <div className="rounded-xl bg-[#1d1a18] border border-white/[0.12] px-2.5 py-1.5 shadow-xl text-xs">
                       <div className="flex items-center gap-1.5 font-mono font-bold text-rose-300">
                         <Heart className="w-3 h-3 fill-rose-400 text-rose-400" />
                         {p.bpm} BPM
-                        <span className="text-[#6B7280] font-normal">· {p.label}</span>
+                        <span className="text-[#8a8178] font-normal">· {p.label}</span>
                       </div>
                       {p.exerciseName && (
-                        <div className="text-[11px] text-[#E5E7EB] mt-0.5 truncate max-w-[180px]">
+                        <div className="text-xs text-[#ece7e1] mt-0.5 truncate max-w-[180px]">
                           {p.exerciseName}
                         </div>
                       )}
@@ -212,7 +212,7 @@ export function HeartRateTimelineChart({
               const leftPct = Math.max(0, Math.min(100, (seg.start_offset_s / totalDuration) * 100));
               const rawWidthPct = ((Math.max(15, seg.end_offset_s - seg.start_offset_s)) / totalDuration) * 100;
               const widthPct = Math.max(2, Math.min(100 - leftPct, rawWidthPct));
-              const color = colorMap.get(seg.exercise_name) ?? "#0085FF";
+              const color = colorMap.get(seg.exercise_name) ?? "#ff6b2c";
               return (
                 <div
                   key={`${seg.exercise_name}-${i}`}
@@ -229,7 +229,7 @@ export function HeartRateTimelineChart({
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             {uniqueExercises.slice(0, compact ? 4 : 8).map(([name, color]) => (
-              <span key={name} className="inline-flex items-center gap-1 text-[10px] text-[#9CA3AF]">
+              <span key={name} className="inline-flex items-center gap-1 text-xs text-[#a39a91]">
                 <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
                 <span className="truncate max-w-[130px]">{name}</span>
               </span>

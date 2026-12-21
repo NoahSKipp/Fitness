@@ -99,9 +99,9 @@ class WorkoutCalendarWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(DOW_IDS[i], dow.uppercase(locale))
             }
 
-            val colorWhite = Color.parseColor("#FFFFFF")
-            val colorDay = Color.parseColor("#F5F5F7")
-            val colorToday = Color.parseColor("#0085FF")
+            val colorOnAccent = Color.parseColor("#1A0A02") // text on ember circles
+            val colorDay = Color.parseColor("#F6F3EF")
+            val colorToday = Color.parseColor("#FF6B2C")
 
             for (cellIdx in 0 until 42) {
                 val cellId = CELL_IDS[cellIdx]
@@ -113,7 +113,7 @@ class WorkoutCalendarWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(cellId, day.toString())
                     if (activeDays.contains(day)) {
                         views.setInt(cellId, "setBackgroundResource", R.drawable.widget_day_active_circle)
-                        views.setTextColor(cellId, colorWhite)
+                        views.setTextColor(cellId, colorOnAccent)
                     } else {
                         views.setInt(cellId, "setBackgroundResource", 0)
                         views.setTextColor(cellId, if (day == today.dayOfMonth) colorToday else colorDay)

@@ -139,7 +139,7 @@ export function AnalyticsPage() {
   }));
 
   const tooltipStyle = {
-    backgroundColor: "#161618",
+    backgroundColor: "#151311",
     border: "1px solid rgba(255,255,255,0.12)",
     borderRadius: "8px",
     fontSize: "12px",
@@ -167,40 +167,40 @@ export function AnalyticsPage() {
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="p-4">
-          <div className="text-[11px] text-[#9CA3AF]">Workouts ({days === 365 ? "1Y" : `${days}d`})</div>
+          <div className="text-xs text-[#a39a91]">Workouts ({days === 365 ? "1Y" : `${days}d`})</div>
           <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
             {summary?.total_workouts ?? 0}
           </div>
-          <div className="text-[11px] text-[#6B7280] mt-0.5">
+          <div className="text-xs text-[#8a8178] mt-0.5">
             {summary?.workouts_per_week ?? 0} / week avg
           </div>
         </Card>
         <Card className="p-4">
-          <div className="text-[11px] text-[#9CA3AF]">Total Tonnage</div>
+          <div className="text-xs text-[#a39a91]">Total Tonnage</div>
           <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
             {Math.round(formatWeight(summary?.total_volume_kg ?? 0, unit)).toLocaleString()}
           </div>
-          <div className="text-[11px] text-[#6B7280] mt-0.5">{unit} lifted</div>
+          <div className="text-xs text-[#8a8178] mt-0.5">{unit} lifted</div>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
+          <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
             <Flame className="w-3.5 h-3.5 text-[#F59E0B]" /> Current Streak
           </div>
           <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
             {summary?.current_streak_days ?? 0}d
           </div>
-          <div className="text-[11px] text-[#6B7280] mt-0.5">
+          <div className="text-xs text-[#8a8178] mt-0.5">
             Longest: {summary?.longest_streak_days ?? 0}d
           </div>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
+          <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
             <Award className="w-3.5 h-3.5 text-[#10B981]" /> Personal Records
           </div>
           <div className="font-mono text-2xl font-bold text-[#34D399] tabular-nums mt-1">
             {summary?.recent_prs?.length ?? 0}
           </div>
-          <div className="text-[11px] text-[#6B7280] mt-0.5">{summary?.total_sets ?? 0} total sets</div>
+          <div className="text-xs text-[#8a8178] mt-0.5">{summary?.total_sets ?? 0} total sets</div>
         </Card>
       </div>
 
@@ -214,7 +214,7 @@ export function AnalyticsPage() {
               title={`${d.date}: ${d.workout_count} workout(s), ${Math.round(formatWeight(d.volume_kg, unit))} ${unit}`}
               className={cn(
                 "w-4 h-4 rounded-[3px] border",
-                d.workout_count === 0 && "bg-[#0C0C0E] border-white/[0.06]",
+                d.workout_count === 0 && "bg-[#0d0c0a] border-white/[0.06]",
                 d.workout_count === 1 && "bg-[#10B981]/50 border-[#10B981]/60",
                 d.workout_count >= 2 && "bg-[#10B981] border-[#34D399]"
               )}
@@ -228,7 +228,7 @@ export function AnalyticsPage() {
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <TrendingUp className="w-4 h-4 text-[#3B82F6]" />
+              <TrendingUp className="w-4 h-4 text-accent" />
               Estimated 1RM Progression
             </div>
             {(summary?.performed_exercises?.length ?? 0) > 0 && (
@@ -246,7 +246,7 @@ export function AnalyticsPage() {
             )}
           </div>
           {oneRmData.length === 0 ? (
-            <div className="h-56 flex items-center justify-center text-xs text-[#6B7280]">
+            <div className="h-56 flex items-center justify-center text-xs text-[#8a8178]">
               Complete workouts with weighted lifts to chart 1RM progression.
             </div>
           ) : (
@@ -254,10 +254,10 @@ export function AnalyticsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={oneRmData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis dataKey="date" stroke="#6B7280" fontSize={11} />
-                  <YAxis stroke="#6B7280" fontSize={11} domain={["auto", "auto"]} />
+                  <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
+                  <YAxis stroke="#8a8178" fontSize={11} domain={["auto", "auto"]} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Line type="monotone" dataKey="epley" name={`Epley 1RM (${unit})`} stroke="#3B82F6" strokeWidth={2} />
+                  <Line type="monotone" dataKey="epley" name={`Epley 1RM (${unit})`} stroke="#ff6b2c" strokeWidth={2} />
                   <Line type="monotone" dataKey="brzycki" name={`Brzycki 1RM (${unit})`} stroke="#06B6D4" strokeWidth={2} strokeDasharray="4 4" />
                   <Line type="monotone" dataKey="weight" name={`Heaviest (${unit})`} stroke="#10B981" strokeWidth={1.5} />
                 </LineChart>
@@ -269,7 +269,7 @@ export function AnalyticsPage() {
         <Card className="p-5 space-y-3">
           <h2 className="text-sm font-semibold text-white">Total Volume per Workout ({unit})</h2>
           {volumeChart.length === 0 ? (
-            <div className="h-56 flex items-center justify-center text-xs text-[#6B7280]">
+            <div className="h-56 flex items-center justify-center text-xs text-[#8a8178]">
               No workouts logged in this range.
             </div>
           ) : (
@@ -277,10 +277,10 @@ export function AnalyticsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={volumeChart}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis dataKey="date" stroke="#6B7280" fontSize={11} />
-                  <YAxis stroke="#6B7280" fontSize={11} />
+                  <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
+                  <YAxis stroke="#8a8178" fontSize={11} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Area type="monotone" dataKey="volume" name={`Volume (${unit})`} stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.18} />
+                  <Area type="monotone" dataKey="volume" name={`Volume (${unit})`} stroke="#ff6b2c" fill="#ff6b2c" fillOpacity={0.18} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -293,7 +293,7 @@ export function AnalyticsPage() {
         <Card className="p-5 space-y-3">
           <h2 className="text-sm font-semibold text-white">Weekly Sets by Muscle Group</h2>
           {muscleData.length === 0 ? (
-            <div className="h-60 flex items-center justify-center text-xs text-[#6B7280]">
+            <div className="h-60 flex items-center justify-center text-xs text-[#8a8178]">
               No muscle data yet.
             </div>
           ) : (
@@ -301,8 +301,8 @@ export function AnalyticsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={muscleData} layout="vertical" margin={{ left: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis type="number" stroke="#6B7280" fontSize={11} />
-                  <YAxis type="category" dataKey="muscle" stroke="#9CA3AF" fontSize={11} width={85} />
+                  <XAxis type="number" stroke="#8a8178" fontSize={11} />
+                  <YAxis type="category" dataKey="muscle" stroke="#a39a91" fontSize={11} width={85} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Bar dataKey="weekly_sets" name="Sets / week" fill="#10B981" radius={[0, 6, 6, 0]} />
                 </BarChart>
@@ -314,7 +314,7 @@ export function AnalyticsPage() {
         <Card className="p-5 space-y-3">
           <h2 className="text-sm font-semibold text-white">Muscle Balance Radar</h2>
           {muscleData.length < 3 ? (
-            <div className="h-60 flex items-center justify-center text-xs text-[#6B7280]">
+            <div className="h-60 flex items-center justify-center text-xs text-[#8a8178]">
               Train at least 3 muscle groups to display the balance radar.
             </div>
           ) : (
@@ -322,9 +322,9 @@ export function AnalyticsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart data={muscleData}>
                   <PolarGrid stroke="rgba(255,255,255,0.1)" />
-                  <PolarAngleAxis dataKey="muscle" stroke="#9CA3AF" fontSize={10} />
+                  <PolarAngleAxis dataKey="muscle" stroke="#a39a91" fontSize={10} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Radar name="Weekly Sets" dataKey="weekly_sets" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.35} />
+                  <Radar name="Weekly Sets" dataKey="weekly_sets" stroke="#ff6b2c" fill="#ff6b2c" fillOpacity={0.35} />
                 </RadarChart>
               </ResponsiveContainer>
             </div>
@@ -341,13 +341,13 @@ export function AnalyticsPage() {
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={unifiedData}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-              <XAxis dataKey="date" stroke="#6B7280" fontSize={11} />
+              <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
               <YAxis yAxisId="cal" stroke="#F59E0B" fontSize={11} orientation="left" />
               <YAxis yAxisId="wt" stroke="#10B981" fontSize={11} orientation="right" domain={["auto", "auto"]} />
               <Tooltip contentStyle={tooltipStyle} />
               <Bar yAxisId="cal" dataKey="calories" name="Calories (kcal)" fill="#F59E0B" fillOpacity={0.35} radius={[3, 3, 0, 0]} />
               <Line yAxisId="wt" type="monotone" dataKey="weight" name={`Body Weight (${unit})`} stroke="#10B981" strokeWidth={2} connectNulls dot={false} />
-              <Line yAxisId="wt" type="monotone" dataKey="oneRm" name={`1RM (${unit})`} stroke="#3B82F6" strokeWidth={2} connectNulls dot={{ r: 3 }} />
+              <Line yAxisId="wt" type="monotone" dataKey="oneRm" name={`1RM (${unit})`} stroke="#ff6b2c" strokeWidth={2} connectNulls dot={{ r: 3 }} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -362,12 +362,12 @@ export function AnalyticsPage() {
               <div key={pr.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                 <div>
                   <span className="font-semibold text-white">{pr.exercise_name}</span>
-                  <span className="text-[#9CA3AF] ml-2 capitalize">
+                  <span className="text-[#a39a91] ml-2 capitalize">
                     {pr.record_type.replace(/_/g, " ")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[#6B7280]">{new Date(pr.achieved_at).toLocaleDateString()}</span>
+                  <span className="text-[#8a8178]">{new Date(pr.achieved_at).toLocaleDateString()}</span>
                   <Badge tone="emerald">
                     {formatWeight(pr.value, unit)} {unit}
                   </Badge>

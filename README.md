@@ -1,6 +1,6 @@
 # Anvil — Unified Fitness & Nutrition Platform
 
-A self-hosted, dark-mode-first PWA combining **SparkyFitness-style nutrition & AI meal logging** with a faithful **Hevy-style strength training logger, routine builder, PR engine, and analytics suite**, backed by a **first-class OpenAPI 3.1 REST API** with scoped API keys.
+A self-hosted, dark-mode-first PWA and Android app combining **nutrition & AI meal logging** with a **strength training logger, routine builder, PR engine, and analytics suite**, backed by a **first-class OpenAPI 3.1 REST API** with scoped API keys.
 
 ## Quick Start (Docker Compose)
 
@@ -18,7 +18,7 @@ Database migrations and idempotent seeding of **119+ exercises** and staple whol
 
 ## Key Capabilities
 
-### Nutrition & AI Module (SparkyFitness Core)
+### Nutrition & AI Module
 - Daily calorie ring & macro/micro progress bars (`Protein`, `Carbs`, `Fat`, `Fiber`, `Sugar`, `Sodium`) with **training-day vs. rest-day targets** (auto-detected when a workout is completed).
 - Categorized meal slots (`Breakfast`, `Lunch`, `Dinner`, `Snacks`), hydration tracking, body weight, body fat %, and circumference logs.
 - Unified food search across local DB, **OpenFoodFacts**, and **USDA FoodData Central** with local Postgres caching.
@@ -26,7 +26,7 @@ Database migrations and idempotent seeding of **119+ exercises** and staple whol
 - Custom foods, **multi-ingredient recipes** with automatic per-serving macro math, and Quick Add.
 - **Provider-agnostic AI meal logger** supporting natural language, voice dictation, and photo upload (`Gemini API`, `OpenAI-compatible`, or local `Ollama` vision/text models).
 
-### Workout Tracking & Analytics (Hevy Clone Core)
+### Workout Tracking & Analytics
 - **119+ pre-seeded exercises** covering all muscle groups, equipment types, and tracking modes (`weight_reps`, `bodyweight_reps`, `assisted_bodyweight`, `duration`, `distance_duration`) + custom exercises.
 - **Collapsible Routine Folders**, drag-and-drop reordering, color-coded **Supersets**, per-exercise **Rest Timers**, duplicate/archive/delete.
 - **Active Workout Logger:** persisted to `localStorage` and synced to Postgres drafts; ghost previous values (1-tap fill & check), set types (`Normal`, `W`, `F`, `D`), `RPE`/`RIR` toggle, auto-rest timer with chime & vibration, exercise swap/reorder, inline **Barbell Plate Calculator**, and finish-time **"Update routine with new values?"** sync prompt.
@@ -93,3 +93,7 @@ pnpm typecheck
 pnpm test
 pnpm build
 ```
+
+## Android & Google Play
+
+Two build flavors exist: `selfhost` (sideload APK with in-app updater and watch installer) and `play` (no self-update, no install permission, third-party exercise media removed). See [docs/PLAY_STORE_READINESS.md](docs/PLAY_STORE_READINESS.md) for the submission checklist and [docs/PRIVACY_POLICY_TEMPLATE.md](docs/PRIVACY_POLICY_TEMPLATE.md) for the policy you must host.

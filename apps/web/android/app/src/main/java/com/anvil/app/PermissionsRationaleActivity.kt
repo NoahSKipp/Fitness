@@ -48,7 +48,7 @@ class PermissionsRationaleActivity : AppCompatActivity() {
                 Your health data is never sold, shared with advertisers, or sent to third parties. You can revoke any permission at any time in Health Connect settings.
             """.trimIndent()
             textSize = 15f
-            setTextColor(Color.parseColor("#D1D5DB"))
+            setTextColor(Color.parseColor("#D8D0C8"))
             setLineSpacing(8f, 1.15f)
             setPadding(0, 0, 0, 48)
         }
@@ -56,7 +56,7 @@ class PermissionsRationaleActivity : AppCompatActivity() {
         val closeBtn = Button(this).apply {
             text = "Close"
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#1780EA"))
+            setBackgroundColor(Color.parseColor("#FF6B2C"))
             gravity = Gravity.CENTER
             setOnClickListener { finish() }
         }

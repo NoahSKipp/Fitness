@@ -24,7 +24,7 @@ export const DASHBOARD_WIDGETS: DashboardWidgetMeta[] = [
   {
     id: "calories_macros",
     title: "Calories & Macros",
-    description: "Sparky-style calorie goal ring, protein/carbs/fat & micro bars.",
+    description: "Calorie goal ring with protein, carbs, fat and micronutrient bars.",
     defaultVisible: true,
     defaultSize: "full",
   },

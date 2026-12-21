@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FEATURES } from "../../lib/build-channel";
 import {
   CheckCircle2,
   Download,
@@ -133,11 +134,11 @@ export function AppUpdateCard() {
     <Card className="p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Smartphone className="w-4 h-4 text-[#60A5FA]" />
+          <Smartphone className="w-4 h-4 text-accent-soft" />
           <div>
-            <h2 className="text-base font-semibold text-white">App Updates &amp; Android APK</h2>
-            <p className="text-xs text-[#9CA3AF]">
-              Check GitHub Releases ({GITHUB_REPO}) for signed APK updates and manage server connection.
+            <h2 className="text-lg font-bold text-white">{FEATURES.inAppApkUpdater ? "App Updates & Android APK" : "Server & About"}</h2>
+            <p className="text-xs text-[#a39a91]">
+              {FEATURES.inAppApkUpdater ? `Check GitHub Releases (${GITHUB_REPO}) for signed APK updates and manage server connection.` : "Manage the connection to your Anvil server. App updates are delivered through Google Play."}
             </p>
           </div>
         </div>
@@ -145,7 +146,7 @@ export function AppUpdateCard() {
           <Badge tone={nativeAndroid ? "emerald" : "blue"}>
             {nativeAndroid ? "Android APK" : "Web / PWA"}
           </Badge>
-          <Badge tone="neutral" className="font-mono">
+          <Badge tone="neutral" className="font-code">
             v{currentVersion}
           </Badge>
         </div>
@@ -155,7 +156,7 @@ export function AppUpdateCard() {
       {nativeAndroid && (
         <form
           onSubmit={handleSaveServer}
-          className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 space-y-2.5"
+          className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5 space-y-2.5"
         >
           <div className="flex items-center gap-2 text-xs font-semibold text-white">
             <Server className="w-3.5 h-3.5 text-[#22D3EE]" />
@@ -166,142 +167,146 @@ export function AppUpdateCard() {
               value={serverInput}
               onChange={(e) => setServerInput(e.target.value)}
               placeholder="https://fitness.yourdomain.com or http://192.168.1.50:3000"
-              className="flex-1 font-mono text-xs"
+              className="flex-1 font-code text-xs"
             />
             <Button type="submit" size="sm" variant="secondary" disabled={testingServer}>
               {testingServer ? "Testing..." : "Test & Save"}
             </Button>
           </div>
           {serverStatus && (
-            <div className="text-[11px] font-mono text-[#9CA3AF]">{serverStatus}</div>
+            <div className="text-xs font-code text-[#a39a91]">{serverStatus}</div>
           )}
         </form>
       )}
 
-      {/* Update Action Row */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" onClick={handleCheckUpdates} disabled={checking || downloading}>
-          <RefreshCw className={`w-3.5 h-3.5 ${checking ? "animate-spin" : ""}`} />
-          {checking ? "Checking..." : "Check for Updates"}
-        </Button>
-        <a
-          href={`https://github.com/${GITHUB_REPO}/releases/latest`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C1C1E] border border-white/10 px-3 py-1.5 text-xs font-medium text-[#E5E7EB] hover:bg-[#262629]"
-        >
-          GitHub Releases <ExternalLink className="w-3 h-3" />
-        </a>
-        {!nativeAndroid && (
-          <a
-            href={
-              updateInfo?.apkAsset?.url ??
-              `https://github.com/${GITHUB_REPO}/releases/latest`
-            }
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 px-3 py-1.5 text-xs font-medium text-[#34D399] hover:bg-[#10B981]/25"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Download Signed Android APK
-          </a>
-        )}
-      </div>
-
-      {checkError && (
-        <div className="rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/30 px-3 py-2 text-xs text-[#FDA4AF]">
-          {checkError}
-        </div>
-      )}
-
-      {updateInfo && (
-        <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
-              {updateInfo.updateAvailable ? (
-                <>
-                  <Download className="w-4 h-4 text-[#34D399]" />
-                  New version available: {updateInfo.tagName}
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
-                  Up to date ({updateInfo.tagName})
-                </>
-              )}
-              {updateInfo.prerelease && (
-                <Badge tone="amber">Pre-release</Badge>
-              )}
-            </div>
-            {updateInfo.apkAsset && (
-              <span className="font-mono text-[11px] text-[#6B7280]">
-                {formatBytes(updateInfo.apkAsset.sizeBytes)}
-              </span>
+      {FEATURES.inAppApkUpdater && (
+        <>
+          {/* Update Action Row */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={handleCheckUpdates} disabled={checking || downloading}>
+              <RefreshCw className={`w-3.5 h-3.5 ${checking ? "animate-spin" : ""}`} />
+              {checking ? "Checking..." : "Check for Updates"}
+            </Button>
+            <a
+              href={`https://github.com/${GITHUB_REPO}/releases/latest`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1d1a18] border border-white/10 px-3 py-1.5 text-xs font-medium text-[#ece7e1] hover:bg-[#282421]"
+            >
+              GitHub Releases <ExternalLink className="w-3 h-3" />
+            </a>
+            {!nativeAndroid && (
+              <a
+                href={
+                  updateInfo?.apkAsset?.url ??
+                  `https://github.com/${GITHUB_REPO}/releases/latest`
+                }
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 px-3 py-1.5 text-xs font-medium text-[#34D399] hover:bg-[#10B981]/25"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download Signed Android APK
+              </a>
             )}
           </div>
 
-          {updateInfo.releaseNotes && (
-            <pre className="text-[11px] text-[#9CA3AF] whitespace-pre-wrap font-sans max-h-32 overflow-y-auto leading-relaxed">
-              {updateInfo.releaseNotes}
-            </pre>
+          {checkError && (
+            <div className="rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/30 px-3 py-2 text-xs text-[#FDA4AF]">
+              {checkError}
+            </div>
           )}
 
-          {downloading && (
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-[11px] font-mono text-[#60A5FA]">
-                <span>Downloading APK...</span>
-                <span>{progress}%</span>
+          {updateInfo && (
+            <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
+                  {updateInfo.updateAvailable ? (
+                    <>
+                      <Download className="w-4 h-4 text-[#34D399]" />
+                      New version available: {updateInfo.tagName}
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
+                      Up to date ({updateInfo.tagName})
+                    </>
+                  )}
+                  {updateInfo.prerelease && (
+                    <Badge tone="amber">Pre-release</Badge>
+                  )}
+                </div>
+                {updateInfo.apkAsset && (
+                  <span className="font-code text-xs text-[#8a8178]">
+                    {formatBytes(updateInfo.apkAsset.sizeBytes)}
+                  </span>
+                )}
               </div>
-              <div className="h-2 rounded-full bg-white/[0.08] overflow-hidden">
-                <div
-                  className="h-full bg-[#3B82F6] transition-all duration-150"
-                  style={{ width: `${progress}%` }}
-                />
+
+              {updateInfo.releaseNotes && (
+                <pre className="text-xs text-[#a39a91] whitespace-pre-wrap font-sans max-h-32 overflow-y-auto leading-relaxed">
+                  {updateInfo.releaseNotes}
+                </pre>
+              )}
+
+              {downloading && (
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-xs font-code text-accent-soft">
+                    <span>Downloading APK...</span>
+                    <span>{progress}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-white/[0.08] overflow-hidden">
+                    <div
+                      className="h-full bg-accent transition-all duration-150"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {needsPermission && nativeAndroid && (
+                <div className="rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 p-3 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-medium text-[#FBBF24]">
+                    <ShieldAlert className="w-4 h-4 shrink-0" />
+                    Android requires permission to install updates from Anvil.
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void AppUpdater.openInstallPermissionSettings()}
+                  >
+                    Allow Unknown App Installs
+                  </Button>
+                </div>
+              )}
+
+              {updateInfo.updateAvailable && updateInfo.apkAsset && (
+                <Button
+                  size="sm"
+                  variant="success"
+                  className="w-full"
+                  onClick={handleInstallUpdate}
+                  disabled={downloading}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  {nativeAndroid ? "Download & Install Update" : `Download ${updateInfo.apkAsset.name}`}
+                </Button>
+              )}
+
+              <div className="text-xs text-[#8a8178]">
+                Tip: Make sure your GitHub Release includes the signed `.apk` asset. Updates are installed in-place preserving your login and active workout draft.
               </div>
             </div>
           )}
 
-          {needsPermission && nativeAndroid && (
-            <div className="rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 p-3 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#FBBF24]">
-                <ShieldAlert className="w-4 h-4 shrink-0" />
-                Android requires permission to install updates from Anvil.
-              </div>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => void AppUpdater.openInstallPermissionSettings()}
-              >
-                Allow Unknown App Installs
-              </Button>
+          {!updateInfo && (
+            <div className="text-xs text-[#8a8178]">
+              {nativeAndroid
+                ? "Install updates directly from GitHub Releases without losing your saved workouts or server settings."
+                : "Install the signed Android APK for native barcode camera access, offline workout drafts, and one-tap in-app updates."}
             </div>
           )}
-
-          {updateInfo.updateAvailable && updateInfo.apkAsset && (
-            <Button
-              size="sm"
-              variant="success"
-              className="w-full"
-              onClick={handleInstallUpdate}
-              disabled={downloading}
-            >
-              <Download className="w-3.5 h-3.5" />
-              {nativeAndroid ? "Download & Install Update" : `Download ${updateInfo.apkAsset.name}`}
-            </Button>
-          )}
-
-          <div className="text-[10px] text-[#6B7280]">
-            Tip: Make sure your GitHub Release includes the signed `.apk` asset. Updates are installed in-place preserving your login and active workout draft.
-          </div>
-        </div>
-      )}
-
-      {!updateInfo && (
-        <div className="text-[11px] text-[#6B7280]">
-          {nativeAndroid
-            ? "Install updates directly from GitHub Releases without losing your saved workouts or server settings."
-            : "Install the signed Android APK for native barcode camera access, offline workout drafts, and one-tap in-app updates."}
-        </div>
+        </>
       )}
     </Card>
   );

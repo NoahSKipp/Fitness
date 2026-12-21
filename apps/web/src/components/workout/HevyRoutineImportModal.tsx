@@ -187,7 +187,7 @@ export function HevyRoutineImportModal({
       open={open}
       onOpenChange={resetAndClose}
       title="Import Routines from Hevy"
-      description="Pull folders and routines via your Hevy API key, extract templates from workout_data.csv, or paste shared routines."
+      description="Bring in your own routines using your Hevy API key, a workout_data.csv export, or pasted text. Anvil is not affiliated with Hevy."
       maxWidth="max-w-xl"
       fullScreenMobile
     >
@@ -198,30 +198,30 @@ export function HevyRoutineImportModal({
             Hevy routine import complete!
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-            <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
-              <div className="text-[10px] uppercase text-[#6B7280]">Imported</div>
+            <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
+              <div className="text-xs text-[#8a8178]">Imported</div>
               <div className="font-mono text-lg font-bold text-[#34D399]">{summary.routines_imported}</div>
             </div>
-            <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
-              <div className="text-[10px] uppercase text-[#6B7280]">Skipped</div>
+            <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
+              <div className="text-xs text-[#8a8178]">Skipped</div>
               <div className="font-mono text-lg font-bold text-[#FBBF24]">{summary.routines_skipped_duplicate}</div>
             </div>
-            <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
-              <div className="text-[10px] uppercase text-[#6B7280]">Folders</div>
+            <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
+              <div className="text-xs text-[#8a8178]">Folders</div>
               <div className="font-mono text-lg font-bold text-white">{summary.folders_created}</div>
             </div>
-            <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
-              <div className="text-[10px] uppercase text-[#6B7280]">New Ex.</div>
-              <div className="font-mono text-lg font-bold text-[#60A5FA]">{summary.exercises_created}</div>
+            <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
+              <div className="text-xs text-[#8a8178]">New Ex.</div>
+              <div className="font-mono text-lg font-bold text-accent-soft">{summary.exercises_created}</div>
             </div>
           </div>
 
           {summary.imported_routines.length > 0 && (
-            <div className="max-h-48 overflow-y-auto rounded-xl bg-[#0C0C0E] border border-white/[0.06] divide-y divide-white/[0.06]">
+            <div className="max-h-48 overflow-y-auto rounded-xl bg-[#0d0c0a] border border-white/[0.06] divide-y divide-white/[0.06]">
               {summary.imported_routines.map((r) => (
                 <div key={r.id} className="px-3.5 py-2.5 flex items-center justify-between text-xs">
                   <span className="font-medium text-white truncate">{r.name}</span>
-                  <span className="font-mono text-[#9CA3AF] shrink-0 ml-2">
+                  <span className="font-mono text-[#a39a91] shrink-0 ml-2">
                     {r.exercises_count} ex · {r.sets_count} sets
                   </span>
                 </div>
@@ -235,7 +235,7 @@ export function HevyRoutineImportModal({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0C0C0E] p-1 border border-white/[0.06]">
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0d0c0a] p-1 border border-white/[0.06]">
             {[
               { id: "api", label: "Hevy API Key", icon: KeyRound },
               { id: "csv", label: "From CSV", icon: FileSpreadsheet },
@@ -248,8 +248,8 @@ export function HevyRoutineImportModal({
                   type="button"
                   onClick={() => setTab(item.id as typeof tab)}
                   className={cn(
-                    "py-2 px-1.5 text-[11px] sm:text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer transition-colors",
-                    tab === item.id ? "bg-[#0085FF] text-white" : "text-[#9CA3AF] hover:text-white"
+                    "py-2 px-1.5 text-xs sm:text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer transition-colors",
+                    tab === item.id ? "bg-accent text-on-accent" : "text-[#a39a91] hover:text-on-accent"
                   )}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -261,10 +261,10 @@ export function HevyRoutineImportModal({
 
           {tab === "api" && (
             <form onSubmit={(e) => void handleApiImport(e)} className="space-y-3.5">
-              <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 text-xs text-[#9CA3AF] space-y-1">
+              <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5 text-xs text-[#a39a91] space-y-1">
                 <p className="font-semibold text-white">Direct sync with Hevy Pro</p>
                 <p>
-                  Generate a key at <span className="font-mono text-[#60A5FA]">hevy.com/settings?developer</span> and paste it below. Your key is used once for this import and never stored.
+                  Generate a key at <span className="font-code text-accent-soft">hevy.com/settings?developer</span> and paste it below. Your key is used once for this import and never stored.
                 </p>
               </div>
               <div>
@@ -304,13 +304,13 @@ export function HevyRoutineImportModal({
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   disabled={busy}
-                  className="w-full rounded-xl border-2 border-dashed border-white/15 bg-[#0C0C0E] hover:border-[#0085FF]/60 p-7 text-center cursor-pointer transition-colors"
+                  className="w-full rounded-xl border-2 border-dashed border-white/15 bg-[#0d0c0a] hover:border-accent/60 p-7 text-center cursor-pointer transition-colors"
                 >
-                  <Upload className="w-7 h-7 text-[#60A5FA] mx-auto mb-2" />
+                  <Upload className="w-7 h-7 text-accent-soft mx-auto mb-2" />
                   <div className="text-sm font-medium text-white">
                     {busy ? "Extracting routine templates..." : "Select your Hevy workout_data.csv"}
                   </div>
-                  <div className="text-[11px] text-[#6B7280] mt-1">
+                  <div className="text-xs text-[#8a8178] mt-1">
                     Groups workouts by title and turns your latest session of each into a reusable routine with supersets &amp; target sets.
                   </div>
                 </button>
@@ -324,7 +324,7 @@ export function HevyRoutineImportModal({
                       placeholder="Imported from Hevy"
                     />
                   </div>
-                  <div className="flex items-center justify-between text-xs text-[#9CA3AF]">
+                  <div className="flex items-center justify-between text-xs text-[#a39a91]">
                     <span>
                       Found {csvTemplates.length} unique routine{csvTemplates.length === 1 ? "" : "s"}
                     </span>
@@ -338,7 +338,7 @@ export function HevyRoutineImportModal({
                           });
                           setSelectedTitles(all);
                         }}
-                        className="text-[#60A5FA] hover:underline cursor-pointer"
+                        className="text-accent-soft hover:underline cursor-pointer"
                       >
                         All
                       </button>
@@ -351,7 +351,7 @@ export function HevyRoutineImportModal({
                       </button>
                     </div>
                   </div>
-                  <div className="max-h-60 overflow-y-auto rounded-xl bg-[#0C0C0E] border border-white/[0.06] divide-y divide-white/[0.05]">
+                  <div className="max-h-60 overflow-y-auto rounded-xl bg-[#0d0c0a] border border-white/[0.06] divide-y divide-white/[0.05]">
                     {csvTemplates.map((tpl) => {
                       const checked = Boolean(selectedTitles[tpl.title]);
                       return (
@@ -365,7 +365,7 @@ export function HevyRoutineImportModal({
                             onChange={() =>
                               setSelectedTitles((p) => ({ ...p, [tpl.title]: !p[tpl.title] }))
                             }
-                            className="mt-1 accent-[#0085FF]"
+                            className="mt-1 accent-accent"
                           />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
@@ -374,7 +374,7 @@ export function HevyRoutineImportModal({
                               </span>
                               {tpl.already_exists && <Badge tone="amber">Exists</Badge>}
                             </div>
-                            <div className="text-[11px] text-[#6B7280] font-mono">
+                            <div className="text-xs text-[#8a8178] font-mono">
                               {tpl.exercises_count} ex · {tpl.sets_count} sets · Last{" "}
                               {tpl.last_performed.slice(0, 10)}
                             </div>

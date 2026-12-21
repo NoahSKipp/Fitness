@@ -65,26 +65,26 @@ export function QuickActionSheet({
       id: "log_food",
       label: "Food",
       icon: Utensils,
-      tint: "bg-[#0085FF]/20 text-[#60A5FA]",
+      tint: "bg-accent/20 text-accent-soft",
     },
     {
       id: "start_workout",
       label: activeWorkout ? "Resume" : "Workout",
       icon: Dumbbell,
-      tint: "bg-[#0085FF]/20 text-[#60A5FA]",
+      tint: "bg-accent/20 text-accent-soft",
       badgeDot: Boolean(activeWorkout),
     },
     {
       id: "log_weight",
       label: "Measure",
       icon: Activity,
-      tint: "bg-[#0085FF]/20 text-[#60A5FA]",
+      tint: "bg-accent/20 text-accent-soft",
     },
     {
       id: "scan_barcode",
       label: "Scan",
       icon: ScanBarcode,
-      tint: "bg-[#0085FF]/20 text-[#60A5FA]",
+      tint: "bg-accent/20 text-accent-soft",
     },
   ];
 
@@ -121,12 +121,12 @@ export function QuickActionSheet({
         className="absolute inset-0 bg-black/65 backdrop-blur-[2px] cursor-pointer"
       />
 
-      {/* Sparky-style Compact Bottom Drawer */}
+      {/* Compact bottom drawer */}
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Quick Actions"
-        className="relative w-full max-w-md rounded-t-[28px] bg-[#161618] border-t border-x border-white/[0.10] shadow-2xl shadow-black/80 px-4 pt-2.5 pb-4 safe-pb font-nutrition animate-in slide-in-from-bottom duration-200"
+        className="relative w-full max-w-md rounded-t-[28px] bg-[#151311] border-t border-x border-white/[0.10] shadow-2xl shadow-black/80 px-4 pt-2.5 pb-4 safe-pb font-nutrition animate-in slide-in-from-bottom duration-200"
       >
         {/* Drag Handle */}
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
@@ -137,14 +137,14 @@ export function QuickActionSheet({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="text-sm font-semibold text-[#0085FF] hover:text-[#60A5FA] px-2 py-1 rounded-lg cursor-pointer"
+            className="text-sm font-semibold text-accent hover:text-accent-soft px-2 py-1 rounded-lg cursor-pointer"
           >
             Done
           </button>
         </div>
 
         {/* Top 4-Column Quick Icon Tiles */}
-        <div className="grid grid-cols-4 gap-2 rounded-2xl bg-[#0C0C0E] border border-white/[0.06] p-3 mb-3">
+        <div className="grid grid-cols-4 gap-2 rounded-2xl bg-[#0d0c0a] border border-white/[0.06] p-3 mb-3">
           {quickTiles.map((tile) => {
             const Icon = tile.icon;
             return (
@@ -156,16 +156,16 @@ export function QuickActionSheet({
               >
                 <div
                   className={cn(
-                    "relative w-12 h-12 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-[#0085FF]/30",
+                    "relative w-12 h-12 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-accent/30",
                     tile.tint
                   )}
                 >
                   <Icon className="w-5 h-5" />
                   {tile.badgeDot && (
-                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] ring-2 ring-[#0C0C0E] animate-pulse" />
+                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] ring-2 ring-[#0d0c0a] animate-pulse" />
                   )}
                 </div>
-                <span className="text-[11px] font-medium text-[#E5E7EB] leading-none">
+                <span className="text-xs font-medium text-[#ece7e1] leading-none">
                   {tile.label}
                 </span>
               </button>
@@ -174,30 +174,30 @@ export function QuickActionSheet({
         </div>
 
         {/* Grouped Action List Card */}
-        <div className="rounded-2xl bg-[#0C0C0E] border border-white/[0.06] divide-y divide-white/[0.06] overflow-hidden mb-3">
+        <div className="rounded-2xl bg-[#0d0c0a] border border-white/[0.06] divide-y divide-white/[0.06] overflow-hidden mb-3">
           {/* Hydration Inline Quick Add Row */}
           <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#0EA5E9]/15 text-[#38BDF8] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#0EA5E9]/15 text-accent-soft flex items-center justify-center shrink-0">
                 <Droplets className="w-4.5 h-4.5" />
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-white">Hydration</div>
-                <div className="text-[11px] text-[#6B7280]">Quick water log</div>
+                <div className="text-xs text-[#8a8178]">Quick water log</div>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => fire("quick_water_250", true)}
-                className="rounded-lg bg-[#1A2333] hover:bg-[#0085FF]/25 border border-white/[0.08] px-2.5 py-1.5 text-[11px] font-mono font-semibold text-[#38BDF8] cursor-pointer active:scale-95 transition-transform"
+                className="rounded-lg bg-[#2a1d15] hover:bg-accent/25 border border-white/[0.08] px-2.5 py-1.5 text-xs font-mono font-semibold text-accent-soft cursor-pointer active:scale-95 transition-transform"
               >
                 +{waterUnit === "oz" ? `${mlToOz(250)}oz` : "250"}
               </button>
               <button
                 type="button"
                 onClick={() => fire("quick_water_500", true)}
-                className="rounded-lg bg-[#1A2333] hover:bg-[#0085FF]/25 border border-white/[0.08] px-2.5 py-1.5 text-[11px] font-mono font-semibold text-[#38BDF8] cursor-pointer active:scale-95 transition-transform"
+                className="rounded-lg bg-[#2a1d15] hover:bg-accent/25 border border-white/[0.08] px-2.5 py-1.5 text-xs font-mono font-semibold text-accent-soft cursor-pointer active:scale-95 transition-transform"
               >
                 +{waterUnit === "oz" ? `${mlToOz(500)}oz` : "500"}
               </button>
@@ -224,7 +224,7 @@ export function QuickActionSheet({
                   </div>
                   <span className="text-sm font-semibold text-white truncate">{row.title}</span>
                 </div>
-                <div className="flex items-center gap-1 text-xs text-[#6B7280] shrink-0">
+                <div className="flex items-center gap-1 text-xs text-[#8a8178] shrink-0">
                   <span>{row.subtitle}</span>
                   <ChevronRight className="w-4 h-4 text-[#4B5563]" />
                 </div>
@@ -238,7 +238,7 @@ export function QuickActionSheet({
           <button
             type="button"
             onClick={() => fire("ai_meal")}
-            className="h-11 rounded-2xl border border-[#0085FF]/65 bg-[#0085FF]/12 hover:bg-[#0085FF]/22 text-[#60A5FA] text-sm font-semibold flex items-center justify-center gap-2 transition-colors active:scale-[0.98] cursor-pointer"
+            className="h-11 rounded-2xl border border-accent/65 bg-accent/12 hover:bg-accent/22 text-accent-soft text-sm font-semibold flex items-center justify-center gap-2 transition-colors active:scale-[0.98] cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
             Ask AI
@@ -248,7 +248,7 @@ export function QuickActionSheet({
             type="button"
             disabled={syncingHealth}
             onClick={() => fire("sync_health", true)}
-            className="h-11 rounded-2xl border border-white/12 bg-[#1D2432] hover:bg-[#252E40] disabled:opacity-60 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors active:scale-[0.98] cursor-pointer"
+            className="h-11 rounded-2xl border border-white/12 bg-[#292623] hover:bg-[#34312e] disabled:opacity-60 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors active:scale-[0.98] cursor-pointer"
           >
             <RefreshCw className={cn("w-4 h-4 text-[#34D399]", syncingHealth && "animate-spin")} />
             {syncingHealth ? "Syncing..." : "Sync Health"}

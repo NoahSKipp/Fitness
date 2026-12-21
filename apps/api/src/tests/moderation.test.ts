@@ -1,0 +1,123 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { FastifyInstance } from "fastify";
+import { inArray } from "drizzle-orm";
+import { buildApp } from "../app.js";
+import { closeDb, getDb } from "../db/client.js";
+import { runMigrations } from "../db/migrate.js";
+import { seedDatabase } from "../db/seed.js";
+import { users } from "../db/schema.js";
+
+let app: FastifyInstance;
+const stamp = Date.now();
+const password = "StrongPassword123!";
+const ids: string[] = [];
+const tokens: string[] = [];
+
+async function register(name: string) {
+  const res = await app.inject({
+    method: "POST",
+    url: "/api/v1/auth/register",
+    payload: { email: `${name}-${stamp}@anvil.local`, password, display_name: `Mod ${name}` },
+  });
+  expect(res.statusCode).toBe(201);
+  ids.push(res.json().user.id);
+  tokens.push(res.json().token);
+}
+const h = (i: number) => ({ Authorization: `Bearer ${tokens[i]}` });
+
+beforeAll(async () => {
+  await runMigrations();
+  await seedDatabase();
+  app = await buildApp({ logger: false });
+  await app.ready();
+  await register("alpha");
+  await register("bravo");
+});
+
+afterAll(async () => {
+  await getDb().delete(users).where(inArray(users.id, ids));
+  await app.close();
+  await closeDb();
+});
+
+describe("blocking and reporting", () => {
+  it("blocking severs friendship and hides both sides from each other", async () => {
+    const req = await app.inject({
+      method: "POST",
+      url: "/api/v1/social/friends/request",
+      headers: h(0),
+      payload: { user_id: ids[1] },
+    });
+    expect(req.statusCode).toBe(201);
+
+    const block = await app.inject({
+      method: "POST",
+      url: `/api/v1/social/blocks/${ids[1]}`,
+      headers: h(0),
+    });
+    expect(block.statusCode).toBe(200);
+
+    // Neither side can open the other's profile.
+    for (const [viewer, target] of [[0, 1], [1, 0]]) {
+      const profile = await app.inject({
+        method: "GET",
+        url: `/api/v1/social/profile/${ids[target]}`,
+        headers: h(viewer),
+      });
+      expect(profile.statusCode).toBe(404);
+    }
+
+    // Friend requests are refused both ways.
+    const again = await app.inject({
+      method: "POST",
+      url: "/api/v1/social/friends/request",
+      headers: h(1),
+      payload: { user_id: ids[0] },
+    });
+    expect(again.statusCode).toBe(403);
+
+    const list = await app.inject({ method: "GET", url: "/api/v1/social/blocks", headers: h(0) });
+    expect(list.json().users.map((u: { id: string }) => u.id)).toEqual([ids[1]]);
+
+    const unblock = await app.inject({
+      method: "DELETE",
+      url: `/api/v1/social/blocks/${ids[1]}`,
+      headers: h(0),
+    });
+    expect(unblock.statusCode).toBe(200);
+    const profile = await app.inject({
+      method: "GET",
+      url: `/api/v1/social/profile/${ids[1]}`,
+      headers: h(0),
+    });
+    expect(profile.statusCode).toBe(200);
+  });
+
+  it("rejects self-block and self-report", async () => {
+    const self = await app.inject({
+      method: "POST",
+      url: `/api/v1/social/blocks/${ids[0]}`,
+      headers: h(0),
+    });
+    expect(self.statusCode).toBe(400);
+    const selfReport = await app.inject({
+      method: "POST",
+      url: "/api/v1/social/reports",
+      headers: h(0),
+      payload: { target_type: "user", target_id: ids[0], reason: "spam" },
+    });
+    expect(selfReport.statusCode).toBe(400);
+  });
+
+  it("stores reports, and only admins can read them", async () => {
+    const ok = await app.inject({
+      method: "POST",
+      url: "/api/v1/social/reports",
+      headers: h(0),
+      payload: { target_type: "user", target_id: ids[1], reason: "harassment", details: "test" },
+    });
+    expect(ok.statusCode).toBe(201);
+    const list = await app.inject({ method: "GET", url: "/api/v1/social/reports", headers: h(1) });
+    expect(list.statusCode).toBe(403);
+  });
+});

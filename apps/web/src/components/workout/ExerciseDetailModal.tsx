@@ -14,9 +14,9 @@ import {
   EQUIPMENT_LABELS,
   MUSCLE_GROUP_LABELS,
   formatWeight,
-  resolveExerciseMediaUrls,
 } from "@anvil/shared";
 import { apiGet } from "../../lib/api";
+import { resolveExerciseMedia } from "../../lib/exercise-media";
 import type { Exercise } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";
 import { Badge, Modal, cn } from "../ui/primitives";
@@ -109,7 +109,7 @@ export function ExerciseDetailModal({
     weight: formatWeight(p.best_weight_kg, unit),
   }));
 
-  const resolvedMedia = ex ? resolveExerciseMediaUrls(ex.name, ex.image_urls, ex.slug) : [];
+  const resolvedMedia = ex ? resolveExerciseMedia(ex.name, ex.image_urls, ex.slug) : [];
   const hasPhotos = resolvedMedia.length > 0;
   const steps = ex?.instructions ? splitInstructions(ex.instructions) : [];
 
@@ -128,8 +128,8 @@ export function ExerciseDetailModal({
     >
       {ex && (
         <div className="space-y-4">
-          {/* Hevy-style 3-tab bar */}
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0C0C0E] border border-white/[0.06]">
+          {/* Three-tab bar */}
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0d0c0a] border border-white/[0.06]">
             {([
               { id: "howto", label: "How-To", icon: BookOpen },
               { id: "history", label: "History", icon: History },
@@ -145,8 +145,8 @@ export function ExerciseDetailModal({
                   className={cn(
                     "flex items-center justify-center gap-1.5 rounded-lg py-2 px-2 text-xs font-semibold transition-colors cursor-pointer",
                     active
-                      ? "bg-[#0085FF] text-white shadow-sm"
-                      : "text-[#9CA3AF] hover:text-white hover:bg-white/[0.04]"
+                      ? "bg-accent text-on-accent shadow-sm"
+                      : "text-[#a39a91] hover:text-white hover:bg-white/[0.04]"
                   )}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -181,7 +181,7 @@ export function ExerciseDetailModal({
 
               {hasPhotos && (
                 <div>
-                  <h4 className="text-[11px] font-semibold text-[#9CA3AF] uppercase tracking-wider mb-2">
+                  <h4 className="text-xs font-semibold text-[#a39a91] mb-2">
                     Target Muscles
                   </h4>
                   <MuscleMap
@@ -192,14 +192,14 @@ export function ExerciseDetailModal({
               )}
 
               {steps.length > 0 && (
-                <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-4 space-y-2.5">
-                  <h4 className="text-[11px] font-semibold text-[#9CA3AF] uppercase tracking-wider">
+                <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-4 space-y-2.5">
+                  <h4 className="text-xs font-semibold text-[#a39a91] ">
                     Instructions
                   </h4>
                   <ol className="space-y-2">
                     {steps.map((step, i) => (
-                      <li key={i} className="flex items-start gap-2.5 text-xs text-[#D1D5DB] leading-relaxed">
-                        <span className="w-5 h-5 rounded-full bg-[#0085FF]/20 text-[#60A5FA] font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      <li key={i} className="flex items-start gap-2.5 text-xs text-[#d8d0c8] leading-relaxed">
+                        <span className="w-5 h-5 rounded-full bg-accent/20 text-accent-soft font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                           {i + 1}
                         </span>
                         <span>{step}</span>
@@ -214,27 +214,27 @@ export function ExerciseDetailModal({
           {tab === "history" && (
             <div className="space-y-2.5">
               {(history?.sessions ?? []).length === 0 ? (
-                <div className="rounded-xl border border-dashed border-white/10 bg-[#0C0C0E] py-10 text-center text-xs text-[#6B7280]">
+                <div className="rounded-xl border border-dashed border-white/10 bg-[#0d0c0a] py-10 text-center text-xs text-[#8a8178]">
                   No completed sessions logged for this exercise yet.
                 </div>
               ) : (
                 history?.sessions.map((s) => (
                   <div
                     key={s.workout_id}
-                    className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5"
+                    className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2 mb-2.5">
                       <div className="min-w-0">
                         <div className="text-sm font-semibold text-white truncate">
                           {s.workout_title}
                         </div>
-                        <div className="text-[11px] text-[#6B7280]">
+                        <div className="text-xs text-[#8a8178]">
                           {new Date(s.performed_at).toLocaleDateString()}
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {s.prs.length > 0 && <Badge tone="emerald">{s.prs.length} PR</Badge>}
-                        <span className="font-mono text-xs text-[#9CA3AF] tabular-nums">
+                        <span className="font-mono text-xs text-[#a39a91] tabular-nums">
                           {formatWeight(s.session_volume_kg, unit)} {unit}
                         </span>
                       </div>
@@ -243,7 +243,7 @@ export function ExerciseDetailModal({
                       {s.sets.map((st) => (
                         <div
                           key={st.id}
-                          className="rounded-lg bg-[#161618] px-2.5 py-1.5 text-xs font-mono tabular-nums flex items-center justify-between"
+                          className="rounded-lg bg-[#151311] px-2.5 py-1.5 text-xs font-mono tabular-nums flex items-center justify-between"
                         >
                           <span
                             className={cn(
@@ -254,7 +254,7 @@ export function ExerciseDetailModal({
                                 ? "text-[#F43F5E]"
                                 : st.set_type === "dropset"
                                 ? "text-[#06B6D4]"
-                                : "text-[#6B7280]"
+                                : "text-[#8a8178]"
                             )}
                           >
                             {st.set_type === "warmup"
@@ -265,7 +265,7 @@ export function ExerciseDetailModal({
                               ? "D"
                               : st.set_index + 1}
                           </span>
-                          <span className="text-[#E5E7EB]">
+                          <span className="text-[#ece7e1]">
                             {st.distance_km !== null
                               ? `${st.distance_km}km${st.duration_seconds ? `/${Math.round(st.duration_seconds / 60)}m` : ""}`
                               : `${st.weight_kg !== null ? `${formatWeight(st.weight_kg, unit)}×` : ""}${
@@ -295,9 +295,9 @@ export function ExerciseDetailModal({
                   return (
                     <div
                       key={item.key}
-                      className="rounded-xl bg-[#1C1C1E]/70 border border-white/[0.07] p-3"
+                      className="rounded-xl bg-[#1d1a18]/70 border border-white/[0.07] p-3"
                     >
-                      <div className="flex items-center gap-1 text-[10px] font-medium text-[#9CA3AF] uppercase">
+                      <div className="flex items-center gap-1 text-xs font-medium text-[#a39a91] ">
                         <Award className="w-3 h-3 text-[#10B981]" />
                         {item.label}
                       </div>
@@ -310,13 +310,13 @@ export function ExerciseDetailModal({
               </div>
 
               {/* 1RM Progression Chart */}
-              <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-4">
+              <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-4">
                 <div className="flex items-center gap-2 text-xs font-semibold text-white mb-3">
-                  <TrendingUp className="w-4 h-4 text-[#0085FF]" />
+                  <TrendingUp className="w-4 h-4 text-accent" />
                   Estimated 1RM Progression ({unit})
                 </div>
                 {chartData.length < 1 ? (
-                  <div className="h-44 flex items-center justify-center text-xs text-[#6B7280] text-center px-4">
+                  <div className="h-44 flex items-center justify-center text-xs text-[#8a8178] text-center px-4">
                     Log workouts containing this lift to see your progression curve.
                   </div>
                 ) : (
@@ -324,11 +324,11 @@ export function ExerciseDetailModal({
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={chartData}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                        <XAxis dataKey="date" stroke="#6B7280" fontSize={11} />
-                        <YAxis stroke="#6B7280" fontSize={11} domain={["auto", "auto"]} />
+                        <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
+                        <YAxis stroke="#8a8178" fontSize={11} domain={["auto", "auto"]} />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: "#161618",
+                            backgroundColor: "#151311",
                             border: "1px solid rgba(255,255,255,0.12)",
                             borderRadius: "8px",
                             fontSize: "12px",
@@ -338,7 +338,7 @@ export function ExerciseDetailModal({
                           type="monotone"
                           dataKey="epley"
                           name="Epley 1RM"
-                          stroke="#0085FF"
+                          stroke="#ff6b2c"
                           strokeWidth={2}
                           dot={{ r: 3 }}
                         />

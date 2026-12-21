@@ -143,13 +143,13 @@ function SortableWidgetShell({
       )}
     >
       {customizing ? (
-        <div className="rounded-2xl border border-[#0085FF]/45 bg-[#0C0C0E]/90 overflow-hidden shadow-lg shadow-[#0085FF]/10">
-          <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#0085FF]/12 border-b border-[#0085FF]/25">
+        <div className="rounded-2xl border border-accent/45 bg-[#0d0c0a]/90 overflow-hidden shadow-lg shadow-accent/10">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 bg-accent/12 border-b border-accent/25">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
                 aria-label={`Drag ${meta?.title ?? config.id}`}
-                className="p-1 text-[#93C5FD] hover:text-white cursor-grab active:cursor-grabbing touch-none shrink-0"
+                className="p-1 text-accent-soft hover:text-white cursor-grab active:cursor-grabbing touch-none shrink-0"
                 {...attributes}
                 {...listeners}
               >
@@ -165,7 +165,7 @@ function SortableWidgetShell({
                 onClick={onMoveUp}
                 disabled={index === 0}
                 aria-label="Move widget up"
-                className="p-1 rounded text-[#9CA3AF] hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                className="p-1 rounded text-[#a39a91] hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
               >
                 <ArrowUp className="w-3.5 h-3.5" />
               </button>
@@ -174,7 +174,7 @@ function SortableWidgetShell({
                 onClick={onMoveDown}
                 disabled={index >= totalVisible - 1}
                 aria-label="Move widget down"
-                className="p-1 rounded text-[#9CA3AF] hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                className="p-1 rounded text-[#a39a91] hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
               >
                 <ArrowDown className="w-3.5 h-3.5" />
               </button>
@@ -183,7 +183,7 @@ function SortableWidgetShell({
                 onClick={onToggleSize}
                 title={isFull ? "Switch to half width" : "Switch to full width"}
                 aria-label="Toggle widget width"
-                className="hidden lg:inline-flex p-1 rounded text-[#93C5FD] hover:text-white hover:bg-white/10 cursor-pointer"
+                className="hidden lg:inline-flex p-1 rounded text-accent-soft hover:text-white hover:bg-white/10 cursor-pointer"
               >
                 {isFull ? <Columns2 className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
               </button>
@@ -397,7 +397,7 @@ export function DashboardPage({
               <div className="min-w-0">
                 <h2 className="text-base font-semibold text-white">Today's Nutrition</h2>
                 {day?.target_mode === "same" ? (
-                  <p className="text-[11px] text-[#9CA3AF]">Daily Targets</p>
+                  <p className="text-xs text-[#a39a91]">Daily Targets</p>
                 ) : day ? (
                   <button
                     type="button"
@@ -406,17 +406,17 @@ export function DashboardPage({
                       toggleDayTypeMutation.mutate(day.day_type === "training" ? "rest" : "training")
                     }
                     className={cn(
-                      "inline-flex items-center gap-1.5 mt-0.5 text-[11px] font-medium cursor-pointer transition-colors disabled:opacity-60",
+                      "inline-flex items-center gap-1.5 mt-0.5 text-xs font-medium cursor-pointer transition-colors disabled:opacity-60",
                       day.day_type === "training"
-                        ? "text-[#60A5FA] hover:text-[#93C5FD]"
-                        : "text-[#9CA3AF] hover:text-white"
+                        ? "text-accent-soft hover:text-accent-soft"
+                        : "text-[#a39a91] hover:text-white"
                     )}
                     title="Tap to switch between Training and Rest day targets"
                   >
                     <span
                       className={cn(
                         "w-1.5 h-1.5 rounded-full",
-                        day.day_type === "training" ? "bg-[#0085FF]" : "bg-[#6B7280]"
+                        day.day_type === "training" ? "bg-accent" : "bg-[#8a8178]"
                       )}
                     />
                     {toggleDayTypeMutation.isPending
@@ -426,12 +426,12 @@ export function DashboardPage({
                       : "Rest Day Targets"}
                   </button>
                 ) : (
-                  <p className="text-[11px] text-[#9CA3AF]">Loading targets...</p>
+                  <p className="text-xs text-[#a39a91]">Loading targets...</p>
                 )}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <Button size="sm" variant="secondary" onClick={openAi}>
-                  <Sparkles className="w-3.5 h-3.5 text-[#60A5FA]" /> AI Log
+                  <Sparkles className="w-3.5 h-3.5 text-accent-soft" /> AI Log
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => onNavigate("nutrition")}>
                   Open →
@@ -441,7 +441,7 @@ export function DashboardPage({
             {day ? (
               <MacroRings totals={day.totals} target={day.target} />
             ) : (
-              <div className="h-36 flex items-center justify-center text-xs text-[#6B7280]">
+              <div className="h-36 flex items-center justify-center text-xs text-[#8a8178]">
                 Loading today's targets...
               </div>
             )}
@@ -452,32 +452,32 @@ export function DashboardPage({
         return (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <Card className="p-4">
-              <div className="flex items-center gap-2 text-[11px] font-medium text-[#9CA3AF]">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#a39a91]">
                 <Flame className="w-3.5 h-3.5 text-[#F59E0B]" /> Streak
               </div>
               <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
                 {analyticsData?.current_streak_days ?? 0}d
               </div>
-              <div className="text-[11px] text-[#6B7280] mt-0.5">
+              <div className="text-xs text-[#8a8178] mt-0.5">
                 {analyticsData?.total_workouts ?? 0} workouts (7d)
               </div>
             </Card>
             <Card className="p-4">
-              <div className="flex items-center gap-2 text-[11px] font-medium text-[#9CA3AF]">
-                <Activity className="w-3.5 h-3.5 text-[#0085FF]" /> 7d Volume
+              <div className="flex items-center gap-2 text-xs font-medium text-[#a39a91]">
+                <Activity className="w-3.5 h-3.5 text-accent" /> 7d Volume
               </div>
               <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
                 {Math.round(formatWeight(analyticsData?.total_volume_kg ?? 0, weightUnit)).toLocaleString()}
               </div>
-              <div className="text-[11px] text-[#6B7280] mt-0.5">{weightUnit} lifted</div>
+              <div className="text-xs text-[#8a8178] mt-0.5">{weightUnit} lifted</div>
             </Card>
             <Card className="p-4 col-span-2">
-              <div className="flex items-center justify-between text-[11px] font-medium text-[#9CA3AF]">
+              <div className="flex items-center justify-between text-xs font-medium text-[#a39a91]">
                 <span>7-Day Activity</span>
                 <button
                   type="button"
                   onClick={() => onNavigate("analytics")}
-                  className="text-[#60A5FA] hover:text-white cursor-pointer"
+                  className="text-accent-soft hover:text-white cursor-pointer"
                 >
                   Analytics →
                 </button>
@@ -488,10 +488,10 @@ export function DashboardPage({
                     key={d.date}
                     title={`${d.date}: ${d.workout_count} workout(s)`}
                     className={cn(
-                      "flex-1 h-8 rounded-md border flex items-center justify-center text-[10px] font-mono",
+                      "flex-1 h-8 rounded-md border flex items-center justify-center text-xs font-mono",
                       d.workout_count > 0
                         ? "bg-[#10B981]/25 border-[#10B981]/40 text-[#34D399]"
-                        : "bg-[#0C0C0E] border-white/[0.06] text-[#4B5563]"
+                        : "bg-[#0d0c0a] border-white/[0.06] text-[#4B5563]"
                     )}
                   >
                     {d.date.slice(8)}
@@ -512,9 +512,9 @@ export function DashboardPage({
               </Button>
             </div>
             {routines.length === 0 ? (
-              <div className="rounded-xl bg-[#0C0C0E] border border-dashed border-white/10 p-5 text-center space-y-2">
-                <Dumbbell className="w-6 h-6 text-[#6B7280] mx-auto" />
-                <div className="text-xs text-[#9CA3AF]">
+              <div className="rounded-xl bg-[#0d0c0a] border border-dashed border-white/10 p-5 text-center space-y-2">
+                <Dumbbell className="w-6 h-6 text-[#8a8178] mx-auto" />
+                <div className="text-xs text-[#a39a91]">
                   Create your first routine or start an empty workout.
                 </div>
                 <Button
@@ -531,11 +531,11 @@ export function DashboardPage({
                 {routines.slice(0, 3).map((r) => (
                   <div
                     key={r.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-white truncate">{r.name}</div>
-                      <div className="text-[11px] text-[#6B7280]">
+                      <div className="text-xs text-[#8a8178]">
                         {r.exercises.length} exercises ·{" "}
                         {r.exercises.reduce((s, e) => s + e.sets.length, 0)} sets
                       </div>
@@ -573,32 +573,32 @@ export function DashboardPage({
             </div>
             {hcToday ? (
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
-                    <Footprints className="w-3.5 h-3.5 text-[#0085FF]" /> Steps
+                <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
+                  <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
+                    <Footprints className="w-3.5 h-3.5 text-accent" /> Steps
                   </div>
                   <div className="font-mono text-lg font-bold text-white tabular-nums mt-1">
                     {hcToday.steps.toLocaleString()}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
+                <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
+                  <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
                     <Flame className="w-3.5 h-3.5 text-[#F59E0B]" /> Active kcal
                   </div>
                   <div className="font-mono text-lg font-bold text-white tabular-nums mt-1">
                     {hcToday.active_calories_kcal.toLocaleString()}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
+                <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
+                  <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
                     <Moon className="w-3.5 h-3.5 text-[#8B5CF6]" /> Sleep
                   </div>
                   <div className="font-mono text-lg font-bold text-white tabular-nums mt-1">
                     {sleepHrs}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
+                <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
+                  <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
                     <HeartPulse className="w-3.5 h-3.5 text-[#F43F5E]" /> Resting HR
                   </div>
                   <div className="font-mono text-lg font-bold text-white tabular-nums mt-1">
@@ -607,9 +607,9 @@ export function DashboardPage({
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl bg-[#0C0C0E] border border-dashed border-white/10 p-5 text-center space-y-2">
-                <HeartPulse className="w-6 h-6 text-[#6B7280] mx-auto" />
-                <div className="text-xs text-[#9CA3AF]">
+              <div className="rounded-xl bg-[#0d0c0a] border border-dashed border-white/10 p-5 text-center space-y-2">
+                <HeartPulse className="w-6 h-6 text-[#8a8178] mx-auto" />
+                <div className="text-xs text-[#a39a91]">
                   Connect Android Health Connect in Settings to sync steps, sleep, active calories & resting HR.
                 </div>
                 <Button size="sm" variant="secondary" onClick={() => onNavigate("settings")}>
@@ -629,7 +629,7 @@ export function DashboardPage({
                 <Droplets className="w-4 h-4 text-[#06B6D4]" />
                 <h2 className="text-base font-semibold text-white">Hydration</h2>
               </div>
-              <span className="font-mono text-xs text-[#9CA3AF] tabular-nums">
+              <span className="font-mono text-xs text-[#a39a91] tabular-nums">
                 {Math.round(waterPct)}%
               </span>
             </div>
@@ -639,13 +639,13 @@ export function DashboardPage({
                   ? `${mlToOz(waterConsumed)} oz`
                   : `${(waterConsumed / 1000).toFixed(2)} L`}
               </span>
-              <span className="text-xs text-[#6B7280]">
+              <span className="text-xs text-[#8a8178]">
                 / {waterUnit === "oz" ? `${mlToOz(waterTarget)} oz` : `${(waterTarget / 1000).toFixed(1)} L`}
               </span>
             </div>
             <div className="h-2.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#06B6D4] to-[#0085FF] transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-[#06B6D4] to-accent transition-all duration-300"
                 style={{ width: `${waterPct}%` }}
               />
             </div>
@@ -682,7 +682,7 @@ export function DashboardPage({
               </Button>
             </div>
             {recentWorkouts.length === 0 ? (
-              <div className="text-xs text-[#6B7280] py-6 text-center">
+              <div className="text-xs text-[#8a8178] py-6 text-center">
                 No completed workouts yet.
               </div>
             ) : (
@@ -690,11 +690,11 @@ export function DashboardPage({
                 {recentWorkouts.slice(0, 4).map((w) => (
                   <div
                     key={w.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-3 py-2.5"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2.5"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-white truncate">{w.title}</div>
-                      <div className="text-[11px] text-[#6B7280] font-mono tabular-nums">
+                      <div className="text-xs text-[#8a8178] font-mono tabular-nums">
                         {formatDuration(w.duration_seconds)} ·{" "}
                         {Math.round(formatWeight(w.total_volume_kg, weightUnit))} {weightUnit}
                       </div>
@@ -751,7 +751,7 @@ export function DashboardPage({
                     <YAxis domain={["auto", "auto"]} hide />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#161618",
+                        backgroundColor: "#151311",
                         border: "1px solid rgba(255,255,255,0.12)",
                         borderRadius: "8px",
                         fontSize: "11px",
@@ -783,7 +783,7 @@ export function DashboardPage({
               </Button>
             </div>
             {muscles.length === 0 ? (
-              <div className="text-xs text-[#6B7280] py-6 text-center">
+              <div className="text-xs text-[#8a8178] py-6 text-center">
                 Log workouts to break down weekly sets by muscle group.
               </div>
             ) : (
@@ -791,14 +791,14 @@ export function DashboardPage({
                 {muscles.map((m) => (
                   <div key={m.muscle_group} className="space-y-1">
                     <div className="flex justify-between text-xs">
-                      <span className="text-[#D1D5DB]">
+                      <span className="text-[#d8d0c8]">
                         {MUSCLE_GROUP_LABELS[m.muscle_group as MuscleGroup] ?? m.muscle_group}
                       </span>
-                      <span className="font-mono text-[#9CA3AF] tabular-nums">{m.total_sets} sets</span>
+                      <span className="font-mono text-[#a39a91] tabular-nums">{m.total_sets} sets</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#0085FF]"
+                        className="h-full rounded-full bg-accent"
                         style={{ width: `${(m.total_sets / maxSets) * 100}%` }}
                       />
                     </div>
@@ -824,7 +824,7 @@ export function DashboardPage({
               </Button>
             </div>
             {prs.length === 0 ? (
-              <div className="text-xs text-[#6B7280] py-6 text-center">
+              <div className="text-xs text-[#8a8178] py-6 text-center">
                 No personal records logged in the past 7 days yet.
               </div>
             ) : (
@@ -832,13 +832,13 @@ export function DashboardPage({
                 {prs.map((pr) => (
                   <div
                     key={pr.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-white truncate">
                         {pr.exercise_name}
                       </div>
-                      <div className="text-[10px] text-[#6B7280] capitalize">
+                      <div className="text-xs text-[#8a8178] capitalize">
                         {pr.record_type.replace(/_/g, " ")}
                       </div>
                     </div>
@@ -859,7 +859,7 @@ export function DashboardPage({
           <Card className="p-5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#0085FF]" />
+                <Users className="w-4 h-4 text-accent" />
                 <h2 className="text-base font-semibold text-white">Friends Activity</h2>
               </div>
               <Button size="sm" variant="ghost" onClick={() => onNavigate("social")}>
@@ -867,7 +867,7 @@ export function DashboardPage({
               </Button>
             </div>
             {posts.length === 0 ? (
-              <div className="text-xs text-[#6B7280] py-4 text-center">
+              <div className="text-xs text-[#8a8178] py-4 text-center">
                 Add friends or share a workout in Social to see activity here.
               </div>
             ) : (
@@ -875,7 +875,7 @@ export function DashboardPage({
                 {posts.map((p) => (
                   <div
                     key={p.id}
-                    className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3 space-y-2"
+                    className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3 space-y-2"
                   >
                     <div className="flex items-center gap-2.5">
                       <UserAvatar
@@ -887,11 +887,11 @@ export function DashboardPage({
                         <div className="text-xs font-semibold text-white truncate">
                           {p.author.display_name}
                         </div>
-                        <div className="text-[10px] text-[#6B7280] truncate">{p.title}</div>
+                        <div className="text-xs text-[#8a8178] truncate">{p.title}</div>
                       </div>
                     </div>
                     {p.workout && (
-                      <div className="flex items-center gap-2 text-[11px] font-mono text-[#9CA3AF]">
+                      <div className="flex items-center gap-2 text-xs font-mono text-[#a39a91]">
                         <span>{formatDuration(p.workout.duration_seconds)}</span>
                         <span>·</span>
                         <span>
@@ -926,8 +926,8 @@ export function DashboardPage({
     <div className="space-y-4">
       {/* Ultra-compact top strip so widgets sit high on mobile */}
       {customizing ? (
-        <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#161618] border border-[#0085FF]/40 px-3.5 py-2.5">
-          <span className="text-xs font-semibold text-[#93C5FD] truncate">
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#151311] border border-accent/40 px-3.5 py-2.5">
+          <span className="text-xs font-semibold text-accent-soft truncate">
             Editing Dashboard
           </span>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -948,13 +948,13 @@ export function DashboardPage({
         </div>
       ) : (
         <div className="flex items-center justify-between gap-2 min-h-6">
-          <p className="text-xs font-medium text-[#9CA3AF] truncate">
+          <p className="text-xs font-medium text-[#a39a91] truncate">
             {shortDate} · {user?.display_name.split(" ")[0] ?? "Athlete"}
           </p>
           <button
             type="button"
             onClick={() => setCustomizing(true)}
-            className="hidden lg:inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="hidden lg:inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-[#a39a91] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" /> Customize
           </button>
@@ -965,7 +965,7 @@ export function DashboardPage({
       {visibleWidgets.length === 0 ? (
         <Card className="p-8 text-center space-y-3">
           <div className="text-sm font-semibold text-white">All dashboard widgets are hidden</div>
-          <p className="text-xs text-[#9CA3AF]">
+          <p className="text-xs text-[#a39a91]">
             Add widgets back or reset to the default layout.
           </p>
           <div className="flex justify-center gap-2">
@@ -1011,7 +1011,7 @@ export function DashboardPage({
                 size="sm"
                 variant="ghost"
                 onClick={() => setCustomizing(true)}
-                className="text-[#9CA3AF] hover:text-white"
+                className="text-[#a39a91] hover:text-white"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" /> Customize Dashboard
               </Button>
@@ -1030,7 +1030,7 @@ export function DashboardPage({
       >
         <div className="space-y-2">
           {hiddenWidgets.length === 0 ? (
-            <div className="text-center py-6 text-xs text-[#9CA3AF]">
+            <div className="text-center py-6 text-xs text-[#a39a91]">
               All {DASHBOARD_WIDGETS.length} widgets are currently on your dashboard.
             </div>
           ) : (
@@ -1039,11 +1039,11 @@ export function DashboardPage({
               return (
                 <div
                   key={w.id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0C0C0E] border border-white/[0.08] p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.08] p-3"
                 >
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-white">{meta?.title ?? w.id}</div>
-                    <div className="text-[11px] text-[#9CA3AF] mt-0.5">{meta?.description}</div>
+                    <div className="text-xs text-[#a39a91] mt-0.5">{meta?.description}</div>
                   </div>
                   <Button
                     size="sm"

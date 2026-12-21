@@ -73,12 +73,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 private val OledBlack = Color(0xFF000000)
-private val HevyBlue = Color(0xFF0095F6)
-private val HevySyncBlue = Color(0xFF0B95C8)
-private val HevyCardTeal = Color(0xFF0E293B)
-private val HevySubBlue = Color(0xFF38BDF8)
-private val HevyAvatarBg = Color(0xFFBFDBFE)
-private val HevyAvatarText = Color(0xFF0F172A)
+private val Ember = Color(0xFFFF6B2C)
+private val EmberCard = Color(0xFF2A1A12)
+private val EmberSoft = Color(0xFFFF9966)
+private val AvatarBg = Color(0xFFFFE0CF)
+private val AvatarText = Color(0xFF1A0A02)
+private val OnEmber = Color(0xFF1A0A02)
 private val CardDark = Color(0xFF16181D)
 private val ProgressTrack = Color(0xFF1F2937)
 private val SuccessGreen = Color(0xFF10B981)
@@ -399,14 +399,14 @@ private fun RoutinesHomeScreen(
                 )
             }
 
-            // Sync Routines CTA (matches Hevy teal/blue stadium button)
+            // Sync routines call-to-action
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(HevySyncBlue)
+                        .background(EmberCard)
                         .clickable(enabled = !isSyncing) {
                             vibrate(context, 40L)
                             scope.launch { WearWorkoutRepository.requestRoutinesSync(context) }
@@ -441,7 +441,7 @@ private fun RoutinesHomeScreen(
                 }
             }
 
-            // Weekly Workout Progress (matches Hevy "0/3 Workouts" + segmented bar)
+            // Weekly workout progress with segmented bar
             item {
                 val done = catalog?.weeklyWorkoutsDone ?: 0
                 val goal = (catalog?.weeklyWorkoutsGoal ?: 3).coerceAtLeast(1)
@@ -454,7 +454,7 @@ private fun RoutinesHomeScreen(
                 ) {
                     Text(
                         text = "This Week",
-                        color = HevySubBlue,
+                        color = EmberSoft,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -476,7 +476,7 @@ private fun RoutinesHomeScreen(
                                     .weight(1f)
                                     .height(3.dp)
                                     .clip(RoundedCornerShape(2.dp))
-                                    .background(if (idx < done) HevyBlue else ProgressTrack)
+                                    .background(if (idx < done) Ember else ProgressTrack)
                             )
                         }
                     }
@@ -515,7 +515,7 @@ private fun RoutinesHomeScreen(
                 item {
                     Text(
                         text = "$folderName (${items.size})",
-                        color = HevySubBlue,
+                        color = EmberSoft,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -536,7 +536,7 @@ private fun RoutinesHomeScreen(
                 item {
                     Text(
                         text = "My Routines (${unassigned.size})",
-                        color = HevySubBlue,
+                        color = EmberSoft,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -575,7 +575,7 @@ private fun RoutinePillCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(26.dp))
-            .background(HevyCardTeal)
+            .background(EmberCard)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -591,7 +591,7 @@ private fun RoutinePillCard(
         )
         Text(
             text = "${routine.exercises.size} ${if (routine.exercises.size == 1) "exercise" else "exercises"}",
-            color = HevySubBlue,
+            color = EmberSoft,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium
         )
@@ -657,7 +657,7 @@ private fun RoutineDetailScreen(
                 }
             }
 
-            // Big vivid blue "Start Workout" stadium CTA (matches Photo 3)
+            // Primary "Start Workout" call-to-action
             item {
                 Button(
                     onClick = {
@@ -668,7 +668,7 @@ private fun RoutineDetailScreen(
                             WearWorkoutRepository.sendStartWorkout(context, routine.id, routine.name)
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(backgroundColor = HevyBlue),
+                    colors = ButtonDefaults.buttonColors(backgroundColor = Ember),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
@@ -676,7 +676,7 @@ private fun RoutineDetailScreen(
                 ) {
                     Text(
                         text = "Start Workout",
-                        color = Color.White,
+                        color = OnEmber,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -696,12 +696,12 @@ private fun RoutineDetailScreen(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(HevyAvatarBg),
+                            .background(AvatarBg),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = exerciseInitials(ex.name),
-                            color = HevyAvatarText,
+                            color = AvatarText,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -779,7 +779,7 @@ private fun ActiveWorkoutScreen(
         ) {
             Text(
                 text = formatClock(elapsedSec),
-                color = HevyBlue,
+                color = Ember,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace
@@ -866,7 +866,7 @@ private fun ActiveWorkoutScreen(
                 }
                 Text(
                     text = "Set ${workout.selectedSetIndex + 1}/${ex.sets.size.coerceAtLeast(1)}$setTag",
-                    color = HevySubBlue,
+                    color = EmberSoft,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -927,7 +927,7 @@ private fun ActiveWorkoutScreen(
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(backgroundColor = HevyBlue),
+                colors = ButtonDefaults.buttonColors(backgroundColor = Ember),
                 modifier = Modifier
                     .fillMaxWidth(0.92f)
                     .height(40.dp),
@@ -1048,7 +1048,7 @@ private fun WorkoutExercisesListScreen(
                     )
                     Text(
                         text = "$doneSets/$totalSets sets · ${formatClock(elapsedSec)}",
-                        color = HevySubBlue,
+                        color = EmberSoft,
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace
                     )
@@ -1064,10 +1064,10 @@ private fun WorkoutExercisesListScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(18.dp))
-                        .background(if (isSelected) HevyCardTeal else CardDark)
+                        .background(if (isSelected) EmberCard else CardDark)
                         .then(
                             if (isSelected) {
-                                Modifier.border(1.dp, HevyBlue, RoundedCornerShape(18.dp))
+                                Modifier.border(1.dp, Ember, RoundedCornerShape(18.dp))
                             } else {
                                 Modifier
                             }
@@ -1189,7 +1189,7 @@ private fun ConfirmWorkoutActionScreen(
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = "$doneSets sets · ${formatClock(elapsedSec)}",
-            color = HevySubBlue,
+            color = EmberSoft,
             fontSize = 12.sp,
             fontFamily = FontFamily.Monospace
         )
@@ -1260,7 +1260,7 @@ private fun StepperPill(
     ) {
         Text(
             text = "−",
-            color = HevyBlue,
+            color = Ember,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
@@ -1277,7 +1277,7 @@ private fun StepperPill(
         )
         Text(
             text = "+",
-            color = HevyBlue,
+            color = Ember,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
@@ -1312,7 +1312,7 @@ private fun RestTimerScreen(
             modifier = Modifier.fillMaxSize(),
             startAngle = 270f,
             endAngle = 270f,
-            indicatorColor = HevyBlue,
+            indicatorColor = Ember,
             trackColor = CardDark,
             strokeWidth = 6.dp
         )
@@ -1357,7 +1357,7 @@ private fun RestTimerScreen(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Skip",
-                color = HevyBlue,
+                color = Ember,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier

@@ -116,7 +116,7 @@ export function HealthConnectCard() {
           <HeartPulse className="w-4 h-4 text-[#10B981]" />
           <div>
             <h2 className="text-base font-semibold text-white">Android Health Connect</h2>
-            <p className="text-xs text-[#9CA3AF]">
+            <p className="text-xs text-[#a39a91]">
               Sync steps, sleep, resting HR, calories, workouts, hydration & body weight.
             </p>
           </div>
@@ -135,14 +135,14 @@ export function HealthConnectCard() {
       </div>
 
       {!native ? (
-        <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 flex items-start gap-3 text-xs text-[#9CA3AF]">
-          <Smartphone className="w-4 h-4 text-[#60A5FA] shrink-0 mt-0.5" />
+        <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5 flex items-start gap-3 text-xs text-[#a39a91]">
+          <Smartphone className="w-4 h-4 text-accent-soft shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div>
               Direct Health Connect sync runs inside the <strong className="text-white">Anvil Android APK</strong>. Once synced from your phone, your data appears automatically here and on your Dashboard.
             </div>
             {summary?.last_synced_at && (
-              <div className="text-[11px] text-[#34D399]">
+              <div className="text-xs text-[#34D399]">
                 Last server sync: {new Date(summary.last_synced_at).toLocaleString()}
               </div>
             )}
@@ -173,11 +173,11 @@ export function HealthConnectCard() {
             </Button>
           </div>
 
-          <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+          <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5 space-y-2">
+            <div className="text-xs font-semibold text-[#a39a91]">
               Auto-Write to Health Connect
             </div>
-            <div className="grid sm:grid-cols-2 gap-2 text-xs text-[#D1D5DB]">
+            <div className="grid sm:grid-cols-2 gap-2 text-xs text-[#d8d0c8]">
               {([
                 ["autoWriteWorkouts", "Completed workouts"],
                 ["autoWriteNutrition", "Logged meals & macros"],
@@ -189,7 +189,7 @@ export function HealthConnectCard() {
                     type="checkbox"
                     checked={prefs[key]}
                     onChange={() => togglePref(key)}
-                    className="accent-[#0085FF]"
+                    className="accent-accent"
                   />
                   <span>{label}</span>
                 </label>
@@ -198,7 +198,7 @@ export function HealthConnectCard() {
           </div>
 
           {(prefs.lastSyncedAt || summary?.last_synced_at) && (
-            <div className="text-[11px] text-[#6B7280]">
+            <div className="text-xs text-[#8a8178]">
               Last synced:{" "}
               {new Date(prefs.lastSyncedAt ?? summary!.last_synced_at!).toLocaleString()}
             </div>
@@ -208,28 +208,28 @@ export function HealthConnectCard() {
 
       {summary?.today && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-2.5">
-            <div className="text-[10px] text-[#6B7280] uppercase">Steps</div>
+          <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-2.5">
+            <div className="text-xs text-[#8a8178] ">Steps</div>
             <div className="font-mono text-sm font-bold text-white tabular-nums">
               {summary.today.steps.toLocaleString()}
             </div>
           </div>
-          <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-2.5">
-            <div className="text-[10px] text-[#6B7280] uppercase">Active kcal</div>
+          <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-2.5">
+            <div className="text-xs text-[#8a8178] ">Active kcal</div>
             <div className="font-mono text-sm font-bold text-white tabular-nums">
               {summary.today.active_calories_kcal.toLocaleString()}
             </div>
           </div>
-          <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-2.5">
-            <div className="text-[10px] text-[#6B7280] uppercase">Sleep</div>
+          <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-2.5">
+            <div className="text-xs text-[#8a8178] ">Sleep</div>
             <div className="font-mono text-sm font-bold text-white tabular-nums">
               {summary.today.sleep_minutes > 0
                 ? `${Math.floor(summary.today.sleep_minutes / 60)}h ${summary.today.sleep_minutes % 60}m`
                 : "—"}
             </div>
           </div>
-          <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-2.5">
-            <div className="text-[10px] text-[#6B7280] uppercase">Resting HR</div>
+          <div className="rounded-lg bg-[#0d0c0a] border border-white/[0.06] p-2.5">
+            <div className="text-xs text-[#8a8178] ">Resting HR</div>
             <div className="font-mono text-sm font-bold text-white tabular-nums">
               {summary.today.resting_heart_rate_bpm
                 ? `${summary.today.resting_heart_rate_bpm} bpm`

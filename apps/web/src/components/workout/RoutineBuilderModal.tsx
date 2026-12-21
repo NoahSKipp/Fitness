@@ -32,7 +32,7 @@ import { ExercisePickerModal } from "./ExercisePickerModal";
 
 const SET_TYPE_CYCLE: SetType[] = ["normal", "warmup", "failure", "dropset"];
 const SET_TYPE_BADGE: Record<SetType, { label: string; cls: string }> = {
-  normal: { label: "", cls: "bg-[#1C1C1E] text-[#E5E7EB]" },
+  normal: { label: "", cls: "bg-[#1d1a18] text-[#ece7e1]" },
   warmup: { label: "W", cls: "bg-[#F59E0B]/20 text-[#FBBF24]" },
   failure: { label: "F", cls: "bg-[#F43F5E]/20 text-[#FB7185]" },
   dropset: { label: "D", cls: "bg-[#06B6D4]/20 text-[#22D3EE]" },
@@ -82,23 +82,23 @@ function SortableExerciseCard({
         borderLeftColor: ssColor,
         borderLeftWidth: ssColor ? 4 : 1,
       }}
-      className="rounded-xl bg-[#0C0C0E] border border-white/[0.08] p-3.5 space-y-3"
+      className="rounded-xl bg-[#0d0c0a] border border-white/[0.08] p-3.5 space-y-3"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
-            className="p-1 text-[#6B7280] hover:text-white cursor-grab active:cursor-grabbing"
+            className="p-1 text-[#8a8178] hover:text-white cursor-grab active:cursor-grabbing"
             {...attributes}
             {...listeners}
           >
             <GripVertical className="w-4 h-4" />
           </button>
           <div className="min-w-0">
-            <div className="text-sm font-semibold text-[#60A5FA] truncate">
+            <div className="text-sm font-semibold text-accent-soft truncate">
               {item.exercise_name}
             </div>
-            <div className="text-[11px] text-[#6B7280] capitalize">
+            <div className="text-xs text-[#8a8178] capitalize">
               {item.primary_muscle.replace(/_/g, " ")} · {item.equipment.replace(/_/g, " ")}
             </div>
           </div>
@@ -112,10 +112,10 @@ function SortableExerciseCard({
               onChange({ ...item, superset_id: nextSs });
             }}
             className={cn(
-              "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium border cursor-pointer transition-colors",
+              "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium border cursor-pointer transition-colors",
               hasSuperset
                 ? "text-white border-white/20"
-                : "text-[#9CA3AF] border-white/8 hover:text-white"
+                : "text-[#a39a91] border-white/8 hover:text-white"
             )}
             style={hasSuperset ? { backgroundColor: `${ssColor}33` } : undefined}
           >
@@ -125,7 +125,7 @@ function SortableExerciseCard({
           <button
             type="button"
             onClick={onRemove}
-            className="p-1.5 text-[#6B7280] hover:text-[#FB7185] rounded-lg hover:bg-[#F43F5E]/10 cursor-pointer"
+            className="p-1.5 text-[#8a8178] hover:text-[#FB7185] rounded-lg hover:bg-[#F43F5E]/10 cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -157,7 +157,7 @@ function SortableExerciseCard({
 
       {/* Sets Table */}
       <div className="space-y-1.5">
-        <div className="grid grid-cols-[44px_1fr_1fr_1fr_32px] gap-1.5 text-[10px] font-semibold uppercase text-[#6B7280] px-1">
+        <div className="grid grid-cols-[44px_1fr_1fr_1fr_32px] gap-1.5 text-xs font-semibold uppercase text-[#8a8178] px-1">
           <span>Set</span>
           <span>{item.tracking_type === "distance_duration" ? "KM" : unit.toUpperCase()}</span>
           <span>
@@ -278,7 +278,7 @@ function SortableExerciseCard({
                       .map((st, i) => ({ ...st, set_index: i })),
                   })
                 }
-                className="h-8 w-8 flex items-center justify-center text-[#6B7280] hover:text-[#FB7185] cursor-pointer"
+                className="h-8 w-8 flex items-center justify-center text-[#8a8178] hover:text-[#FB7185] cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -493,7 +493,7 @@ export function RoutineBuilderModal({
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#9CA3AF] uppercase tracking-wider">
+              <span className="text-xs font-semibold text-[#a39a91] ">
                 Exercises ({exercises.length})
               </span>
               <Button size="sm" variant="secondary" onClick={() => setPickerOpen(true)}>
@@ -502,7 +502,7 @@ export function RoutineBuilderModal({
             </div>
 
             {exercises.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-[#6B7280]">
+              <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-[#8a8178]">
                 No exercises added yet. Tap "Add Exercise" to build your routine.
               </div>
             ) : (
