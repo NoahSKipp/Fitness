@@ -56,6 +56,7 @@ import { HevyImportExportCard } from "../components/settings/HevyImportExportCar
 import { HealthConnectCard } from "../components/settings/HealthConnectCard";
 import { WearOsCard } from "../components/settings/WearOsCard";
 import { PrivacyLegalCard } from "../components/settings/PrivacyLegalCard";
+import { FOOD_REGIONS, type FoodRegionId } from "@anvil/shared";
 import { APP_MODES, useModeFlags } from "../lib/app-mode";
 import { FEATURES } from "../lib/build-channel";
 import { AndroidWidgetsCard } from "../components/settings/AndroidWidgetsCard";
@@ -920,6 +921,27 @@ export function SettingsPage({
               onChange={(mode) => void handleSetTargetMode(mode)}
               className="max-w-sm"
             />
+
+            <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-4 space-y-2.5">
+              <div>
+                <div className="text-sm font-semibold text-white">Food database region</div>
+                <p className="text-xs text-[#a39a91] mt-0.5">
+                  Food search shows products sold in your country first, with local names. Barcodes work everywhere.
+                </p>
+              </div>
+              <SelectNative
+                value={user?.food_region ?? "world"}
+                onChange={(e) =>
+                  void patchPreference({ food_region: e.target.value as FoodRegionId }, "Food region updated")
+                }
+              >
+                {FOOD_REGIONS.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.label}
+                  </option>
+                ))}
+              </SelectNative>
+            </div>
 
             <div className="flex items-center justify-between gap-4 rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-4">
               <div className="min-w-0">

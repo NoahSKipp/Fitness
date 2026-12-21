@@ -3,7 +3,14 @@ import { Apple, Check, Dumbbell, Flame } from "lucide-react";
 import { useAuthStore } from "../../stores/auth-store";
 import { APP_MODES, type AppMode } from "../../lib/app-mode";
 import { BrandLogo, BrandWordmark } from "../ui/BrandMark";
-import { Button, cn, useToast } from "../ui/primitives";
+import { FOOD_REGIONS, type FoodRegionId } from "@anvil/shared";
+import { Button, SelectNative, cn, useToast } from "../ui/primitives";
+
+function guessRegion(): FoodRegionId {
+  const cc = (navigator.language.split("-")[1] ?? "").toLowerCase();
+  const mapped = cc === "gb" ? "uk" : cc;
+  return (FOOD_REGIONS.find((r) => r.id === mapped)?.id ?? "world") as FoodRegionId;
+}
 
 const MODE_ICONS: Record<AppMode, React.ComponentType<{ className?: string }>> = {
   full: Flame,
@@ -19,12 +26,13 @@ export function Onboarding() {
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState<AppMode>("full");
   const [unit, setUnit] = useState<"kg" | "lb">(user?.weight_unit ?? "kg");
+  const [region, setRegion] = useState<FoodRegionId>(guessRegion());
   const [saving, setSaving] = useState(false);
 
   const finish = async () => {
     setSaving(true);
     try {
-      await updatePreferences({ app_mode: mode, weight_unit: unit, onboarding_done: true });
+      await updatePreferences({ app_mode: mode, weight_unit: unit, food_region: region, onboarding_done: true });
     } catch (err) {
       toast(err instanceof Error ? err.message : "Could not save your choices", "error");
       setSaving(false);
@@ -123,6 +131,25 @@ export function Onboarding() {
                   </button>
                 ))}
               </div>
+              {mode !== "workout" && (
+                <div className="mt-6 space-y-2">
+                  <label className="text-sm font-semibold text-white" htmlFor="ob-region">
+                    Where do you shop?
+                  </label>
+                  <SelectNative
+                    id="ob-region"
+                    value={region}
+                    onChange={(e) => setRegion(e.target.value as FoodRegionId)}
+                  >
+                    {FOOD_REGIONS.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </SelectNative>
+                  <p className="text-xs text-[#8a8178]">Food search shows products from your country first.</p>
+                </div>
+              )}
               <p className="mt-6 text-sm text-[#8a8178]">
                 {mode === "workout"
                   ? "You're set up for training. Start a workout from the + button."

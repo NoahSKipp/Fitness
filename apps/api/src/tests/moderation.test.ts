@@ -178,3 +178,100 @@ describe("burned calories opt-in", () => {
     expect(on.target.calories_kcal).toBe(off.target.calories_kcal + 450);
   });
 });
+
+describe("community foods, region and progress photos", () => {
+  const code = String(Math.floor(10_000_000_000 + Math.random() * 80_000_000_000));
+  const tinyJpeg = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=";
+
+  it("lets one user add a missing barcode that another user can find", async () => {
+    const add = await app.inject({
+      method: "POST",
+      url: "/api/v1/foods/community",
+      headers: h(0),
+      payload: {
+        name: "Test Müsli",
+        brand: "Testmarke",
+        barcode: code,
+        serving_size: 50,
+        serving_unit: "g",
+        calories_kcal: 190,
+        protein_g: 5,
+        carbs_g: 30,
+        fat_g: 4,
+        image_url: tinyJpeg,
+      },
+    });
+    expect(add.statusCode).toBe(201);
+    expect(add.json().food.source).toBe("community");
+
+    const lookup = await app.inject({
+      method: "GET",
+      url: `/api/v1/foods/barcode/${code}`,
+      headers: h(1),
+    });
+    expect(lookup.statusCode).toBe(200);
+    expect(lookup.json().food.name).toBe("Test Müsli");
+
+    const dup = await app.inject({
+      method: "POST",
+      url: "/api/v1/foods/community",
+      headers: h(1),
+      payload: { name: "Other", barcode: code },
+    });
+    expect(dup.statusCode).toBe(409);
+
+    const bad = await app.inject({
+      method: "POST",
+      url: "/api/v1/foods/community",
+      headers: h(1),
+      payload: { name: "x", barcode: "abc" },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it("stores a food region and rejects unknown ones", async () => {
+    const ok = await app.inject({
+      method: "PATCH",
+      url: "/api/v1/auth/me",
+      headers: h(1),
+      payload: { food_region: "de" },
+    });
+    expect(ok.json().user.food_region).toBe("de");
+    const bad = await app.inject({
+      method: "PATCH",
+      url: "/api/v1/auth/me",
+      headers: h(1),
+      payload: { food_region: "zz" },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it("saves, lists and deletes progress photos per user", async () => {
+    const add = await app.inject({
+      method: "POST",
+      url: "/api/v1/progress-photos",
+      headers: h(0),
+      payload: { image: tinyJpeg, taken_date: "2026-02-01", pose: "front", weight_kg: 80 },
+    });
+    expect(add.statusCode).toBe(201);
+    const id = add.json().photo.id;
+
+    const mine = await app.inject({ method: "GET", url: "/api/v1/progress-photos", headers: h(0) });
+    expect(mine.json().photos).toHaveLength(1);
+    const theirs = await app.inject({ method: "GET", url: "/api/v1/progress-photos", headers: h(1) });
+    expect(theirs.json().photos).toHaveLength(0);
+
+    const forbidden = await app.inject({
+      method: "DELETE",
+      url: `/api/v1/progress-photos/${id}`,
+      headers: h(1),
+    });
+    expect(forbidden.statusCode).toBe(404);
+    const del = await app.inject({
+      method: "DELETE",
+      url: `/api/v1/progress-photos/${id}`,
+      headers: h(0),
+    });
+    expect(del.statusCode).toBe(200);
+  });
+});

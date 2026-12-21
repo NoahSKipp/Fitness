@@ -64,6 +64,13 @@
       "when": 1797850000000,
       "tag": "0008_add_burned_calories",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797860000000,
+      "tag": "0009_regions_community_photos",
+      "breakpoints": true
     }
   ]
 }

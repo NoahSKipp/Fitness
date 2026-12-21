@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ProgressPhotosModal } from "../components/nutrition/ProgressPhotosModal";
 import { useModeFlags, widgetAllowed } from "../lib/app-mode";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -237,6 +238,7 @@ export function DashboardPage({
     else setLocalCustomizing(v);
   };
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [photosOpen, setPhotosOpen] = useState(false);
   const [layout, setLayout] = useState<DashboardWidgetConfig[]>(() =>
     resolveDashboardLayout(user?.dashboard_layout)
   );
@@ -716,13 +718,18 @@ export function DashboardPage({
                 <Scale className="w-4 h-4 text-[#10B981]" />
                 <h2 className="text-base font-semibold text-white">Body Weight</h2>
               </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => (onOpenQuickWeight ? onOpenQuickWeight() : onNavigate("nutrition"))}
-              >
-                Log →
-              </Button>
+              <div className="flex items-center">
+                <Button size="sm" variant="ghost" onClick={() => setPhotosOpen(true)}>
+                  Photos
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => (onOpenQuickWeight ? onOpenQuickWeight() : onNavigate("nutrition"))}
+                >
+                  Log →
+                </Button>
+              </div>
             </div>
             <div className="flex items-baseline justify-between">
               <span className="font-mono text-2xl font-bold text-white tabular-nums">
@@ -1016,6 +1023,8 @@ export function DashboardPage({
           )}
         </>
       )}
+
+      <ProgressPhotosModal open={photosOpen} onOpenChange={setPhotosOpen} />
 
       {/* Add Widget Modal */}
       <Modal

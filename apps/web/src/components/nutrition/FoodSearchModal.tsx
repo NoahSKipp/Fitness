@@ -29,7 +29,7 @@ export function FoodSearchModal({
   const [tab, setTab] = useState<"search" | "recipes" | "quick" | "custom">("search");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [source, setSource] = useState<"all" | "custom" | "openfoodfacts" | "usda">("all");
+  const [source, setSource] = useState<"all" | "custom" | "community" | "openfoodfacts" | "usda">("all");
   const [favOnly, setFavOnly] = useState(false);
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [qty, setQty] = useState("1");
@@ -418,7 +418,8 @@ export function FoodSearchModal({
                 className="w-24 sm:w-28"
               >
                 <option value="all">All</option>
-                <option value="custom">Local</option>
+                <option value="custom">Mine</option>
+                <option value="community">Community</option>
                 <option value="openfoodfacts">OFF</option>
                 <option value="usda">USDA</option>
               </SelectNative>
@@ -476,7 +477,7 @@ export function FoodSearchModal({
                                 : "neutral"
                             }
                           >
-                            {f.source === "openfoodfacts" ? "OFF" : f.source === "usda" ? "USDA" : "Local"}
+                            {f.source === "openfoodfacts" ? "OFF" : f.source === "usda" ? "USDA" : f.source === "community" ? "Community" : "Mine"}
                           </Badge>
                         </div>
                         <div className="text-xs text-[#a39a91] font-mono tabular-nums mt-0.5 truncate">

@@ -9,6 +9,7 @@ import {
   Edit2,
   Plus,
   Scale,
+  Camera,
   ScanBarcode,
   Sparkles,
   Trash2,
@@ -43,6 +44,7 @@ import {
   useToast,
 } from "../components/ui/primitives";
 import { MacroRings } from "../components/nutrition/MacroRings";
+import { ProgressPhotosModal } from "../components/nutrition/ProgressPhotosModal";
 import { FoodSearchModal } from "../components/nutrition/FoodSearchModal";
 import { BarcodeScannerModal } from "../components/nutrition/BarcodeScannerModal";
 import { RecipeBuilderModal } from "../components/nutrition/RecipeBuilderModal";
@@ -84,6 +86,7 @@ export function NutritionPage({
   });
   const [recipeModalOpen, setRecipeModalOpen] = useState(false);
   const [metricModalOpen, setMetricModalOpen] = useState(false);
+  const [photosOpen, setPhotosOpen] = useState(false);
   const [targetCalcOpen, setTargetCalcOpen] = useState(false);
   const [detailFood, setDetailFood] = useState<{ id: string; initial?: FoodItem | null; slot: MealSlot } | null>(null);
   const [editingEntry, setEditingEntry] = useState<NutritionLogEntry | null>(null);
@@ -430,9 +433,14 @@ export function NutritionPage({
               <Scale className="w-4 h-4 text-[#10B981]" />
               <span className="text-sm font-semibold text-white">Body Weight & Measurements</span>
             </div>
-            <Button size="sm" variant="secondary" onClick={() => setMetricModalOpen(true)}>
-              <Plus className="w-3.5 h-3.5" /> Log
-            </Button>
+            <div className="flex gap-1.5">
+              <Button size="sm" variant="secondary" onClick={() => setPhotosOpen(true)}>
+                <Camera className="w-3.5 h-3.5" /> Photos
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => setMetricModalOpen(true)}>
+                <Plus className="w-3.5 h-3.5" /> Log
+              </Button>
+            </div>
           </div>
           {latestMetric ? (
             <div className="flex items-baseline gap-4">
@@ -666,6 +674,8 @@ export function NutritionPage({
       </Modal>
 
       {/* Body Metrics Modal */}
+      <ProgressPhotosModal open={photosOpen} onOpenChange={setPhotosOpen} />
+
       <Modal
         open={metricModalOpen}
         onOpenChange={setMetricModalOpen}

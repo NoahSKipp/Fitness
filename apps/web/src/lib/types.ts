@@ -54,6 +54,7 @@ export interface User {
   app_mode?: "full" | "workout" | "nutrition";
   onboarding_done?: boolean;
   add_burned_calories?: boolean;
+  food_region?: string;
   created_at: string;
   updated_at: string;
 }

@@ -11,7 +11,7 @@ Direct dependencies are open-source packages installed from npm. Run `pnpm licen
 - JetBrains Mono (SIL OFL 1.1), via `@fontsource/jetbrains-mono`
 
 ## Data sources
-- Open Food Facts: Open Database Licence (ODbL). Attribution required.
+- Open Food Facts: Open Database Licence (ODbL). Attribution required. Country sub-sites (for example de, es, fr) are used for region-aware search. Contributions made in the app ("community products") stay on your own server and are not uploaded to Open Food Facts.
 - USDA FoodData Central: public domain (CC0).
 
 ## Exercise media

@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { formatDuration } from "@anvil/shared";
 import { cn } from "../ui/primitives";
-import { BrandLogo, BrandWordmark } from "../ui/BrandMark";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
 import { checkForAppUpdate } from "../../lib/updater";
@@ -188,12 +187,7 @@ export function AppShell({
     <div className="min-h-screen bg-[#0a0908] text-[#f6f3ef] flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/[0.07] bg-[#100f0d]">
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-white/[0.07]">
-          <BrandLogo className="w-9 h-9" />
-          <BrandWordmark size="md" />
-        </div>
-
-        <div className="px-3 pt-4 pb-1">
+        <div className="px-3 pt-5 pb-1">
           <button
             type="button"
             onClick={onOpenQuickActions}
@@ -270,14 +264,7 @@ export function AppShell({
       <main className="flex-1 lg:pl-64 min-h-screen flex flex-col">
         {/* Mobile Top Brand Header */}
         <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2 bg-[#100f0d]/95 backdrop-blur-md border-b border-white/[0.07] safe-pt">
-          <button
-            type="button"
-            onClick={() => onTabChange("dashboard")}
-            className="flex items-center gap-2.5 cursor-pointer"
-          >
-            <BrandLogo className="w-7 h-7" />
-            <BrandWordmark size="sm" />
-          </button>
+          <span aria-hidden />
 
           <div className="flex items-center gap-1">
             {headerAction}

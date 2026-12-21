@@ -2,6 +2,7 @@ import { and, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "../db/client.js";
 import { foods } from "../db/schema.js";
 import { getConfig } from "../config.js";
+import { FOOD_REGIONS } from "@anvil/shared";
 
 export interface NormalizedExternalFood {
   source: "openfoodfacts" | "usda";
@@ -28,7 +29,7 @@ export interface NormalizedExternalFood {
 const FETCH_TIMEOUT_MS = 6500;
 const USER_AGENT = "Anvil-Fitness/0.3 (self-hosted nutrition tracker)";
 const OFF_FIELDS =
-  "code,product_name,product_name_en,brands,serving_quantity,serving_size,nutriments,image_front_url,image_front_small_url,image_url,nutriscore_grade,ingredients_text,ingredients_text_en,categories";
+  "code,product_name,product_name_en,product_name_de,product_name_es,product_name_fr,product_name_it,product_name_pt,product_name_nl,product_name_pl,product_name_sv,brands,serving_quantity,serving_size,nutriments,image_front_url,image_front_small_url,image_url,nutriscore_grade,ingredients_text,ingredients_text_en,categories";
 
 function num(val: unknown): number {
   const n = typeof val === "string" ? parseFloat(val) : typeof val === "number" ? val : 0;
@@ -59,9 +60,11 @@ function cleanHttpUrl(val: unknown): string | null {
   return /^https?:\/\//i.test(trimmed) ? trimmed : null;
 }
 
-function parseOffProduct(p: Record<string, unknown>): NormalizedExternalFood | null {
+function parseOffProduct(p: Record<string, unknown>, lc?: string): NormalizedExternalFood | null {
   const code = String(p.code ?? p._id ?? "").trim();
-  const name = String(p.product_name ?? p.product_name_en ?? "").trim();
+  const name = String(
+    (lc && p[`product_name_${lc}`]) || p.product_name || p.product_name_en || ""
+  ).trim();
   if (!code || !name) return null;
 
   const nutriments = (p.nutriments ?? {}) as Record<string, unknown>;
@@ -125,18 +128,45 @@ function parseOffProduct(p: Record<string, unknown>): NormalizedExternalFood | n
   };
 }
 
-export async function searchOpenFoodFacts(query: string): Promise<NormalizedExternalFood[]> {
-  const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(
+function regionInfo(region: string | undefined) {
+  const r = FOOD_REGIONS.find((x) => x.id === region);
+  return r && r.id !== "world" ? { host: r.id, lc: r.lc } : { host: "world", lc: undefined };
+}
+
+async function searchOffHost(query: string, host: string, lc?: string, pageSize = 12) {
+  const lcParam = lc ? `&lc=${lc}` : "";
+  const url = `https://${host}.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(
     query
-  )}&search_simple=1&action=process&json=1&page_size=12&fields=${OFF_FIELDS}`;
+  )}&search_simple=1&action=process&json=1&page_size=${pageSize}${lcParam}&fields=${OFF_FIELDS}`;
   const data = (await fetchJsonWithTimeout(url)) as { products?: Record<string, unknown>[] } | null;
   if (!data?.products || !Array.isArray(data.products)) return [];
   return data.products
-    .map(parseOffProduct)
+    .map((p) => parseOffProduct(p, lc))
     .filter((item): item is NormalizedExternalFood => item !== null && item.name.length > 0);
 }
 
-export async function lookupOpenFoodFactsBarcode(barcode: string): Promise<NormalizedExternalFood | null> {
+/**
+ * Open Food Facts search. With a region set, products sold in that country come first
+ * (country sub-domain, localized names); worldwide results fill the remainder.
+ */
+export async function searchOpenFoodFacts(
+  query: string,
+  region?: string
+): Promise<NormalizedExternalFood[]> {
+  const { host, lc } = regionInfo(region);
+  if (host === "world") return searchOffHost(query, "world");
+  const [local, world] = await Promise.all([
+    searchOffHost(query, host, lc, 12),
+    searchOffHost(query, "world", lc, 8),
+  ]);
+  const seen = new Set<string>();
+  return [...local, ...world].filter((i) => (seen.has(i.externalId) ? false : (seen.add(i.externalId), true)));
+}
+
+export async function lookupOpenFoodFactsBarcode(
+  barcode: string,
+  region?: string
+): Promise<NormalizedExternalFood | null> {
   const clean = barcode.replace(/\D/g, "");
   if (!clean) return null;
   const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(
@@ -144,7 +174,7 @@ export async function lookupOpenFoodFactsBarcode(barcode: string): Promise<Norma
   )}.json?fields=${OFF_FIELDS}`;
   const data = (await fetchJsonWithTimeout(url)) as { status?: number; product?: Record<string, unknown> } | null;
   if (!data || data.status !== 1 || !data.product) return null;
-  return parseOffProduct({ ...data.product, code: data.product.code ?? clean });
+  return parseOffProduct({ ...data.product, code: data.product.code ?? clean }, regionInfo(region).lc);
 }
 
 export async function searchUsdaFoods(query: string): Promise<NormalizedExternalFood[]> {
@@ -276,6 +306,8 @@ export async function searchLocalFoods(
       conditions.push(eq(foods.source, "openfoodfacts"));
     } else if (sourceFilter === "usda") {
       conditions.push(eq(foods.source, "usda"));
+    } else if (sourceFilter === "community") {
+      conditions.push(eq(foods.source, "community"));
     }
   }
   return db

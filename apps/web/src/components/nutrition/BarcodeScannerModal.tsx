@@ -14,7 +14,8 @@ import {
   Utensils,
 } from "lucide-react";
 import type { MealSlot } from "@anvil/shared";
-import { apiGet, apiPost } from "../../lib/api";
+import { ApiError, apiGet, apiPost } from "../../lib/api";
+import { CommunityFoodModal } from "./CommunityFoodModal";
 import { maybeAutoWriteNutrition } from "../../lib/health-connect";
 import type { FoodItem } from "../../lib/types";
 import { Badge, Button, Input, Label, Modal, cn, useToast } from "../ui/primitives";
@@ -129,6 +130,7 @@ export function BarcodeScannerModal({
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const lastCandidateRef = useRef<{ code: string; hits: number }>({ code: "", hits: 0 });
   const lookingRef = useRef(false);
+  const dismissedRef = useRef<string>("");
 
   const [engine, setEngine] = useState<"native" | "html5" | "idle">("idle");
   const [facing, setFacing] = useState<"environment" | "user">("environment");
@@ -138,6 +140,7 @@ export function BarcodeScannerModal({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualCode, setManualCode] = useState("");
   const [foundFood, setFoundFood] = useState<FoodItem | null>(null);
+  const [missingCode, setMissingCode] = useState<string | null>(null);
   const [looking, setLooking] = useState(false);
   const [measureMode, setMeasureMode] = useState<"servings" | "grams">("servings");
   const [qty, setQty] = useState("1");
@@ -177,7 +180,7 @@ export function BarcodeScannerModal({
 
   const lookupBarcode = async (code: string) => {
     const clean = code.replace(/\s+/g, "").trim();
-    if (!clean || lookingRef.current) return;
+    if (!clean || lookingRef.current || missingCode === clean || dismissedRef.current === clean) return;
     lookingRef.current = true;
     setLooking(true);
     setCameraError(null);
@@ -194,7 +197,12 @@ export function BarcodeScannerModal({
       setRecentCodes(loadRecentCodes());
       await stopAllScanners();
     } catch (err) {
-      toast(err instanceof Error ? err.message : `No product found for ${clean}`, "error");
+      if (err instanceof ApiError && err.status === 404) {
+        playScanFeedback();
+        setMissingCode(clean);
+      } else {
+        toast(err instanceof Error ? err.message : `Could not look up ${clean}`, "error");
+      }
     } finally {
       lookingRef.current = false;
       setLooking(false);
@@ -496,6 +504,23 @@ export function BarcodeScannerModal({
       maxWidth="max-w-md"
       fullScreenMobile
     >
+      <CommunityFoodModal
+        barcode={missingCode}
+        onClose={() => {
+          dismissedRef.current = missingCode ?? "";
+          setMissingCode(null);
+        }}
+        onCreated={(food) => {
+          setMissingCode(null);
+          setFoundFood(food);
+          setQty("1");
+          setGramsVal(String(food.serving_size || 100));
+          setMeasureMode("servings");
+          saveRecentCode(food.barcode ?? "", food.name);
+          setRecentCodes(loadRecentCodes());
+          void stopAllScanners();
+        }}
+      />
       <div className="space-y-4 font-nutrition">
         {!foundFood && (
           <>
@@ -593,6 +618,7 @@ export function BarcodeScannerModal({
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
+            dismissedRef.current = "";
             void lookupBarcode(manualCode);
           }}
         >
@@ -619,7 +645,10 @@ export function BarcodeScannerModal({
                 <button
                   key={r.code}
                   type="button"
-                  onClick={() => void lookupBarcode(r.code)}
+                  onClick={() => {
+                    dismissedRef.current = "";
+                    void lookupBarcode(r.code);
+                  }}
                   className="rounded-lg bg-[#0d0c0a] border border-white/[0.08] hover:border-accent/50 px-2.5 py-1 text-xs text-[#d8d0c8] truncate max-w-[180px] cursor-pointer"
                 >
                   {r.name}

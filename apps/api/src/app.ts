@@ -32,6 +32,7 @@ import { metricsRoutes } from "./routes/metrics.js";
 import { analyticsRoutes } from "./routes/analytics.js";
 import { healthConnectRoutes } from "./routes/health-connect.js";
 import { socialRoutes } from "./routes/social.js";
+import { progressPhotoRoutes } from "./routes/progress-photos.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -73,7 +74,7 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
       openapi: "3.1.0",
       info: {
         title: "Anvil Unified Fitness & Nutrition API",
-        version: "0.11.0",
+        version: "0.12.0",
         description:
           "AI-first REST API for strength tracking, routines, personal records, nutrition and AI meal logging. Authenticate using a Web Session JWT or a scoped API key (`Authorization: Bearer anv_...`).",
       },
@@ -141,6 +142,7 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
   await app.register(analyticsRoutes, { prefix: "/api/v1/analytics" });
   await app.register(healthConnectRoutes, { prefix: "/api/v1/health-connect" });
   await app.register(socialRoutes, { prefix: "/api/v1/social" });
+  await app.register(progressPhotoRoutes, { prefix: "/api/v1/progress-photos" });
 
   // Serve built frontend PWA if present
   const webDistCandidates = [

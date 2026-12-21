@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FOOD_REGION_IDS } from "../regions.js";
 import {
   AiProviderSchema,
   ApiKeyScopeSchema,
@@ -65,6 +66,7 @@ export const UpdateProfileSchema = z.object({
   app_mode: AppModeSchema.optional(),
   onboarding_done: z.boolean().optional(),
   add_burned_calories: z.boolean().optional(),
+  food_region: z.enum(FOOD_REGION_IDS).optional(),
 });
 
 export const UserProfileSchema = z.object({
@@ -90,6 +92,7 @@ export const UserProfileSchema = z.object({
   app_mode: AppModeSchema,
   onboarding_done: z.boolean(),
   add_burned_calories: z.boolean(),
+  food_region: z.string(),
   created_at: z.string(),
   updated_at: z.string(),
 });

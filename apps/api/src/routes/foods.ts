@@ -4,7 +4,7 @@ import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CreateFoodSchema, UpdateFoodSchema } from "@anvil/shared";
 import { getDb } from "../db/client.js";
-import { foods, nutritionLogs } from "../db/schema.js";
+import { foods, nutritionLogs, users } from "../db/schema.js";
 import {
   cacheExternalFoods,
   lookupOpenFoodFactsBarcode,
@@ -18,6 +18,7 @@ function serializeFood(f: typeof foods.$inferSelect) {
     id: f.id,
     user_id: f.userId,
     source: f.source,
+    created_by: f.createdBy,
     external_id: f.externalId,
     barcode: f.barcode,
     name: f.name,
@@ -55,7 +56,8 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
         security: [{ bearerAuth: [] }],
         querystring: z.object({
           q: z.string().default(""),
-          source: z.enum(["all", "custom", "openfoodfacts", "usda"]).default("all"),
+          source: z.enum(["all", "custom", "community", "openfoodfacts", "usda"]).default("all"),
+          region: z.string().max(8).optional(),
           remote: z
             .union([z.boolean(), z.enum(["true", "false"])])
             .optional()
@@ -66,15 +68,21 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
     async (request) => {
       const db = getDb();
       const { q, source, remote } = request.query;
+      const [me] = await db
+        .select({ foodRegion: users.foodRegion })
+        .from(users)
+        .where(eq(users.id, request.auth.userId))
+        .limit(1);
+      const region = request.query.region ?? me?.foodRegion ?? "world";
       const local = await searchLocalFoods(db, request.auth.userId, q, source);
 
       let externalSaved: (typeof foods.$inferSelect)[] = [];
       if (remote && q.trim().length >= 2 && source !== "custom") {
         const tasks: Promise<Awaited<ReturnType<typeof searchOpenFoodFacts>>>[] = [];
         if (source === "all" || source === "openfoodfacts") {
-          tasks.push(searchOpenFoodFacts(q.trim()));
+          tasks.push(searchOpenFoodFacts(q.trim(), region));
         }
-        if (source === "all" || source === "usda") {
+        if ((source === "all" && (region === "world" || region === "us" || region === "ca")) || source === "usda") {
           tasks.push(searchUsdaFoods(q.trim()));
         }
         const fetched = (await Promise.allSettled(tasks)).flatMap((r) =>
@@ -134,7 +142,12 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.send({ food: serializeFood(local), cached: true });
       }
 
-      const remote = await lookupOpenFoodFactsBarcode(code);
+      const [meRow] = await db
+        .select({ foodRegion: users.foodRegion })
+        .from(users)
+        .where(eq(users.id, request.auth.userId))
+        .limit(1);
+      const remote = await lookupOpenFoodFactsBarcode(code, meRow?.foodRegion);
       if (!remote) {
         return reply.code(404).send({
           error: "barcode_not_found",
@@ -260,6 +273,68 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
     }
   );
 
+  app.post(
+    "/community",
+    {
+      preHandler: [app.authenticate(["nutrition:write"])],
+      schema: {
+        tags: ["Nutrition", "Foods"],
+        summary: "Add a product missing from every database; shared with all users by barcode",
+        security: [{ bearerAuth: [] }],
+        body: CreateFoodSchema.extend({
+          barcode: z.string().regex(/^\d{6,14}$/, "Barcode must be 6-14 digits."),
+          image_url: z
+            .string()
+            .max(800_000)
+            .regex(/^data:image\/(jpeg|png|webp);base64,/, "Photo must be a JPEG, PNG or WebP image.")
+            .nullable()
+            .optional(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const b = request.body;
+      const [existing] = await db
+        .select()
+        .from(foods)
+        .where(and(eq(foods.barcode, b.barcode), isNull(foods.userId)))
+        .limit(1);
+      if (existing) {
+        return reply.code(409).send({
+          error: "barcode_exists",
+          message: "This barcode is already in the database.",
+          food: serializeFood(existing),
+        });
+      }
+      const [created] = await db
+        .insert(foods)
+        .values({
+          userId: null,
+          createdBy: request.auth.userId,
+          source: "community",
+          name: b.name.trim(),
+          brand: b.brand?.trim() || null,
+          barcode: b.barcode,
+          servingSize: b.serving_size,
+          servingUnit: b.serving_unit,
+          caloriesKcal: b.calories_kcal,
+          proteinG: b.protein_g,
+          carbsG: b.carbs_g,
+          fatG: b.fat_g,
+          fiberG: b.fiber_g,
+          sugarG: b.sugar_g,
+          sodiumMg: b.sodium_mg,
+          imageUrl: b.image_url ?? null,
+          ingredientsText: b.ingredients_text?.trim() || null,
+          servingLabel: b.serving_label?.trim() || null,
+          category: b.category?.trim() || null,
+        })
+        .returning();
+      return reply.code(201).send({ food: serializeFood(created) });
+    }
+  );
+
   app.put(
     "/:id",
     {
@@ -293,7 +368,9 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
       // Allow toggling is_favorite on global/cached foods, restrict other edits to owner
       const keys = Object.keys(b);
       const favOnly = keys.length === 1 && keys[0] === "is_favorite";
-      if (existing.userId !== request.auth.userId && !favOnly) {
+      const isCommunityAuthor =
+        existing.source === "community" && existing.createdBy === request.auth.userId;
+      if (existing.userId !== request.auth.userId && !isCommunityAuthor && !favOnly) {
         return reply.code(403).send({
           error: "forbidden",
           message: "Only custom foods you created can be edited.",

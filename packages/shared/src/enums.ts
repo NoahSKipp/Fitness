@@ -28,7 +28,7 @@ export const ACTIVE_DAY_TYPES = ["training", "rest"] as const;
 export const ActiveDayTypeSchema = z.enum(ACTIVE_DAY_TYPES);
 export type ActiveDayType = z.infer<typeof ActiveDayTypeSchema>;
 
-export const FOOD_SOURCES = ["custom", "openfoodfacts", "usda", "quick_add", "ai"] as const;
+export const FOOD_SOURCES = ["custom", "openfoodfacts", "usda", "community", "quick_add", "ai"] as const;
 export const FoodSourceSchema = z.enum(FOOD_SOURCES);
 export type FoodSource = z.infer<typeof FoodSourceSchema>;
 

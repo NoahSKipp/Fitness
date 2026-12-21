@@ -28,6 +28,7 @@ export const foodSourceEnum = pgEnum("food_source", [
   "custom",
   "openfoodfacts",
   "usda",
+  "community",
   "quick_add",
   "ai",
 ]);
@@ -130,6 +131,7 @@ export const users = pgTable(
     appMode: text("app_mode").notNull().default("full").$type<"full" | "workout" | "nutrition">(),
     onboardingDone: boolean("onboarding_done").notNull().default(false),
     addBurnedCalories: boolean("add_burned_calories").notNull().default(false),
+    foodRegion: text("food_region").notNull().default("world"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -215,6 +217,7 @@ export const foods = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     source: foodSourceEnum("source").notNull().default("custom"),
     externalId: text("external_id"),
     barcode: text("barcode"),
@@ -711,4 +714,21 @@ export const contentReports = pgTable(
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
   },
   (table) => [index("content_reports_status_idx").on(table.status, table.createdAt)]
+);
+
+export const progressPhotos = pgTable(
+  "progress_photos",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    takenDate: date("taken_date", { mode: "string" }).notNull(),
+    pose: text("pose").notNull().default("front").$type<"front" | "side" | "back" | "other">(),
+    weightKg: doublePrecision("weight_kg"),
+    note: text("note"),
+    image: text("image").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("progress_photos_user_date_idx").on(table.userId, table.takenDate)]
 );

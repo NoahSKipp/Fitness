@@ -10,6 +10,8 @@ Account (email, display name, optional username, bio, avatar), workouts, routine
 ## Optional features and what leaves your device
 - **Social:** posts you publish, comments and your profile are visible to other users according to your privacy settings. You can report content and block users.
 - **AI meal logging:** text or photos you submit are sent to the AI provider configured on the server (<provider>).
+- **Progress photos:** photos you add are stored on your server, visible only to you, and deleted with your account.
+- **Community products:** when you add a product that no database knows, its name, brand, nutrition values, barcode and photo are shared with every user of this server. Do not include personal information.
 - **Food lookup:** search terms and barcodes are sent to Open Food Facts and USDA FoodData Central.
 - **Health Connect (Android):** only if you grant permission; data is read/written to sync workouts and body metrics and is not shared with third parties.
 - **Notifications and Wear OS:** used locally for the rest timer and watch sync.
