@@ -7,11 +7,15 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Ongoing "workout in progress" notification: current exercise and set, plus a live rest-timer
@@ -38,6 +42,8 @@ object WorkoutNotifier {
         val detail: String,
         val restEndsAt: Long,
         val restTotalSeconds: Int,
+        val imageUrl: String = "",
+        val workoutStartedAt: Long = 0L,
     ) {
         fun toJson(): String = JSONObject()
             .put("workoutTitle", workoutTitle)
@@ -45,6 +51,8 @@ object WorkoutNotifier {
             .put("detail", detail)
             .put("restEndsAt", restEndsAt)
             .put("restTotalSeconds", restTotalSeconds)
+            .put("imageUrl", imageUrl)
+            .put("workoutStartedAt", workoutStartedAt)
             .toString()
 
         companion object {
@@ -56,11 +64,56 @@ object WorkoutNotifier {
                     o.optString("detail"),
                     o.optLong("restEndsAt", 0L),
                     o.optInt("restTotalSeconds", 0),
+                    o.optString("imageUrl"),
+                    o.optLong("workoutStartedAt", 0L),
                 )
             } catch (_: Exception) {
                 null
             }
         }
+    }
+
+    @Volatile private var iconUrl: String = ""
+    @Volatile private var iconBitmap: Bitmap? = null
+    @Volatile private var iconLoading: String = ""
+
+    /** Returns the cached exercise image, or starts a background download and re-posts when ready. */
+    private fun exerciseIcon(ctx: Context, s: State): Bitmap? {
+        val url = s.imageUrl
+        if (url.isBlank()) return null
+        if (url == iconUrl) return iconBitmap
+        if (iconLoading != url) {
+            iconLoading = url
+            val app = ctx.applicationContext
+            Thread {
+                var bmp: Bitmap? = null
+                try {
+                    val c = URL(url).openConnection() as HttpURLConnection
+                    c.connectTimeout = 5000
+                    c.readTimeout = 5000
+                    c.inputStream.use { raw ->
+                        val full = BitmapFactory.decodeStream(raw)
+                        if (full != null) {
+                            val size = 192
+                            val scale = size.toFloat() / maxOf(full.width, full.height)
+                            bmp = if (scale < 1f) {
+                                Bitmap.createScaledBitmap(full, (full.width * scale).toInt().coerceAtLeast(1), (full.height * scale).toInt().coerceAtLeast(1), true)
+                            } else full
+                        }
+                    }
+                } catch (_: Exception) {
+                    bmp = null
+                }
+                iconLoading = ""
+                if (bmp != null) {
+                    iconUrl = url
+                    iconBitmap = bmp
+                    val current = loadState(app)
+                    if (current != null && current.imageUrl == url) show(app, current)
+                }
+            }.start()
+        }
+        return null
     }
 
     fun loadState(ctx: Context): State? =
@@ -130,9 +183,13 @@ object WorkoutNotifier {
             .setSubText(s.workoutTitle)
             .setContentIntent(openApp(ctx))
 
+        exerciseIcon(ctx, s)?.let { b.setLargeIcon(it) }
+
         if (resting) {
+            // Live countdown (also drives the Android 16 status-bar chip)
             b.setContentTitle("Rest")
-                .setContentText(s.detail)
+                .setContentText("Up next: ${s.exercise}")
+                .setStyle(NotificationCompat.BigTextStyle().bigText("Up next: ${s.exercise}\n${s.detail}"))
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setWhen(s.restEndsAt)
@@ -145,17 +202,25 @@ object WorkoutNotifier {
                 b.setProgress(s.restTotalSeconds, s.restTotalSeconds - remaining, false)
             }
         } else {
+            // Workout elapsed time ticks while no rest is running, so the chip is always live
             b.setContentTitle(s.exercise)
                 .setContentText(s.detail)
-                .setShowWhen(false)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(s.detail))
+            if (s.workoutStartedAt > 0L) {
+                b.setUsesChronometer(true)
+                    .setWhen(s.workoutStartedAt)
+                    .setShowWhen(true)
+            } else {
+                b.setShowWhen(false)
+            }
         }
 
         if (Build.VERSION.SDK_INT >= 36) {
             // Android 16 "Live Updates": promote to a status-bar chip showing the rest countdown.
             val extras = Bundle()
             extras.putBoolean("android.requestPromotedOngoing", true)
-            if (resting) {
-                val secs = ((s.restEndsAt - now) / 1000).coerceAtLeast(0)
+            val secs = if (resting) ((s.restEndsAt - now) / 1000).coerceAtLeast(0) else ((now - s.workoutStartedAt) / 1000).coerceAtLeast(0)
+            if (resting || s.workoutStartedAt > 0L) {
                 extras.putString("android.shortCriticalText", "%d:%02d".format(secs / 60, secs % 60))
             }
             b.addExtras(extras)
@@ -189,7 +254,7 @@ object WorkoutNotifier {
             .setSmallIcon(R.drawable.ic_stat_anvil)
             .setColor(ACCENT)
             .setContentTitle("Rest over")
-            .setContentText("${s.exercise} · ${s.detail}")
+            .setContentText("Next: ${s.exercise} · ${s.detail}")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)

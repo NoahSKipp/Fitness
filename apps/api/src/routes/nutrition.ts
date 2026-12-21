@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, or } from "drizzle-orm";
 import { z } from "zod";
 import {
   AiParseTextSchema,
@@ -21,6 +21,7 @@ import {
 import { getDb, type Database } from "../db/client.js";
 import {
   dailyDayTypes,
+  friendships,
   nutritionGoals,
   nutritionLogs,
   users,
@@ -28,6 +29,7 @@ import {
   waterLogs,
   workouts,
 } from "../db/schema.js";
+import { getBlockedPeerIds } from "../services/moderation.js";
 import { parseMealWithAi, resolveUserAiConfig } from "../services/ai-meal-parser.js";
 
 function serializeGoal(g: typeof nutritionGoals.$inferSelect) {
@@ -197,8 +199,122 @@ async function resolveGoalForDate(db: Database, userId: string, date: string) {
   };
 }
 
+async function friendNutritionDay(db: Database, userId: string, date: string) {
+  const rows = await db
+    .select()
+    .from(nutritionLogs)
+    .where(and(eq(nutritionLogs.userId, userId), eq(nutritionLogs.loggedDate, date)))
+    .orderBy(asc(nutritionLogs.loggedAt));
+  const goal = await resolveGoalForDate(db, userId, date);
+  const sum = (f: (e: (typeof rows)[number]) => number) => round1(rows.reduce((a, e) => a + f(e), 0));
+  const meals: Record<MealSlot, Array<{ name: string; brand: string | null; calories_kcal: number; protein_g: number; carbs_g: number; fat_g: number }>> = {
+    breakfast: [],
+    lunch: [],
+    dinner: [],
+    snacks: [],
+  };
+  for (const e of rows) {
+    meals[e.mealSlot].push({
+      name: e.name,
+      brand: e.brand,
+      calories_kcal: Math.round(e.caloriesKcal),
+      protein_g: round1(e.proteinG),
+      carbs_g: round1(e.carbsG),
+      fat_g: round1(e.fatG),
+    });
+  }
+  return {
+    date,
+    target: goal.target,
+    totals: {
+      calories_kcal: sum((e) => e.caloriesKcal),
+      protein_g: sum((e) => e.proteinG),
+      carbs_g: sum((e) => e.carbsG),
+      fat_g: sum((e) => e.fatG),
+    },
+    meals,
+    entry_count: rows.length,
+  };
+}
+
+async function sharingFriends(db: Database, me: string) {
+  const rel = await db
+    .select()
+    .from(friendships)
+    .where(and(eq(friendships.status, "accepted"), or(eq(friendships.requesterId, me), eq(friendships.addresseeId, me))));
+  const ids = rel.map((r) => (r.requesterId === me ? r.addresseeId : r.requesterId));
+  if (ids.length === 0) return [];
+  const blocked = new Set(await getBlockedPeerIds(me));
+  const rows = await db
+    .select({ id: users.id, displayName: users.displayName, username: users.username, avatarUrl: users.avatarUrl })
+    .from(users)
+    .where(and(inArray(users.id, ids), eq(users.shareNutrition, true)));
+  return rows.filter((u) => !blocked.has(u.id));
+}
+
 export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
+
+  app.get(
+    "/friends",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Nutrition", "Social"],
+        summary: "Today's calories and macros of friends who share their nutrition",
+        security: [{ bearerAuth: [] }],
+        querystring: z.object({ date: IsoDateSchema.optional() }),
+      },
+    },
+    async (request) => {
+      const db = getDb();
+      const date = request.query.date ?? todayIsoDate();
+      const friends = await sharingFriends(db, request.auth.userId);
+      const out = [];
+      for (const f of friends) {
+        const day = await friendNutritionDay(db, f.id, date);
+        out.push({
+          user: { id: f.id, display_name: f.displayName, username: f.username, avatar_url: f.avatarUrl },
+          date,
+          target: day.target,
+          totals: day.totals,
+          entry_count: day.entry_count,
+        });
+      }
+      return { friends: out };
+    }
+  );
+
+  app.get(
+    "/friends/:userId",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Nutrition", "Social"],
+        summary: "A friend's logged meals, calories and macros for a day (only if they share)",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ userId: z.uuid() }),
+        querystring: z.object({ date: IsoDateSchema.optional() }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const friends = await sharingFriends(db, request.auth.userId);
+      const f = friends.find((x) => x.id === request.params.userId);
+      if (!f) {
+        return reply.code(403).send({
+          error: "not_shared",
+          message: "This friend doesn't share their nutrition with you.",
+        });
+      }
+      const date = request.query.date ?? todayIsoDate();
+      const day = await friendNutritionDay(db, f.id, date);
+      return reply.send({
+        user: { id: f.id, display_name: f.displayName, username: f.username, avatar_url: f.avatarUrl },
+        ...day,
+      });
+    }
+  );
 
   // Goals
   app.get(

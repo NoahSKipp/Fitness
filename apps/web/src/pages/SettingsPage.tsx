@@ -672,6 +672,25 @@ export function SettingsPage({
               />
             </div>
 
+            <div className="p-5 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-white">Share my nutrition with friends</div>
+                <p className="text-xs text-[#a39a91] mt-0.5 leading-relaxed">
+                  Accepted friends can see what you log each day: meals, calories and macros. Off by default.
+                </p>
+              </div>
+              <Toggle
+                checked={Boolean(user?.share_nutrition)}
+                onChange={(checked) =>
+                  void patchPreference(
+                    { share_nutrition: checked },
+                    checked ? "Friends can see your nutrition" : "Nutrition is private again"
+                  )
+                }
+                ariaLabel="Share nutrition with friends"
+              />
+            </div>
+
             <div className="p-5 bg-[#0d0c0a]/60 text-xs text-[#a39a91] space-y-2 leading-relaxed">
               <div className="font-semibold text-[#ece7e1]">How privacy works on Anvil</div>
               <ul className="list-disc pl-4 space-y-1">

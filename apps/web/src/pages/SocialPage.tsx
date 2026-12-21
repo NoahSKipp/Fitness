@@ -57,6 +57,7 @@ import {
 import { UserAvatar } from "../components/layout/AppShell";
 import { ExerciseThumbnail } from "../components/workout/ExerciseMedia";
 import { HeartRateTimelineChart } from "../components/workout/HeartRateTimelineChart";
+import { FriendsNutritionSection } from "../components/social/FriendNutrition";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import {
   BlockedUsersList,
@@ -840,6 +841,8 @@ export function SocialPage() {
               ))}
             </Card>
           )}
+
+          <FriendsNutritionSection />
 
           <Card className="p-4 space-y-2.5">
             <div className="text-xs font-semibold text-[#a39a91]">

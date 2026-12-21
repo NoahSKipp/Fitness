@@ -1,6 +1,7 @@
 import { registerPlugin } from "@capacitor/core";
 import { formatWeight } from "@anvil/shared";
 import { isNativeAndroid } from "./platform";
+import { resolveExerciseMedia } from "./exercise-media";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
 import { useAuthStore } from "../stores/auth-store";
 
@@ -11,6 +12,8 @@ interface WorkoutNotificationPlugin {
     detail: string;
     restEndsAt: number;
     restTotalSeconds: number;
+    imageUrl: string;
+    workoutStartedAt: number;
   }): Promise<void>;
   cancel(): Promise<void>;
   drain(): Promise<{ actions: string[] }>;
@@ -38,9 +41,10 @@ function describe(state: ReturnType<typeof useActiveWorkoutStore.getState>) {
         : reps !== null
         ? ` · ${reps} reps`
         : "";
-    return { exercise: ex.exercise_name, detail: `Set ${idx + 1} of ${ex.sets.length}${target}`, title: w.title };
+    const img = resolveExerciseMedia(ex.exercise_name, ex.image_urls, ex.exercise_slug)[0] ?? "";
+    return { exercise: ex.exercise_name, detail: `Set ${idx + 1} of ${ex.sets.length}${target}`, title: w.title, image: img.startsWith("http") ? img : "", started: Date.parse(w.start_time) || 0 };
   }
-  return { exercise: "All sets done", detail: "Finish your workout when you're ready", title: w.title };
+  return { exercise: "All sets done", detail: "Finish your workout when you're ready", title: w.title, image: "", started: Date.parse(w.start_time) || 0 };
 }
 
 async function applyPending() {
@@ -96,7 +100,9 @@ export function initWorkoutNotification(): () => void {
       await Native.show({
         workoutTitle: d.title,
         exercise: d.exercise,
-        detail: rt ? `Next: ${d.exercise} · ${d.detail}` : d.detail,
+        detail: d.detail,
+        imageUrl: d.image,
+        workoutStartedAt: d.started,
         restEndsAt: rt?.endsAt ?? 0,
         restTotalSeconds: rt?.totalSeconds ?? 0,
       });

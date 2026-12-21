@@ -43,6 +43,8 @@ class WorkoutNotificationPlugin : Plugin() {
             detail = call.getString("detail") ?: "",
             restEndsAt = (call.getDouble("restEndsAt") ?: 0.0).toLong(),
             restTotalSeconds = call.getInt("restTotalSeconds") ?: 0,
+            imageUrl = call.getString("imageUrl") ?: "",
+            workoutStartedAt = (call.getDouble("workoutStartedAt") ?: 0.0).toLong(),
         )
         WorkoutNotifier.show(context, state)
         call.resolve()

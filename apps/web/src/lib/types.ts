@@ -29,6 +29,7 @@ export interface User {
   avatar_url?: string | null;
   is_admin?: boolean;
   is_private?: boolean;
+  share_nutrition?: boolean;
   dashboard_layout?: DashboardWidgetConfig[] | null;
   nutrition_target_mode?: "same" | "split";
   nutrition_profile?: {

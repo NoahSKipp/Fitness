@@ -107,6 +107,7 @@ export const users = pgTable(
     avatarUrl: text("avatar_url"),
     isAdmin: boolean("is_admin").notNull().default(false),
     isPrivate: boolean("is_private").notNull().default(false),
+    shareNutrition: boolean("share_nutrition").notNull().default(false),
     dashboardLayout: jsonb("dashboard_layout").$type<Array<{ id: string; visible: boolean; size?: "half" | "full" }> | null>(),
     nutritionTargetMode: text("nutrition_target_mode").notNull().default("split"),
     nutritionProfile: jsonb("nutrition_profile").$type<{
