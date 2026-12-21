@@ -39,6 +39,7 @@ import {
   syncRoutineFromWorkout,
 } from "../services/routine-sync.js";
 import { exportHevyCsvForUser, importHevyCsvForUser } from "../services/hevy-csv.js";
+import { HevyApiError, fetchHevyWorkouts, hevyWorkoutsToCsv } from "../services/hevy-api.js";
 import {
   autoUpsertWorkoutPost,
   buildExerciseTimeline,
@@ -443,6 +444,46 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Failed to parse Hevy CSV.";
         return reply.code(400).send({ error: "csv_parse_error", message: msg });
+      }
+    }
+  );
+
+  app.post(
+    "/import/hevy-api",
+    {
+      preHandler: [app.authenticate(["workouts:write"])],
+      schema: {
+        tags: ["Workouts", "Import/Export"],
+        summary: "Import the full workout history from the Hevy API (needs the user's Hevy PRO API key; never stored)",
+        security: [{ bearerAuth: [] }],
+        body: z.object({ api_key: z.string().min(8).max(128) }),
+        querystring: z.object({
+          dry_run: z
+            .union([z.boolean(), z.enum(["true", "false"])])
+            .optional()
+            .transform((v) => v === true || v === "true"),
+        }),
+      },
+    },
+    async (request, reply) => {
+      try {
+        const list = await fetchHevyWorkouts(request.body.api_key.trim());
+        if (list.length === 0) {
+          return reply.code(400).send({ error: "empty_history", message: "Hevy returned no workouts for this key." });
+        }
+        const summary = await importHevyCsvForUser(
+          getDb(),
+          request.auth.userId,
+          hevyWorkoutsToCsv(list),
+          { dryRun: request.query.dry_run }
+        );
+        return reply.code(request.query.dry_run ? 200 : 201).send(summary);
+      } catch (err) {
+        const status = err instanceof HevyApiError ? err.statusCode : 400;
+        return reply.code(status).send({
+          error: "hevy_api_import_failed",
+          message: err instanceof Error ? err.message : "Hevy import failed.",
+        });
       }
     }
   );

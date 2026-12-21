@@ -334,15 +334,66 @@ export function makeExerciseSlug(name: string): string {
   return `${base}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function parseHevyCsv(csvContent: string): ParsedHevyWorkout[] {
-  const cleaned = csvContent.replace(/^\uFEFF/, "");
-  const records = parse(cleaned, {
-    columns: true,
+
+const HEVY_FREE_TEXT_ORDER = ["description", "exercise_title", "superset_id", "exercise_notes"];
+
+/**
+ * Hevy exports occasionally contain unquoted commas inside free-text fields
+ * (workout description / exercise notes), producing rows with extra columns.
+ * Parse leniently and repair over-long rows using the fixed leading/trailing columns.
+ */
+export function parseHevyRecords(csv: string): Array<Record<string, string>> {
+  const rows = parse(csv, {
+    columns: false,
     skip_empty_lines: true,
     trim: false,
     relax_quotes: true,
+    relax_column_count: true,
     bom: true,
-  }) as Array<Record<string, string>>;
+  }) as string[][];
+  if (rows.length === 0) return [];
+  const header = rows[0].map((h) => h.trim());
+  const n = header.length;
+  const iDesc = header.indexOf("description");
+  const iNotes = header.indexOf("exercise_notes");
+  const canRepair =
+    iDesc >= 0 && iNotes === iDesc + 3 && HEVY_FREE_TEXT_ORDER.every((k, i) => header[iDesc + i] === k);
+
+  const out: Array<Record<string, string>> = [];
+  for (const raw of rows.slice(1)) {
+    let f = raw;
+    if (f.length > n && canRepair) {
+      const tail = n - 1 - iNotes;
+      const mid = f.slice(iDesc, f.length - tail);
+      // mid = description..., exercise_title, superset_id, exercise_notes...
+      let j = -1;
+      for (let k = 1; k <= mid.length - 2; k++) {
+        if (/^\s*\d*\s*$/.test(mid[k]) && /[A-Za-z\p{L}]/u.test(mid[k - 1])) {
+          j = k;
+          break;
+        }
+      }
+      if (j < 0) j = Math.max(1, mid.length - 2);
+      const fixed = [
+        mid.slice(0, j - 1).join(","),
+        mid[j - 1] ?? "",
+        mid[j] ?? "",
+        mid.slice(j + 1).join(","),
+      ];
+      f = [...f.slice(0, iDesc), ...fixed, ...f.slice(f.length - tail)];
+    }
+    const rec: Record<string, string> = {};
+    header.forEach((h, i) => {
+      rec[h] = f[i] ?? "";
+    });
+    out.push(rec);
+  }
+  return out;
+}
+
+export function parseHevyCsv(csvContent: string): ParsedHevyWorkout[] {
+  const cleaned = csvContent.replace(/^\uFEFF/, "");
+  const records = parseHevyRecords(cleaned);
 
   if (records.length === 0) {
     return [];

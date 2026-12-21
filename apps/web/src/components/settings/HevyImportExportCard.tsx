@@ -41,6 +41,8 @@ export function HevyImportExportCard() {
   // CSV text is read up front and sent as JSON: Android WebView can fail to upload
   // File objects backed by content:// URIs via FormData ("Failed to fetch").
   const [pendingCsv, setPendingCsv] = useState("");
+  const [source, setSource] = useState<"csv" | "api">("csv");
+  const [apiKey, setApiKey] = useState("");
   const [preview, setPreview] = useState<HevyImportSummary | null>(null);
   const [result, setResult] = useState<HevyImportSummary | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -52,6 +54,7 @@ export function HevyImportExportCard() {
     setLoadingPreview(true);
     setResult(null);
     setPendingFile(file);
+    setSource("csv");
     try {
       const csv = await file.text();
       setPendingCsv(csv);
@@ -68,13 +71,33 @@ export function HevyImportExportCard() {
     }
   };
 
+  const handleApiPreview = async () => {
+    if (apiKey.trim().length < 8) return;
+    setResult(null);
+    setPendingFile(null);
+    setSource("api");
+    setLoadingPreview(true);
+    try {
+      const summary = await apiPost<HevyImportSummary>("/api/v1/workouts/import/hevy-api?dry_run=true", {
+        api_key: apiKey.trim(),
+      });
+      setPreview(summary);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not read your Hevy history", "error");
+    } finally {
+      setLoadingPreview(false);
+    }
+  };
+
   const handleConfirmImport = async () => {
-    if (!pendingFile) return;
+    if (source === "csv" && !pendingFile) return;
     setImporting(true);
     try {
-      const summary = await apiPost<HevyImportSummary>("/api/v1/workouts/import/hevy", {
-        csv: pendingCsv,
-      });
+      const summary =
+        source === "api"
+          ? await apiPost<HevyImportSummary>("/api/v1/workouts/import/hevy-api", { api_key: apiKey.trim() })
+          : await apiPost<HevyImportSummary>("/api/v1/workouts/import/hevy", { csv: pendingCsv });
+      setApiKey("");
       setPreview(null);
       setResult(summary);
       setPendingFile(null);
@@ -153,6 +176,27 @@ export function HevyImportExportCard() {
           }}
         />
 
+        <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.07] p-4 space-y-2">
+          <div className="text-sm font-semibold text-white">Import directly with a Hevy API key</div>
+          <p className="text-xs text-[#8a8178]">
+            Needs Hevy PRO. Create a key at hevy.com/settings?developer and paste it here. It is sent only to
+            your own server to fetch your history once, and is never stored.
+          </p>
+          <div className="flex gap-2">
+            <input
+              type="password"
+              autoComplete="off"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="Hevy API key"
+              className="flex-1 min-w-0 rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 py-2 text-sm text-white placeholder:text-[#6f675f] outline-none focus:border-accent/60"
+            />
+            <Button size="sm" onClick={handleApiPreview} disabled={loadingPreview || apiKey.trim().length < 8}>
+              {loadingPreview && source === "api" ? "Reading..." : "Preview"}
+            </Button>
+          </div>
+        </div>
+
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -213,7 +257,7 @@ export function HevyImportExportCard() {
           }
         }}
         title="Preview Hevy CSV Import"
-        description={pendingFile?.name}
+        description={source === "api" ? "Hevy API history" : pendingFile?.name}
         maxWidth="max-w-xl"
       >
         {preview && (
