@@ -9,8 +9,25 @@ export interface HealthConnectDayRaw {
   distance_m?: number;
   sleep_minutes?: number;
   resting_hr_bpm?: number;
+  avg_hr_bpm?: number;
+  max_hr_bpm?: number;
   weight_kg?: number;
   body_fat_pct?: number;
+}
+
+export interface HealthConnectSession {
+  id: string;
+  title: string;
+  kind: "run" | "walk" | "bike" | "hike" | "swim" | "other";
+  start: string;
+  end: string;
+  duration_seconds: number;
+  source: string;
+  avg_hr_bpm?: number;
+  max_hr_bpm?: number;
+  min_hr_bpm?: number;
+  active_calories_kcal?: number;
+  distance_m?: number;
 }
 
 interface HealthConnectPluginInterface {
@@ -32,6 +49,7 @@ interface HealthConnectPluginInterface {
     days: HealthConnectDayRaw[];
     synced_at: string;
   }>;
+  readExerciseSessions(opts: { days?: number }): Promise<{ sessions: HealthConnectSession[] }>;
   writeWorkout(opts: {
     title: string;
     startTime: string;
@@ -73,6 +91,8 @@ export interface HealthConnectPrefs {
   autoWriteNutrition: boolean;
   autoWriteHydration: boolean;
   autoWriteWeight: boolean;
+  /** Offer to turn workouts recorded by a watch / other apps into Anvil workouts */
+  offerWatchWorkouts: boolean;
   lastSyncedAt: string | null;
 }
 
@@ -83,6 +103,7 @@ const DEFAULT_PREFS: HealthConnectPrefs = {
   autoWriteNutrition: false,
   autoWriteHydration: false,
   autoWriteWeight: false,
+  offerWatchWorkouts: true,
   lastSyncedAt: null,
 };
 

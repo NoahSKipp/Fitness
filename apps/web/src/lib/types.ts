@@ -396,6 +396,8 @@ export interface HealthConnectDay {
   total_calories_kcal: number;
   sleep_minutes: number;
   resting_heart_rate_bpm: number | null;
+  avg_heart_rate_bpm?: number | null;
+  max_heart_rate_bpm?: number | null;
   distance_meters: number;
   source: string;
   synced_at: string;

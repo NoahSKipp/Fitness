@@ -595,6 +595,8 @@ export const healthConnectDaily = pgTable(
     totalCaloriesKcal: doublePrecision("total_calories_kcal").notNull().default(0),
     sleepMinutes: integer("sleep_minutes").notNull().default(0),
     restingHeartRateBpm: integer("resting_heart_rate_bpm"),
+    avgHeartRateBpm: integer("avg_heart_rate_bpm"),
+    maxHeartRateBpm: integer("max_heart_rate_bpm"),
     distanceMeters: doublePrecision("distance_meters").notNull().default(0),
     source: text("source").notNull().default("health_connect"),
     syncedAt: timestamp("synced_at", { withTimezone: true }).defaultNow().notNull(),

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ProgressPhotosModal } from "../components/nutrition/ProgressPhotosModal";
 import { useModeFlags, widgetAllowed } from "../lib/app-mode";
+import { WatchWorkoutPrompt } from "../components/dashboard/WatchWorkoutPrompt";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   DndContext,
@@ -603,6 +604,12 @@ export function DashboardPage({
                   <div className="font-mono text-lg font-bold text-white tabular-nums mt-1">
                     {hcToday.resting_heart_rate_bpm ? `${hcToday.resting_heart_rate_bpm} bpm` : "—"}
                   </div>
+                  {hcToday.avg_heart_rate_bpm ? (
+                    <div className="text-[11px] text-[#8a8178] mt-0.5">
+                      avg {hcToday.avg_heart_rate_bpm}
+                      {hcToday.max_heart_rate_bpm ? ` · max ${hcToday.max_heart_rate_bpm}` : ""}
+                    </div>
+                  ) : null}
                 </div>
               </div>
             ) : (
@@ -964,6 +971,8 @@ export function DashboardPage({
           </button>
         </div>
       )}
+
+      {!customizing && modeFlags.workouts && <WatchWorkoutPrompt />}
 
       {/* Modular Widget Grid */}
       {visibleWidgets.length === 0 ? (

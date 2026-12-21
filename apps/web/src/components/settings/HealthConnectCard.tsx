@@ -65,10 +65,10 @@ export function HealthConnectCard() {
     }
   };
 
-  const handleSync = async () => {
+  const handleSync = async (lookback = 7) => {
     setSyncing(true);
     try {
-      const raw = await HealthConnectNative.readDailySummary({ days: 7 });
+      const raw = await HealthConnectNative.readDailySummary({ days: lookback });
       const days = raw.days.map((d) => ({
         date: d.date,
         steps: d.steps ?? 0,
@@ -76,6 +76,8 @@ export function HealthConnectCard() {
         total_calories_kcal: d.total_calories_kcal ?? 0,
         sleep_minutes: d.sleep_minutes ?? 0,
         resting_heart_rate_bpm: d.resting_hr_bpm ?? null,
+        avg_heart_rate_bpm: d.avg_hr_bpm ?? null,
+        max_heart_rate_bpm: d.max_hr_bpm ?? null,
         distance_meters: d.distance_m ?? 0,
         source: "health_connect",
       }));
@@ -167,11 +169,34 @@ export function HealthConnectCard() {
             <Button
               size="sm"
               variant="ghost"
+              disabled={syncing || grantedCount === 0}
+              onClick={() => void handleSync(90)}
+              title="Pull older history (needs the history permission, otherwise Android limits this to ~30 days)"
+            >
+              Import History (90 d)
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
               onClick={() => void HealthConnectNative.openHealthConnectSettings()}
             >
               <ExternalLink className="w-3.5 h-3.5" /> OS Settings
             </Button>
           </div>
+
+          <label className="flex items-start gap-2 text-xs text-[#d8d0c8] cursor-pointer rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5">
+            <input
+              type="checkbox"
+              checked={prefs.offerWatchWorkouts}
+              onChange={() => setPrefs(setHealthConnectPrefs({ offerWatchWorkouts: !prefs.offerWatchWorkouts }))}
+              className="accent-accent mt-0.5"
+            />
+            <span>
+              <span className="font-semibold text-white">Offer watch workouts.</span> When your watch records a
+              run, walk or other session, ask on the Dashboard whether to add it as a workout (with heart rate
+              and calories) and optionally post it.
+            </span>
+          </label>
 
           <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5 space-y-2">
             <div className="text-xs font-semibold text-[#a39a91]">
@@ -235,6 +260,12 @@ export function HealthConnectCard() {
                 ? `${summary.today.resting_heart_rate_bpm} bpm`
                 : "—"}
             </div>
+            {summary.today.avg_heart_rate_bpm ? (
+              <div className="text-[11px] text-[#8a8178] mt-0.5">
+                avg {summary.today.avg_heart_rate_bpm}
+                {summary.today.max_heart_rate_bpm ? ` · max ${summary.today.max_heart_rate_bpm}` : ""}
+              </div>
+            ) : null}
           </div>
         </div>
       )}

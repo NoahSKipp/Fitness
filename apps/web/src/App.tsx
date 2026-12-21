@@ -340,6 +340,8 @@ function AnvilApp() {
         total_calories_kcal: d.total_calories_kcal ?? 0,
         sleep_minutes: d.sleep_minutes ?? 0,
         resting_heart_rate_bpm: d.resting_hr_bpm ?? null,
+        avg_heart_rate_bpm: d.avg_hr_bpm ?? null,
+        max_heart_rate_bpm: d.max_hr_bpm ?? null,
         distance_meters: d.distance_m ?? 0,
         source: "health_connect",
       }));
