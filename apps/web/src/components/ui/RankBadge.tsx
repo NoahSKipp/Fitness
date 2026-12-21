@@ -29,14 +29,18 @@ export function RankBadge({
   size = 64,
   label,
   className,
+  idSeed,
 }: {
+  /** Override the SVG id prefix (only needed when rendering several badges to static markup) */
+  idSeed?: string;
   tier: RankTier | null;
   size?: number;
   /** Short text on the ribbon, e.g. "SQ" */
   label?: string;
   className?: string;
 }) {
-  const uid = useId().replace(/:/g, "");
+  const reactId = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const uid = idSeed ?? reactId;
   if (!tier) {
     return (
       <svg width={size} height={size} viewBox="0 0 100 100" className={className} role="img" aria-label="Unranked">
@@ -108,7 +112,8 @@ export function RankBadge({
       {/* Chevrons */}
       <g fill="none" stroke={p.gem} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" style={{ filter: "drop-shadow(0 1.5px 0 rgba(0,0,0,.45))" }}>
         {Array.from({ length: chevrons }).map((_, i) => {
-          const y = 62 - i * 9 + (6 - chevrons) * 2.5;
+          const gap = chevrons > 4 ? 7 : 9;
+          const y = 66 - i * gap;
           return <path key={i} d={`M35 ${y} 50 ${y - 10} 65 ${y}`} />;
         })}
       </g>
