@@ -250,20 +250,7 @@ export function WorkoutPage({
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Workout"
-        actions={
-          <button
-            type="button"
-            onClick={() => void handleRefresh()}
-            title="Refresh"
-            aria-label="Refresh workouts and routines"
-            className="h-9 w-9 rounded-xl flex items-center justify-center text-[#a39a91] hover:text-white hover:bg-white/[0.06] cursor-pointer transition-colors"
-          >
-            <RefreshCw className={cn("w-4 h-4", refreshing && "animate-spin")} />
-          </button>
-        }
-      />
+      <PageHeader title="Workout" />
 
       <SegmentedTabs
         items={[
@@ -302,6 +289,15 @@ export function WorkoutPage({
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold tracking-tight text-white">Routines</h2>
             <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => void handleRefresh()}
+                title="Refresh"
+                aria-label="Refresh workouts and routines"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-[#a39a91] hover:text-white hover:bg-white/[0.06] cursor-pointer transition-colors"
+              >
+                <RefreshCw className={cn("w-4 h-4", refreshing && "animate-spin")} />
+              </button>
               <button
                 type="button"
                 onClick={() => setShowArchived((v) => !v)}

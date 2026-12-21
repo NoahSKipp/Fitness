@@ -8,6 +8,7 @@ import {
   RefreshCw,
   ScanBarcode,
   Sparkles,
+  UtensilsCrossed,
   Utensils,
 } from "lucide-react";
 import { mlToOz } from "@anvil/shared";
@@ -26,6 +27,7 @@ export type QuickActionType =
   | "quick_water_500"
   | "log_weight"
   | "copy_yesterday"
+  | "recipes"
   | "create_routine"
   | "sync_health";
 
@@ -105,6 +107,13 @@ export function QuickActionSheet({
       iconTint: "bg-[#06B6D4]/15 text-[#22D3EE]",
     },
     {
+      id: "recipes",
+      title: "Recipes",
+      subtitle: "Build & save",
+      icon: UtensilsCrossed,
+      iconTint: "bg-[#F59E0B]/15 text-[#FBBF24]",
+    },
+    {
       id: "create_routine",
       title: "Create Routine",
       subtitle: "Builder",
@@ -113,7 +122,7 @@ export function QuickActionSheet({
     },
   ];
 
-  const nutritionActions = new Set<QuickActionType>(["log_food", "scan_barcode", "copy_yesterday"]);
+  const nutritionActions = new Set<QuickActionType>(["log_food", "scan_barcode", "copy_yesterday", "recipes"]);
   const workoutActions = new Set<QuickActionType>(["start_workout", "create_routine"]);
   const allowed = (id: QuickActionType) =>
     (flags.nutrition || !nutritionActions.has(id)) && (flags.workouts || !workoutActions.has(id));
@@ -127,7 +136,7 @@ export function QuickActionSheet({
         type="button"
         aria-label="Close quick actions"
         onClick={() => onOpenChange(false)}
-        className="absolute inset-0 bg-black/65 backdrop-blur-[2px] cursor-pointer"
+        className="qa-backdrop absolute inset-0 bg-black/65 backdrop-blur-[2px] cursor-pointer"
       />
 
       {/* Compact bottom drawer */}
@@ -135,7 +144,7 @@ export function QuickActionSheet({
         role="dialog"
         aria-modal="true"
         aria-label="Quick Actions"
-        className="relative w-full max-w-md rounded-t-[28px] bg-[#151311] border-t border-x border-white/[0.10] shadow-2xl shadow-black/80 px-4 pt-2.5 pb-4 safe-pb font-nutrition animate-in slide-in-from-bottom duration-200"
+        className="qa-sheet relative w-full max-w-md rounded-t-[28px] bg-[#151311] border-t border-x border-white/[0.10] shadow-2xl shadow-black/80 px-4 pt-2.5 pb-4 safe-pb font-nutrition"
       >
         {/* Drag Handle */}
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
@@ -154,14 +163,15 @@ export function QuickActionSheet({
 
         {/* Quick Icon Tiles */}
         <div className={cn("grid gap-2 rounded-2xl bg-[#0d0c0a] border border-white/[0.06] p-3 mb-3", quickTiles.length === 4 ? "grid-cols-4" : quickTiles.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
-          {quickTiles.map((tile) => {
+          {quickTiles.map((tile, ti) => {
             const Icon = tile.icon;
             return (
               <button
                 key={tile.id}
                 type="button"
+                style={{ "--i": ti } as React.CSSProperties}
                 onClick={() => fire(tile.id)}
-                className="flex flex-col items-center gap-2 py-1 rounded-xl active:scale-95 transition-transform cursor-pointer group"
+                className="qa-item flex flex-col items-center gap-2 py-1 rounded-xl active:scale-95 transition-transform cursor-pointer group"
               >
                 <div
                   className={cn(
@@ -185,7 +195,7 @@ export function QuickActionSheet({
         {/* Grouped Action List Card */}
         <div className="rounded-2xl bg-[#0d0c0a] border border-white/[0.06] divide-y divide-white/[0.06] overflow-hidden mb-3">
           {flags.nutrition && (
-          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+          <div style={{ "--i": 4 } as React.CSSProperties} className="qa-item flex items-center justify-between gap-2 px-3.5 py-2.5">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-[#0EA5E9]/15 text-accent-soft flex items-center justify-center shrink-0">
                 <Droplets className="w-4.5 h-4.5" />
@@ -214,14 +224,35 @@ export function QuickActionSheet({
           </div>
           )}
 
-          {rows.map((row) => {
+          {flags.nutrition && (
+            <button
+              type="button"
+              style={{ "--i": 5 } as React.CSSProperties}
+              onClick={() => fire("ai_meal")}
+              className="qa-item w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left bg-accent/10 hover:bg-accent/18 active:bg-accent/25 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-accent/25 text-accent-soft flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4.5 h-4.5" />
+                </div>
+                <span className="text-sm font-semibold text-white truncate">Ask AI</span>
+              </div>
+              <div className="flex items-center gap-1 text-xs text-accent-soft shrink-0">
+                <span>Describe or snap a meal</span>
+                <ChevronRight className="w-4 h-4 text-accent/70" />
+              </div>
+            </button>
+          )}
+
+          {rows.map((row, ri) => {
             const Icon = row.icon;
             return (
               <button
                 key={row.id}
                 type="button"
+                style={{ "--i": 6 + ri } as React.CSSProperties}
                 onClick={() => fire(row.id)}
-                className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-white/[0.04] active:bg-white/[0.06] transition-colors cursor-pointer"
+                className="qa-item w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-white/[0.04] active:bg-white/[0.06] transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
@@ -243,24 +274,14 @@ export function QuickActionSheet({
           })}
         </div>
 
-        {/* Bottom 2-Column Pill Actions (matching Screenshot 2) */}
-        <div className={cn("grid gap-2.5", flags.nutrition ? "grid-cols-2" : "grid-cols-1")}>
-          {flags.nutrition && (
-          <button
-            type="button"
-            onClick={() => fire("ai_meal")}
-            className="h-11 rounded-2xl border border-accent/65 bg-accent/12 hover:bg-accent/22 text-accent-soft text-sm font-semibold flex items-center justify-center gap-2 transition-colors active:scale-[0.98] cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4" />
-            Ask AI
-          </button>
-          )}
-
+        {/* Sync */}
+        <div className="grid grid-cols-1 gap-2.5">
           <button
             type="button"
             disabled={syncingHealth}
             onClick={() => fire("sync_health", true)}
-            className="h-11 rounded-2xl border border-white/12 bg-[#292623] hover:bg-[#34312e] disabled:opacity-60 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors active:scale-[0.98] cursor-pointer"
+            style={{ "--i": 9 } as React.CSSProperties}
+            className="qa-item h-11 rounded-2xl border border-white/12 bg-[#292623] hover:bg-[#34312e] disabled:opacity-60 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors active:scale-[0.98] cursor-pointer"
           >
             <RefreshCw className={cn("w-4 h-4 text-[#34D399]", syncingHealth && "animate-spin")} />
             {syncingHealth ? "Syncing..." : "Sync Health"}

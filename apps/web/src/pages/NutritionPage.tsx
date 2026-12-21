@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Calculator,
@@ -96,8 +96,12 @@ function loadNutritionLayout(): NutritionSection[] {
 
 export function NutritionPage({
   onOpenSettings,
+  openRecipesSignal = 0,
+  customizeSignal = 0,
 }: {
   onOpenSettings: () => void;
+  openRecipesSignal?: number;
+  customizeSignal?: number;
 }) {
   const user = useAuthStore((s) => s.user);
   const weightUnit = user?.weight_unit ?? "kg";
@@ -123,6 +127,12 @@ export function NutritionPage({
   const [metricModalOpen, setMetricModalOpen] = useState(false);
   const [photosOpen, setPhotosOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  useEffect(() => {
+    if (openRecipesSignal) setRecipeModalOpen(true);
+  }, [openRecipesSignal]);
+  useEffect(() => {
+    if (customizeSignal) setCustomizeOpen(true);
+  }, [customizeSignal]);
   const [layout, setLayoutState] = useState<NutritionSection[]>(loadNutritionLayout);
   const setLayout = (next: NutritionSection[]) => {
     setLayoutState(next);
@@ -530,58 +540,19 @@ export function NutritionPage({
     <div className="space-y-4 font-nutrition">
       <PageHeader
         title="Nutrition"
+        hideOnMobile
         actions={
-          <>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setCustomizeOpen(true)}
-              aria-label="Customize page"
-              title="Customize page"
-              className="px-2.5"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => setAiModal({ open: true, slot: "lunch" })}
-              className="px-2.5 sm:px-3"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>AI</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setBarcodeModal({ open: true, slot: "lunch" })}
-              className="px-2.5 sm:px-3"
-              title="Scan barcode"
-            >
-              <ScanBarcode className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Scan</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setRecipeModalOpen(true)}
-              className="px-2.5 sm:px-3"
-              title="Recipes"
-            >
-              <UtensilsCrossed className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Recipe</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setTargetCalcOpen(true)}
-              className="px-2.5 sm:px-3"
-              title="Nutrition target calculator"
-            >
-              <Calculator className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Targets</span>
-            </Button>
-          </>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setCustomizeOpen(true)}
+            aria-label="Customize page"
+            title="Customize page"
+            className="px-2.5"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <span>Customize</span>
+          </Button>
         }
       />
 

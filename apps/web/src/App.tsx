@@ -84,6 +84,8 @@ function AnvilApp() {
 
   // Signals into child pages
   const [openRoutineBuilderSignal, setOpenRoutineBuilderSignal] = useState(0);
+  const [openRecipesSignal, setOpenRecipesSignal] = useState(0);
+  const [nutritionCustomizeSignal, setNutritionCustomizeSignal] = useState(0);
   const [settingsInitialSection, setSettingsInitialSection] = useState<SettingsSectionId | null>(null);
 
   const navigateTab = useCallback((next: NavTab) => {
@@ -457,6 +459,10 @@ function AnvilApp() {
       case "log_weight":
         setWeightModalOpen(true);
         break;
+      case "recipes":
+        navigateTab("nutrition");
+        setOpenRecipesSignal((n) => n + 1);
+        break;
       case "create_routine":
         navigateTab("workout");
         setOpenRoutineBuilderSignal((n) => n + 1);
@@ -522,15 +528,19 @@ function AnvilApp() {
         onOpenQuickActions={() => setQuickActionOpen(true)}
         onOpenUpdateSettings={() => openSettingsSection("updates")}
         headerAction={
-          activeTab === "dashboard" ? (
+          activeTab === "dashboard" || activeTab === "nutrition" ? (
             <button
               type="button"
-              onClick={() => setDashboardCustomizing((v) => !v)}
-              aria-label={dashboardCustomizing ? "Done customizing dashboard" : "Customize dashboard"}
-              title={dashboardCustomizing ? "Done customizing" : "Customize dashboard"}
+              onClick={() =>
+                activeTab === "nutrition"
+                  ? setNutritionCustomizeSignal((n) => n + 1)
+                  : setDashboardCustomizing((v) => !v)
+              }
+              aria-label={activeTab === "nutrition" ? "Customize nutrition page" : dashboardCustomizing ? "Done customizing dashboard" : "Customize dashboard"}
+              title={activeTab === "nutrition" ? "Customize page" : dashboardCustomizing ? "Done customizing" : "Customize dashboard"}
               className={cn(
                 "w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer",
-                dashboardCustomizing
+                activeTab === "dashboard" && dashboardCustomizing
                   ? "bg-accent/20 text-accent-soft"
                   : "text-[#a39a91] hover:text-white hover:bg-white/[0.06]"
               )}
@@ -550,7 +560,11 @@ function AnvilApp() {
           />
         )}
         {activeTab === "nutrition" && (
-          <NutritionPage onOpenSettings={() => openSettingsSection("nutrition")} />
+          <NutritionPage
+            onOpenSettings={() => openSettingsSection("nutrition")}
+            openRecipesSignal={openRecipesSignal}
+            customizeSignal={nutritionCustomizeSignal}
+          />
         )}
         {activeTab === "workout" && (
           <WorkoutPage
