@@ -57,7 +57,9 @@ function ProgressBar({
 export function MacroRings({
   totals,
   target,
+  burnedKcal = 0,
 }: {
+  burnedKcal?: number;
   totals: {
     calories_kcal: number;
     protein_g: number;
@@ -92,7 +94,7 @@ export function MacroRings({
       {/* Goal − Food = Remaining strip */}
       <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2 text-center">
         <div>
-          <div className="text-xs text-[#8a8178]">Goal</div>
+          <div className="text-xs text-[#8a8178]">{burnedKcal > 0 ? `Goal (+${Math.round(burnedKcal)} burned)` : "Goal"}</div>
           <div className="font-mono text-sm font-bold text-white tabular-nums">{goal.toLocaleString()}</div>
         </div>
         <span className="text-sm font-mono text-[#4B5563]">−</span>

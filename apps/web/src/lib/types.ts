@@ -53,6 +53,7 @@ export interface User {
   timezone: string;
   app_mode?: "full" | "workout" | "nutrition";
   onboarding_done?: boolean;
+  add_burned_calories?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -296,6 +297,7 @@ export interface DayNutrition {
   target_mode?: "same" | "split";
   day_type: "training" | "rest";
   day_type_source: "override" | "auto_workout" | "default";
+  burned_calories_kcal?: number;
   target: {
     calories_kcal: number;
     protein_g: number;

@@ -64,6 +64,7 @@ export const UpdateProfileSchema = z.object({
   timezone: z.string().min(1).max(64).optional(),
   app_mode: AppModeSchema.optional(),
   onboarding_done: z.boolean().optional(),
+  add_burned_calories: z.boolean().optional(),
 });
 
 export const UserProfileSchema = z.object({
@@ -88,6 +89,7 @@ export const UserProfileSchema = z.object({
   timezone: z.string(),
   app_mode: AppModeSchema,
   onboarding_done: z.boolean(),
+  add_burned_calories: z.boolean(),
   created_at: z.string(),
   updated_at: z.string(),
 });

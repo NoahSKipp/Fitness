@@ -129,6 +129,7 @@ export const users = pgTable(
     timezone: text("timezone").notNull().default("UTC"),
     appMode: text("app_mode").notNull().default("full").$type<"full" | "workout" | "nutrition">(),
     onboardingDone: boolean("onboarding_done").notNull().default(false),
+    addBurnedCalories: boolean("add_burned_calories").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

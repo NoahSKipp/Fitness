@@ -5,7 +5,7 @@ import { buildApp } from "../app.js";
 import { closeDb, getDb } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
 import { seedDatabase } from "../db/seed.js";
-import { users } from "../db/schema.js";
+import { healthConnectDaily, users } from "../db/schema.js";
 
 let app: FastifyInstance;
 const stamp = Date.now();
@@ -145,5 +145,36 @@ describe("app mode and onboarding", () => {
       payload: { app_mode: "nope" },
     });
     expect(bad.statusCode).toBe(400);
+  });
+});
+
+describe("burned calories opt-in", () => {
+  it("only adds Health Connect active calories to the goal when enabled", async () => {
+    const date = "2026-01-15";
+    await getDb()
+      .insert(healthConnectDaily)
+      .values({ userId: ids[1], recordedDate: date, activeCaloriesKcal: 450.4 });
+
+    const get = async () =>
+      (
+        await app.inject({
+          method: "GET",
+          url: `/api/v1/nutrition/logs?from=${date}`,
+          headers: h(1),
+        })
+      ).json().days[0];
+
+    const off = await get();
+    expect(off.burned_calories_kcal).toBe(0);
+
+    await app.inject({
+      method: "PATCH",
+      url: "/api/v1/auth/me",
+      headers: h(1),
+      payload: { add_burned_calories: true },
+    });
+    const on = await get();
+    expect(on.burned_calories_kcal).toBe(450);
+    expect(on.target.calories_kcal).toBe(off.target.calories_kcal + 450);
   });
 });

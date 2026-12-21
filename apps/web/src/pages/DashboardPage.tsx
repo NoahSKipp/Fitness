@@ -395,54 +395,48 @@ export function DashboardPage({
     switch (id) {
       case "calories_macros":
         return (
-          <Card className="p-4 sm:p-5 space-y-4 font-nutrition">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <h2 className="text-base font-semibold text-white">Today's Nutrition</h2>
-                {day?.target_mode === "same" ? (
-                  <p className="text-xs text-[#a39a91]">Daily Targets</p>
-                ) : day ? (
-                  <button
-                    type="button"
-                    disabled={toggleDayTypeMutation.isPending}
-                    onClick={() =>
-                      toggleDayTypeMutation.mutate(day.day_type === "training" ? "rest" : "training")
-                    }
-                    className={cn(
-                      "inline-flex items-center gap-1.5 mt-0.5 text-xs font-medium cursor-pointer transition-colors disabled:opacity-60",
-                      day.day_type === "training"
-                        ? "text-accent-soft hover:text-accent-soft"
-                        : "text-[#a39a91] hover:text-white"
-                    )}
-                    title="Tap to switch between Training and Rest day targets"
-                  >
-                    <span
-                      className={cn(
-                        "w-1.5 h-1.5 rounded-full",
-                        day.day_type === "training" ? "bg-accent" : "bg-[#8a8178]"
-                      )}
-                    />
-                    {toggleDayTypeMutation.isPending
-                      ? "Switching..."
-                      : day.day_type === "training"
-                      ? "Training Day Targets"
-                      : "Rest Day Targets"}
-                  </button>
-                ) : (
-                  <p className="text-xs text-[#a39a91]">Loading targets...</p>
+          <Card
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate("nutrition")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onNavigate("nutrition");
+              }
+            }}
+            aria-label="Open nutrition"
+            className="press p-4 sm:p-5 space-y-3 font-nutrition cursor-pointer"
+          >
+            {day && day.target_mode !== "same" && (
+              <button
+                type="button"
+                disabled={toggleDayTypeMutation.isPending}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleDayTypeMutation.mutate(day.day_type === "training" ? "rest" : "training");
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors disabled:opacity-60",
+                  day.day_type === "training" ? "text-accent-soft" : "text-[#a39a91] hover:text-white"
                 )}
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Button size="sm" variant="secondary" onClick={openAi}>
-                  <Sparkles className="w-3.5 h-3.5 text-accent-soft" /> AI Log
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => onNavigate("nutrition")}>
-                  Open →
-                </Button>
-              </div>
-            </div>
+                title="Tap to switch between Training and Rest day targets"
+              >
+                <span
+                  className={cn(
+                    "w-1.5 h-1.5 rounded-full",
+                    day.day_type === "training" ? "bg-accent" : "bg-[#8a8178]"
+                  )}
+                />
+                {toggleDayTypeMutation.isPending
+                  ? "Switching..."
+                  : day.day_type === "training"
+                  ? "Training day"
+                  : "Rest day"}
+              </button>
+            )}
             {day ? (
-              <MacroRings totals={day.totals} target={day.target} />
+              <MacroRings totals={day.totals} target={day.target} burnedKcal={day.burned_calories_kcal} />
             ) : (
               <div className="h-36 flex items-center justify-center text-xs text-[#8a8178]">
                 Loading today's targets...

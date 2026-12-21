@@ -361,7 +361,7 @@ export function NutritionPage({
       {/* Main Macro Rings Card */}
       {day && (
         <Card className="p-5">
-          <MacroRings totals={day.totals} target={day.target} />
+          <MacroRings totals={day.totals} target={day.target} burnedKcal={day.burned_calories_kcal} />
         </Card>
       )}
 

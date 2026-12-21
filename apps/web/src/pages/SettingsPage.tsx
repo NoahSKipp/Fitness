@@ -921,6 +921,26 @@ export function SettingsPage({
               className="max-w-sm"
             />
 
+            <div className="flex items-center justify-between gap-4 rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-4">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-white">Add burned calories to my goal</div>
+                <p className="text-xs text-[#a39a91] mt-0.5">
+                  Adds today's active calories from Health Connect to your calorie target. Off by default.
+                </p>
+              </div>
+              <Toggle
+                checked={Boolean(user?.add_burned_calories)}
+                onChange={async (checked) => {
+                  await patchPreference(
+                    { add_burned_calories: checked },
+                    checked ? "Burned calories now count toward your goal" : "Burned calories no longer count"
+                  );
+                  queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+                }}
+                ariaLabel="Add burned calories to goal"
+              />
+            </div>
+
             <div className={cn("grid gap-3", targetMode === "same" ? "grid-cols-1" : "md:grid-cols-3")}>
               {goalsDraft
                 .filter((g) => (targetMode === "same" ? g.day_type === "default" : true))

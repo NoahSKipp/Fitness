@@ -71,6 +71,7 @@ function serializeUser(u: typeof users.$inferSelect) {
     timezone: u.timezone,
     app_mode: u.appMode,
     onboarding_done: u.onboardingDone,
+    add_burned_calories: u.addBurnedCalories,
     created_at: u.createdAt.toISOString(),
     updated_at: u.updatedAt.toISOString(),
   };
@@ -616,6 +617,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       if (body.timezone !== undefined) updates.timezone = body.timezone;
       if (body.app_mode !== undefined) updates.appMode = body.app_mode;
       if (body.onboarding_done !== undefined) updates.onboardingDone = body.onboarding_done;
+      if (body.add_burned_calories !== undefined) updates.addBurnedCalories = body.add_burned_calories;
 
       const [updated] = await db
         .update(users)

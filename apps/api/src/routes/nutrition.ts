@@ -24,6 +24,7 @@ import {
   nutritionGoals,
   nutritionLogs,
   users,
+  healthConnectDaily,
   waterLogs,
   workouts,
 } from "../db/schema.js";
@@ -70,7 +71,7 @@ function serializeLog(l: typeof nutritionLogs.$inferSelect) {
   };
 }
 
-async function resolveGoalForDate(db: Database, userId: string, date: string) {
+async function resolveBaseGoal(db: Database, userId: string, date: string) {
   const [userRow] = await db
     .select({ nutritionTargetMode: users.nutritionTargetMode })
     .from(users)
@@ -171,6 +172,28 @@ async function resolveGoalForDate(db: Database, userId: string, date: string) {
       sodium_mg: chosen.sodiumMg,
       water_ml: chosen.waterMl,
     },
+  };
+}
+
+/** Goal for a date, optionally topped up with Health Connect active calories (opt-in). */
+async function resolveGoalForDate(db: Database, userId: string, date: string) {
+  const base = await resolveBaseGoal(db, userId, date);
+  const [u] = await db
+    .select({ add: users.addBurnedCalories })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!u?.add) return { ...base, burned_calories_kcal: 0 };
+  const [hc] = await db
+    .select({ active: healthConnectDaily.activeCaloriesKcal })
+    .from(healthConnectDaily)
+    .where(and(eq(healthConnectDaily.userId, userId), eq(healthConnectDaily.recordedDate, date)))
+    .limit(1);
+  const burned = Math.max(0, Math.round(hc?.active ?? 0));
+  return {
+    ...base,
+    burned_calories_kcal: burned,
+    target: { ...base.target, calories_kcal: base.target.calories_kcal + burned },
   };
 }
 

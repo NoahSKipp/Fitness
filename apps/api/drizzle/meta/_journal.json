@@ -57,6 +57,13 @@
       "when": 1797840000000,
       "tag": "0007_app_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797850000000,
+      "tag": "0008_add_burned_calories",
+      "breakpoints": true
     }
   ]
 }
