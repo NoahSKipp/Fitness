@@ -7,6 +7,7 @@ import {
   Copy,
   ExternalLink,
   KeyRound,
+  Lock,
   LogOut,
   Plus,
   Shield,
@@ -25,6 +26,8 @@ import {
   Input,
   Label,
   Modal,
+  PageHeader,
+  SegmentedTabs,
   SelectNative,
   Textarea,
   cn,
@@ -32,6 +35,7 @@ import {
 } from "../components/ui/primitives";
 import { HevyImportExportCard } from "../components/settings/HevyImportExportCard";
 import { HealthConnectCard } from "../components/settings/HealthConnectCard";
+import { WearOsCard } from "../components/settings/WearOsCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import { NutritionTargetCalculatorModal } from "../components/nutrition/NutritionTargetCalculatorModal";
@@ -48,6 +52,7 @@ export function SettingsPage() {
   const [username, setUsername] = useState(user?.username ?? "");
   const [bio, setBio] = useState(user?.bio ?? "");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.avatar_url ?? null);
+  const [isPrivate, setIsPrivate] = useState(Boolean(user?.is_private));
   const [weightUnit, setWeightUnit] = useState(user?.weight_unit ?? "kg");
   const [measUnit, setMeasUnit] = useState(user?.measurement_unit ?? "cm");
   const [waterUnit, setWaterUnit] = useState(user?.water_unit ?? "ml");
@@ -138,6 +143,7 @@ export function SettingsPage() {
         username: username.trim() || undefined,
         bio: bio.trim() || null,
         avatar_url: avatarUrl,
+        is_private: isPrivate,
         weight_unit: weightUnit,
         measurement_unit: measUnit,
         water_unit: waterUnit,
@@ -227,25 +233,22 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Settings</h1>
-          <p className="text-xs text-[#9CA3AF] mt-0.5">
-            Units, training vs. rest targets, AI meal parser provider & scoped API keys.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={async () => {
-            clearWorkoutLocal();
-            await logout();
-          }}
-        >
-          <LogOut className="w-3.5 h-3.5" /> Sign Out
-        </Button>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Settings"
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              clearWorkoutLocal();
+              await logout();
+            }}
+          >
+            <LogOut className="w-3.5 h-3.5" /> Sign Out
+          </Button>
+        }
+      />
 
       {/* Preferences */}
       <Card className="p-5 space-y-4">
@@ -316,19 +319,52 @@ export function SettingsPage() {
             />
           </div>
         </div>
-        <div className="flex items-center justify-between pt-2">
-          <label className="flex items-center gap-2 text-xs text-[#D1D5DB] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={restSound}
-              onChange={(e) => setRestSound(e.target.checked)}
-              className="accent-[#3B82F6]"
-            />
-            Play chime when rest timer finishes
+        <div className="space-y-3 pt-2 border-t border-white/[0.06]">
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-[#1780EA]/15 text-[#60A5FA] flex items-center justify-center shrink-0">
+                <Lock className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-white">Private Profile</div>
+                <div className="text-[11px] text-[#6B7280]">
+                  Default new workouts to private and hide your profile & posts from non-friends.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isPrivate}
+              onClick={() => setIsPrivate((v) => !v)}
+              className={cn(
+                "relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors cursor-pointer",
+                isPrivate ? "bg-[#1780EA]" : "bg-[#222B3D]"
+              )}
+            >
+              <span
+                className={cn(
+                  "pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform",
+                  isPrivate ? "translate-x-5" : "translate-x-0"
+                )}
+              />
+            </button>
           </label>
-          <Button size="sm" onClick={() => savePrefsMutation.mutate()} disabled={savePrefsMutation.isPending}>
-            Save Preferences
-          </Button>
+
+          <div className="flex items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-xs text-[#D1D5DB] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={restSound}
+                onChange={(e) => setRestSound(e.target.checked)}
+                className="accent-[#1780EA]"
+              />
+              Play chime when rest timer finishes
+            </label>
+            <Button size="sm" onClick={() => savePrefsMutation.mutate()} disabled={savePrefsMutation.isPending}>
+              Save Preferences
+            </Button>
+          </div>
         </div>
       </Card>
 
@@ -362,32 +398,15 @@ export function SettingsPage() {
         </div>
 
         {/* Mode Switcher */}
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#0B0E14] p-1 border border-white/[0.06] max-w-sm">
-          <button
-            type="button"
-            onClick={() => void handleSetTargetMode("same")}
-            className={cn(
-              "py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors",
-              targetMode === "same"
-                ? "bg-[#2563EB] text-white"
-                : "text-[#9CA3AF] hover:text-white"
-            )}
-          >
-            All Days Same
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleSetTargetMode("split")}
-            className={cn(
-              "py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors",
-              targetMode === "split"
-                ? "bg-[#2563EB] text-white"
-                : "text-[#9CA3AF] hover:text-white"
-            )}
-          >
-            Training / Rest Split
-          </button>
-        </div>
+        <SegmentedTabs
+          items={[
+            { id: "same", label: "All Days Same" },
+            { id: "split", label: "Training / Rest Split" },
+          ]}
+          value={targetMode}
+          onChange={(mode) => void handleSetTargetMode(mode)}
+          className="max-w-sm"
+        />
 
         <div className={cn("grid gap-3", targetMode === "same" ? "grid-cols-1" : "md:grid-cols-3")}>
           {goalsDraft
@@ -667,6 +686,8 @@ export function SettingsPage() {
       </Card>
 
       <HealthConnectCard />
+
+      <WearOsCard />
 
       <HevyImportExportCard />
 

@@ -73,6 +73,7 @@ public class MainActivity extends BridgeActivity {
 
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(HealthConnectPlugin.class);
+        registerPlugin(WearSyncPlugin.class);
         super.onCreate(savedInstanceState);
 
         configureEdgeToEdgeInsets();
@@ -80,11 +81,16 @@ public class MainActivity extends BridgeActivity {
         captureAuthCallbackIfPresent(getIntent());
     }
 
+    @SuppressWarnings("deprecation")
     private void configureEdgeToEdgeInsets() {
+        int bgTop = Color.parseColor("#090B10");
+        int bgBottom = Color.parseColor("#0D1119");
         Window window = getWindow();
         if (window != null) {
+            window.setStatusBarColor(bgTop);
+            window.setNavigationBarColor(bgBottom);
             View decor = window.getDecorView();
-            decor.setBackgroundColor(Color.BLACK);
+            decor.setBackgroundColor(bgTop);
             WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decor);
             if (controller != null) {
                 controller.setAppearanceLightStatusBars(false);
@@ -93,7 +99,7 @@ public class MainActivity extends BridgeActivity {
         }
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
-            contentView.setBackgroundColor(Color.BLACK);
+            contentView.setBackgroundColor(bgTop);
             ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, insets) -> {
                 Insets bars = insets.getInsets(
                         WindowInsetsCompat.Type.systemBars()

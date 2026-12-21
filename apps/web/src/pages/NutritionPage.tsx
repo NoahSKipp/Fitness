@@ -30,7 +30,18 @@ import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../lib/api";
 import { maybeAutoWriteHydration, maybeAutoWriteWeight } from "../lib/health-connect";
 import type { BodyMetric, DayNutrition, FoodItem, NutritionLogEntry } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";
-import { Badge, Button, Card, Input, Label, Modal, SelectNative, cn, useToast } from "../components/ui/primitives";
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  Label,
+  Modal,
+  PageHeader,
+  SelectNative,
+  cn,
+  useToast,
+} from "../components/ui/primitives";
 import { MacroRings } from "../components/nutrition/MacroRings";
 import { FoodSearchModal } from "../components/nutrition/FoodSearchModal";
 import { BarcodeScannerModal } from "../components/nutrition/BarcodeScannerModal";
@@ -159,12 +170,25 @@ export function NutritionPage({
     }
   };
 
-  const toggleDayType = async () => {
-    if (!day) return;
+  const toggleDayTypeMutation = useMutation({
+    mutationFn: (nextType: "training" | "rest") =>
+      apiPut("/api/v1/nutrition/day-type", { date, day_type: nextType }),
+    onSuccess: async (_, nextType) => {
+      await queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+      toast(
+        `Switched to ${nextType === "training" ? "Training" : "Rest"} Day targets`,
+        "success"
+      );
+    },
+    onError: (err: Error) => {
+      toast(err.message || "Failed to switch day targets", "error");
+    },
+  });
+
+  const toggleDayType = () => {
+    if (!day || toggleDayTypeMutation.isPending) return;
     const nextType = day.day_type === "training" ? "rest" : "training";
-    await apiPut("/api/v1/nutrition/day-type", { date, day_type: nextType });
-    queryClient.invalidateQueries({ queryKey: ["nutrition"] });
-    toast(`Switched to ${nextType} day targets`, "info");
+    toggleDayTypeMutation.mutate(nextType);
   };
 
   const saveMetricMutation = useMutation({
@@ -212,35 +236,57 @@ export function NutritionPage({
     waterUnit === "oz" ? `${mlToOz(ml)} oz` : `${ml} ml`;
 
   return (
-    <div className="space-y-5 font-nutrition">
-      {/* Header & Date Picker */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Nutrition</h1>
-          <p className="text-xs text-[#9CA3AF] mt-0.5">
-            Track calories, macros, hydration, barcodes, recipes & AI meal logs.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="primary" onClick={() => setAiModal({ open: true, slot: "lunch" })}>
-            <Sparkles className="w-3.5 h-3.5" /> AI Log
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => setBarcodeModal({ open: true, slot: "lunch" })}>
-            <ScanBarcode className="w-3.5 h-3.5" /> Scan
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setRecipeModalOpen(true)}>
-            <UtensilsCrossed className="w-3.5 h-3.5" /> Recipe
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setTargetCalcOpen(true)}>
-            <Calculator className="w-3.5 h-3.5" /> Targets
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-4 font-nutrition">
+      <PageHeader
+        title="Nutrition"
+        actions={
+          <>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => setAiModal({ open: true, slot: "lunch" })}
+              className="px-2.5 sm:px-3"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>AI</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setBarcodeModal({ open: true, slot: "lunch" })}
+              className="px-2.5 sm:px-3"
+              title="Scan barcode"
+            >
+              <ScanBarcode className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Scan</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setRecipeModalOpen(true)}
+              className="px-2.5 sm:px-3"
+              title="Recipes"
+            >
+              <UtensilsCrossed className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Recipe</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setTargetCalcOpen(true)}
+              className="px-2.5 sm:px-3"
+              title="Nutrition target calculator"
+            >
+              <Calculator className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Targets</span>
+            </Button>
+          </>
+        }
+      />
 
       {/* Date Bar + Training/Rest Target Switch */}
-      <Card className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <Card className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-1">
           <Button size="icon" variant="ghost" onClick={() => setDate(addDaysIsoDate(date, -1))}>
             <ChevronLeft className="w-4 h-4" />
           </Button>
@@ -275,30 +321,35 @@ export function NutritionPage({
             <button
               type="button"
               onClick={() => setTargetCalcOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold border cursor-pointer transition-colors bg-[#1A2230] border-white/10 text-[#D1D5DB] hover:border-[#3B82F6]/40 hover:text-white"
+              className="inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors bg-[#181E2B] border-white/[0.08] text-[#D1D5DB] hover:border-[#1780EA]/40 hover:text-white"
             >
               <span className="w-2 h-2 rounded-full bg-[#34D399]" />
               Daily Target
-              <span className="text-[10px] opacity-65">(edit)</span>
             </button>
           ) : (
             <button
               type="button"
+              disabled={toggleDayTypeMutation.isPending}
               onClick={toggleDayType}
               className={cn(
-                "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold border cursor-pointer transition-colors",
+                "inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-60",
                 day.day_type === "training"
-                  ? "bg-[#3B82F6]/15 border-[#3B82F6]/35 text-[#60A5FA]"
-                  : "bg-[#1A2230] border-white/10 text-[#9CA3AF]"
+                  ? "bg-[#1780EA]/15 border-[#1780EA]/40 text-[#60A5FA]"
+                  : "bg-[#181E2B] border-white/[0.08] text-[#9CA3AF] hover:text-white"
               )}
+              title="Tap to switch between Training and Rest Day targets"
             >
               <span
                 className={cn(
                   "w-2 h-2 rounded-full",
-                  day.day_type === "training" ? "bg-[#3B82F6]" : "bg-[#6B7280]"
+                  day.day_type === "training" ? "bg-[#1780EA]" : "bg-[#6B7280]"
                 )}
               />
-              {day.day_type === "training" ? "Training Day Targets" : "Rest Day Targets"}
+              {toggleDayTypeMutation.isPending
+                ? "Switching..."
+                : day.day_type === "training"
+                ? "Training Day"
+                : "Rest Day"}
               <span className="text-[10px] opacity-65">
                 ({day.day_type_source === "auto_workout" ? "auto" : "tap"})
               </span>

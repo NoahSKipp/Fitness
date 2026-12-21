@@ -36,6 +36,13 @@
       "when": 1797812000000,
       "tag": "0004_food_images_and_nutrition_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797825000000,
+      "tag": "0005_social_privacy_and_wear_telemetry",
+      "breakpoints": true
     }
   ]
 }

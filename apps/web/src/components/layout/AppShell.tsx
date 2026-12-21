@@ -88,11 +88,13 @@ export function AppShell({
   activeTab,
   onTabChange,
   onOpenQuickActions,
+  headerAction,
   children,
 }: {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
   onOpenQuickActions: () => void;
+  headerAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const user = useAuthStore((s) => s.user);
@@ -177,9 +179,9 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0E14] text-[#F3F4F6] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#090B10] text-[#F3F4F6] flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/[0.08] bg-[#0F141E]">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/[0.07] bg-[#0D1119]">
         <div className="flex items-center gap-3 px-5 py-5 border-b border-white/[0.06]">
           <BrandLogo className="w-9 h-9" />
           <BrandWordmark size="md" />
@@ -189,7 +191,7 @@ export function AppShell({
           <button
             type="button"
             onClick={onOpenQuickActions}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1780EA] hover:bg-[#1E8BFF] text-white font-semibold text-sm h-10 shadow-lg shadow-[#1780EA]/25 transition-all active:scale-[0.98] cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1780EA] hover:bg-[#268CF5] text-white font-semibold text-sm h-10 shadow-lg shadow-[#1780EA]/25 transition-all active:scale-[0.98] cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             Quick Log
@@ -222,7 +224,7 @@ export function AppShell({
           <div className="px-3 pb-3">
             <button
               onClick={openSheet}
-              className="w-full flex items-center justify-between rounded-xl bg-[#1780EA] px-3.5 py-3 text-left text-white hover:bg-[#1E8BFF] transition-colors cursor-pointer shadow-lg shadow-[#1780EA]/25"
+              className="w-full flex items-center justify-between rounded-xl bg-[#1780EA] px-3.5 py-3 text-left text-white hover:bg-[#268CF5] transition-colors cursor-pointer shadow-lg shadow-[#1780EA]/25"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-[11px] font-medium text-blue-100">
@@ -257,7 +259,7 @@ export function AppShell({
       {/* Main Content */}
       <main className="flex-1 lg:pl-64 min-h-screen flex flex-col">
         {/* Mobile Top Brand Header */}
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 bg-[#0B0E14]/92 backdrop-blur-md border-b border-white/[0.06] safe-pt">
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2 bg-[#090B10]/92 backdrop-blur-md border-b border-white/[0.06] safe-pt">
           <button
             type="button"
             onClick={() => onTabChange("dashboard")}
@@ -267,7 +269,8 @@ export function AppShell({
             <BrandWordmark size="sm" />
           </button>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
+            {headerAction}
             <button
               type="button"
               onClick={() => onTabChange("analytics")}
@@ -276,20 +279,20 @@ export function AppShell({
                 "w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer",
                 activeTab === "analytics"
                   ? "bg-[#1780EA]/20 text-[#60A5FA]"
-                  : "text-[#9CA3AF] hover:text-white hover:bg-white/6"
+                  : "text-[#9CA3AF] hover:text-white hover:bg-white/[0.06]"
               )}
             >
-              <BarChart3 className="w-4.5 h-4.5" />
+              <BarChart3 className="w-[18px] h-[18px]" />
             </button>
             <button
               type="button"
               onClick={() => onTabChange("settings")}
               aria-label="Settings & Profile"
               className={cn(
-                "flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 border transition-colors cursor-pointer",
+                "flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 border transition-colors cursor-pointer ml-0.5",
                 activeTab === "settings"
                   ? "border-[#1780EA] bg-[#1780EA]/15"
-                  : "border-white/10 bg-[#121721] hover:border-white/20"
+                  : "border-white/10 bg-[#11151E] hover:border-white/20"
               )}
             >
               <UserAvatar name={user?.display_name} avatarUrl={user?.avatar_url} size="xs" />
@@ -324,7 +327,7 @@ export function AppShell({
 
         <div
           className={cn(
-            "flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6",
+            "flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 sm:pt-5",
             workout && !sheetOpen ? "pb-36 lg:pb-10" : "pb-28 lg:pb-10"
           )}
         >
@@ -359,7 +362,7 @@ export function AppShell({
       )}
 
       {/* Mobile Bottom Tab Bar with Raised Center + FAB */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/[0.08] bg-[#0F141E]/95 backdrop-blur-md safe-pb">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/[0.07] bg-[#0D1119]/95 backdrop-blur-md safe-pb">
         <div className="grid grid-cols-5 h-16 items-stretch">
           {renderMobileNavBtn("dashboard", "Home", LayoutDashboard)}
           {renderMobileNavBtn("nutrition", "Nutrition", Utensils)}
@@ -369,7 +372,7 @@ export function AppShell({
               type="button"
               onClick={onOpenQuickActions}
               aria-label="Quick actions"
-              className="-mt-6 w-14 h-14 rounded-full bg-[#1780EA] hover:bg-[#1E8BFF] text-white border-4 border-[#0B0E14] shadow-xl shadow-[#1780EA]/45 flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+              className="-mt-6 w-14 h-14 rounded-full bg-[#1780EA] hover:bg-[#268CF5] text-white border-4 border-[#090B10] shadow-xl shadow-[#1780EA]/45 flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
             >
               <Plus className="w-7 h-7 stroke-[2.75]" />
             </button>

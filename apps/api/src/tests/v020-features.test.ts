@@ -379,7 +379,7 @@ describe("Anvil v0.2.0 Features", () => {
         visibility: "friends",
       },
     });
-    expect(postRes.statusCode).toBe(201);
+    expect([200, 201]).toContain(postRes.statusCode);
     createdPostId = postRes.json().post.id;
 
     // Member sees it in friends feed

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PluginListenerHandle } from "@capacitor/core";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { SlidersHorizontal } from "lucide-react";
 import { MEAL_SLOTS, addDaysIsoDate, mlToOz, toKg, todayIsoDate } from "@anvil/shared";
 import { useAuthStore } from "./stores/auth-store";
 import { useActiveWorkoutStore } from "./stores/active-workout-store";
@@ -17,7 +18,7 @@ import type { DayNutrition, FoodItem } from "./lib/types";
 import { AppUpdater } from "./lib/updater";
 import { AppShell, type NavTab } from "./components/layout/AppShell";
 import { QuickActionSheet, type QuickActionType } from "./components/layout/QuickActionSheet";
-import { Button, Input, Label, Modal, ToastProvider, useToast } from "./components/ui/primitives";
+import { Button, Input, Label, Modal, ToastProvider, cn, useToast } from "./components/ui/primitives";
 import { BrandLogo, BrandWordmark } from "./components/ui/BrandMark";
 import { AuthPage } from "./pages/AuthPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -60,6 +61,7 @@ function AnvilApp() {
   const [detailExerciseId, setDetailExerciseId] = useState<string | null>(null);
   const [detailFood, setDetailFood] = useState<FoodItem | null>(null);
   const [quickActionOpen, setQuickActionOpen] = useState(false);
+  const [dashboardCustomizing, setDashboardCustomizing] = useState(false);
   const [syncingHealth, setSyncingHealth] = useState(false);
 
   // Global quick-log modals triggered from FAB / Dashboard
@@ -73,7 +75,6 @@ function AnvilApp() {
 
   // Signals into child pages
   const [openRoutineBuilderSignal, setOpenRoutineBuilderSignal] = useState(0);
-  const [openComposerSignal, setOpenComposerSignal] = useState(0);
 
   const navigateTab = useCallback((next: NavTab) => {
     setActiveTab((prev) => {
@@ -200,6 +201,7 @@ function AnvilApp() {
   useEffect(() => {
     if (user) {
       void hydrateActiveWorkout();
+      return useActiveWorkoutStore.getState().initWearSync();
     }
   }, [user, hydrateActiveWorkout]);
 
@@ -342,10 +344,6 @@ function AnvilApp() {
         navigateTab("workout");
         setOpenRoutineBuilderSignal((n) => n + 1);
         break;
-      case "share_post":
-        navigateTab("social");
-        setOpenComposerSignal((n) => n + 1);
-        break;
       case "sync_health":
         await handleManualHealthSync();
         break;
@@ -381,7 +379,7 @@ function AnvilApp() {
 
   if (!initialized) {
     return (
-      <div className="min-h-screen bg-[#000000] flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen bg-[#090B10] flex flex-col items-center justify-center gap-4">
         <BrandLogo className="w-16 h-16 animate-pulse" />
         <BrandWordmark size="md" />
       </div>
@@ -401,12 +399,32 @@ function AnvilApp() {
         activeTab={activeTab}
         onTabChange={navigateTab}
         onOpenQuickActions={() => setQuickActionOpen(true)}
+        headerAction={
+          activeTab === "dashboard" ? (
+            <button
+              type="button"
+              onClick={() => setDashboardCustomizing((v) => !v)}
+              aria-label={dashboardCustomizing ? "Done customizing dashboard" : "Customize dashboard"}
+              title={dashboardCustomizing ? "Done customizing" : "Customize dashboard"}
+              className={cn(
+                "w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer",
+                dashboardCustomizing
+                  ? "bg-[#1780EA]/20 text-[#60A5FA]"
+                  : "text-[#9CA3AF] hover:text-white hover:bg-white/[0.06]"
+              )}
+            >
+              <SlidersHorizontal className="w-[18px] h-[18px]" />
+            </button>
+          ) : undefined
+        }
       >
         {activeTab === "dashboard" && (
           <DashboardPage
             onNavigate={navigateTab}
             onOpenAiMeal={() => setAiMealOpen(true)}
             onOpenQuickWeight={() => setWeightModalOpen(true)}
+            customizing={dashboardCustomizing}
+            onCustomizingChange={setDashboardCustomizing}
           />
         )}
         {activeTab === "nutrition" && (
@@ -419,12 +437,7 @@ function AnvilApp() {
             onBuilderSignalConsumed={() => setOpenRoutineBuilderSignal(0)}
           />
         )}
-        {activeTab === "social" && (
-          <SocialPage
-            openComposerSignal={openComposerSignal}
-            onComposerSignalConsumed={() => setOpenComposerSignal(0)}
-          />
-        )}
+        {activeTab === "social" && <SocialPage />}
         {activeTab === "analytics" && <AnalyticsPage />}
         {activeTab === "settings" && <SettingsPage />}
       </AppShell>

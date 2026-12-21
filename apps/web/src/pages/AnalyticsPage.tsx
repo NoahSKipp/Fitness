@@ -22,7 +22,7 @@ import { Award, Flame, TrendingUp } from "lucide-react";
 import { MUSCLE_GROUP_LABELS, formatWeight, type MuscleGroup } from "@anvil/shared";
 import { apiGet } from "../lib/api";
 import { useAuthStore } from "../stores/auth-store";
-import { Badge, Card, SelectNative, cn } from "../components/ui/primitives";
+import { Badge, Card, PageHeader, SegmentedTabs, SelectNative, cn } from "../components/ui/primitives";
 
 interface WorkoutAnalyticsSummary {
   total_workouts: number;
@@ -146,30 +146,23 @@ export function AnalyticsPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Analytics</h1>
-          <p className="text-xs text-[#9CA3AF] mt-0.5">
-            Estimated 1RM curves, muscle volume balance, consistency streaks & nutrition correlations.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1 rounded-xl bg-[#121721] border border-white/[0.06] p-1 w-fit">
-          {[7, 30, 90, 365].map((d) => (
-            <button
-              key={d}
-              onClick={() => setDays(d)}
-              className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-semibold font-mono cursor-pointer transition-colors",
-                days === d ? "bg-[#2563EB] text-white" : "text-[#9CA3AF] hover:text-white"
-              )}
-            >
-              {d === 365 ? "1Y" : `${d}D`}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Analytics"
+        actions={
+          <SegmentedTabs
+            fullWidthMobile={false}
+            items={[
+              { id: "7", label: "7D" },
+              { id: "30", label: "30D" },
+              { id: "90", label: "90D" },
+              { id: "365", label: "1Y" },
+            ]}
+            value={String(days)}
+            onChange={(id) => setDays(Number(id))}
+          />
+        }
+      />
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

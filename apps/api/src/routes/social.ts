@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, desc, eq, gte, ilike, inArray, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   exercises,
@@ -18,6 +18,7 @@ import {
   workoutSets,
 } from "../db/schema.js";
 import { getDb } from "../db/client.js";
+import { buildExerciseTimeline } from "../services/workout-telemetry.js";
 
 function serializePublicUser(u: {
   id: string;
@@ -25,6 +26,7 @@ function serializePublicUser(u: {
   username: string | null;
   bio: string | null;
   avatarUrl: string | null;
+  isPrivate?: boolean;
 }) {
   return {
     id: u.id,
@@ -32,6 +34,7 @@ function serializePublicUser(u: {
     username: u.username,
     bio: u.bio,
     avatar_url: u.avatarUrl,
+    is_private: Boolean(u.isPrivate),
   };
 }
 
@@ -71,6 +74,7 @@ async function enrichPosts(
       username: users.username,
       bio: users.bio,
       avatarUrl: users.avatarUrl,
+      isPrivate: users.isPrivate,
     })
     .from(users)
     .where(inArray(users.id, authorIds));
@@ -142,10 +146,26 @@ async function enrichPosts(
     {
       id: string;
       title: string;
+      routine_name: string | null;
+      description: string | null;
+      start_time: string;
       duration_seconds: number;
       total_volume_kg: number;
       total_sets: number;
       pr_count: number;
+      avg_heart_rate_bpm: number | null;
+      max_heart_rate_bpm: number | null;
+      min_heart_rate_bpm: number | null;
+      active_calories_kcal: number | null;
+      wear_device_name: string | null;
+      heart_rate_samples: Array<{ timestamp: string; bpm: number }> | null;
+      exercise_timeline: Array<{
+        exercise_id: string;
+        exercise_name: string;
+        start_offset_sec: number;
+        end_offset_sec: number;
+        sets_count: number;
+      }>;
       exercises: Array<{
         exercise_id: string;
         name: string;
@@ -162,6 +182,18 @@ async function enrichPosts(
       .select()
       .from(workouts)
       .where(inArray(workouts.id, workoutIds));
+
+    const routineIds = Array.from(
+      new Set(wRows.map((w) => w.routineId).filter((id): id is string => Boolean(id)))
+    );
+    const routineNameMap = new Map<string, string>();
+    if (routineIds.length > 0) {
+      const rRows = await db
+        .select({ id: routines.id, name: routines.name })
+        .from(routines)
+        .where(inArray(routines.id, routineIds));
+      for (const r of rRows) routineNameMap.set(r.id, r.name);
+    }
 
     const prRows = await db
       .select({ workoutId: personalRecords.workoutId })
@@ -214,10 +246,19 @@ async function enrichPosts(
         best_set_label: string;
       }>
     >();
+    const rawTimelineExByWorkout = new Map<
+      string,
+      Array<{
+        exercise_id: string;
+        exercise_name: string;
+        sets: Array<{ is_completed: boolean; completed_at: string | null }>;
+      }>
+    >();
 
     for (const we of weRows) {
-      const sets = (setsByWe.get(we.id) ?? []).filter((s) => s.isCompleted);
-      const working = sets.length > 0 ? sets : setsByWe.get(we.id) ?? [];
+      const allSets = setsByWe.get(we.id) ?? [];
+      const sets = allSets.filter((s) => s.isCompleted);
+      const working = sets.length > 0 ? sets : allSets;
       let bestLabel = "";
       let bestScore = -1;
       for (const s of working) {
@@ -247,16 +288,42 @@ async function enrichPosts(
         best_set_label: bestLabel,
       });
       exByWorkout.set(we.workoutId, list);
+
+      const tList = rawTimelineExByWorkout.get(we.workoutId) ?? [];
+      tList.push({
+        exercise_id: we.exerciseId,
+        exercise_name: we.name,
+        sets: allSets.map((s) => ({
+          is_completed: s.isCompleted,
+          completed_at: s.completedAt?.toISOString() ?? null,
+        })),
+      });
+      rawTimelineExByWorkout.set(we.workoutId, tList);
     }
 
     for (const w of wRows) {
+      const timeline = buildExerciseTimeline(
+        w.startTime,
+        w.durationSeconds,
+        rawTimelineExByWorkout.get(w.id) ?? []
+      );
       workoutMap.set(w.id, {
         id: w.id,
         title: w.title,
+        routine_name: w.routineId ? routineNameMap.get(w.routineId) ?? null : null,
+        description: w.description,
+        start_time: w.startTime.toISOString(),
         duration_seconds: w.durationSeconds,
         total_volume_kg: Math.round(w.totalVolumeKg),
         total_sets: w.totalSets,
         pr_count: prCountMap.get(w.id) ?? 0,
+        avg_heart_rate_bpm: w.avgHeartRateBpm ?? null,
+        max_heart_rate_bpm: w.maxHeartRateBpm ?? null,
+        min_heart_rate_bpm: w.minHeartRateBpm ?? null,
+        active_calories_kcal: w.activeCaloriesKcal ?? null,
+        wear_device_name: w.wearDeviceName ?? null,
+        heart_rate_samples: w.heartRateSamples ?? null,
+        exercise_timeline: timeline,
         exercises: exByWorkout.get(w.id) ?? [],
       });
     }
@@ -275,6 +342,7 @@ async function enrichPosts(
       username: null,
       bio: null,
       avatar_url: null,
+      is_private: false,
     },
     workout: p.workoutId ? workoutMap.get(p.workoutId) ?? null : null,
     like_count: likeCounts.get(p.id) ?? 0,
@@ -308,14 +376,31 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       const { scope, limit, offset } = request.query;
       const friendIds = await getAcceptedFriendIds(me);
 
+      // Whole-profile privacy: non-friends cannot see posts from private profiles in Discover All
+      const privateUserRows = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.isPrivate, true));
+      const allowedPrivateSet = new Set([me, ...friendIds]);
+      const hiddenAuthorIds = privateUserRows
+        .map((u) => u.id)
+        .filter((id) => !allowedPrivateSet.has(id));
+
       let whereCond;
       if (scope === "mine") {
-        whereCond = eq(workoutPosts.userId, me);
+        whereCond = and(eq(workoutPosts.userId, me), isNotNull(workoutPosts.workoutId));
       } else if (scope === "all") {
-        const visibleParts = [
-          eq(workoutPosts.userId, me),
-          eq(workoutPosts.visibility, "public"),
-        ];
+        const publicCond =
+          hiddenAuthorIds.length > 0
+            ? and(
+                eq(workoutPosts.visibility, "public"),
+                sql`${workoutPosts.userId} NOT IN (${sql.join(
+                  hiddenAuthorIds.map((id) => sql`${id}`),
+                  sql`, `
+                )})`
+              )!
+            : eq(workoutPosts.visibility, "public");
+        const visibleParts = [eq(workoutPosts.userId, me), publicCond];
         if (friendIds.length > 0) {
           visibleParts.push(
             and(
@@ -324,7 +409,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
             )!
           );
         }
-        whereCond = or(...visibleParts);
+        whereCond = and(isNotNull(workoutPosts.workoutId), or(...visibleParts));
       } else {
         const visibleParts = [eq(workoutPosts.userId, me)];
         if (friendIds.length > 0) {
@@ -335,7 +420,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
             )!
           );
         }
-        whereCond = or(...visibleParts);
+        whereCond = and(isNotNull(workoutPosts.workoutId), or(...visibleParts));
       }
 
       const rows = await db
@@ -357,14 +442,14 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: [app.authenticate([], { jwtOnly: true })],
       schema: {
         tags: ["Social"],
-        summary: "Create or update a social workout post",
+        summary: "Create or update a workout post (workouts only)",
         security: [{ bearerAuth: [] }],
         body: z.object({
-          workout_id: z.uuid().nullable().optional(),
+          workout_id: z.uuid(),
           title: z.string().min(1).max(200),
           caption: z.string().max(1500).nullable().optional(),
           photo_url: z.string().max(1_200_000).nullable().optional(),
-          visibility: z.enum(["friends", "public", "private"]).default("friends"),
+          visibility: z.enum(["friends", "public", "private"]).default("public"),
         }),
       },
     },
@@ -373,42 +458,40 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       const me = request.auth.userId;
       const b = request.body;
 
-      if (b.workout_id) {
-        const [ownedWorkout] = await db
-          .select({ id: workouts.id })
-          .from(workouts)
-          .where(and(eq(workouts.id, b.workout_id), eq(workouts.userId, me)))
-          .limit(1);
-        if (!ownedWorkout) {
-          return reply.code(404).send({ error: "not_found", message: "Workout not found." });
-        }
+      const [ownedWorkout] = await db
+        .select({ id: workouts.id })
+        .from(workouts)
+        .where(and(eq(workouts.id, b.workout_id), eq(workouts.userId, me)))
+        .limit(1);
+      if (!ownedWorkout) {
+        return reply.code(404).send({ error: "not_found", message: "Workout not found." });
+      }
 
-        const [existing] = await db
-          .select()
-          .from(workoutPosts)
-          .where(eq(workoutPosts.workoutId, b.workout_id))
-          .limit(1);
-        if (existing) {
-          const [updated] = await db
-            .update(workoutPosts)
-            .set({
-              title: b.title.trim(),
-              caption: b.caption?.trim() || null,
-              photoUrl: b.photo_url ?? existing.photoUrl,
-              visibility: b.visibility,
-            })
-            .where(eq(workoutPosts.id, existing.id))
-            .returning();
-          const [enriched] = await enrichPosts([updated], me);
-          return reply.send({ post: enriched });
-        }
+      const [existing] = await db
+        .select()
+        .from(workoutPosts)
+        .where(eq(workoutPosts.workoutId, b.workout_id))
+        .limit(1);
+      if (existing) {
+        const [updated] = await db
+          .update(workoutPosts)
+          .set({
+            title: b.title.trim(),
+            caption: b.caption?.trim() || null,
+            photoUrl: b.photo_url ?? existing.photoUrl,
+            visibility: b.visibility,
+          })
+          .where(eq(workoutPosts.id, existing.id))
+          .returning();
+        const [enriched] = await enrichPosts([updated], me);
+        return reply.send({ post: enriched });
       }
 
       const [created] = await db
         .insert(workoutPosts)
         .values({
           userId: me,
-          workoutId: b.workout_id ?? null,
+          workoutId: b.workout_id,
           title: b.title.trim(),
           caption: b.caption?.trim() || null,
           photoUrl: b.photo_url ?? null,
@@ -418,6 +501,46 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
 
       const [enriched] = await enrichPosts([created], me);
       return reply.code(201).send({ post: enriched });
+    }
+  );
+
+  app.patch(
+    "/posts/:id",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Social"],
+        summary: "Update visibility, title, or caption on one of your workout posts",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.uuid() }),
+        body: z.object({
+          visibility: z.enum(["public", "friends", "private"]).optional(),
+          title: z.string().min(1).max(200).optional(),
+          caption: z.string().max(1500).nullable().optional(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const me = request.auth.userId;
+      const updates: Partial<typeof workoutPosts.$inferInsert> = {};
+      if (request.body.visibility !== undefined) updates.visibility = request.body.visibility;
+      if (request.body.title !== undefined) updates.title = request.body.title.trim();
+      if (request.body.caption !== undefined) {
+        updates.caption = request.body.caption ? request.body.caption.trim() : null;
+      }
+
+      const [updated] = await db
+        .update(workoutPosts)
+        .set(updates)
+        .where(and(eq(workoutPosts.id, request.params.id), eq(workoutPosts.userId, me)))
+        .returning();
+
+      if (!updated) {
+        return reply.code(404).send({ error: "not_found", message: "Post not found." });
+      }
+      const [enriched] = await enrichPosts([updated], me);
+      return reply.send({ post: enriched });
     }
   );
 
@@ -977,6 +1100,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
           username: users.username,
           bio: users.bio,
           avatarUrl: users.avatarUrl,
+          isPrivate: users.isPrivate,
         })
         .from(users)
         .where(eq(users.id, targetId))
@@ -1008,6 +1132,8 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         }
       }
 
+      const profileLocked = Boolean(target.isPrivate) && status !== "self" && status !== "friends";
+
       const [{ totalWorkouts, totalVolumeKg }] = await db
         .select({
           totalWorkouts: sql<number>`count(*)::int`,
@@ -1030,34 +1156,45 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
 
       const friendIds = await getAcceptedFriendIds(targetId);
 
-      const visFilter =
-        status === "self"
-          ? eq(workoutPosts.userId, targetId)
-          : status === "friends"
-          ? and(
-              eq(workoutPosts.userId, targetId),
-              inArray(workoutPosts.visibility, ["public", "friends"])
-            )
-          : and(eq(workoutPosts.userId, targetId), eq(workoutPosts.visibility, "public"));
+      const posts = profileLocked
+        ? []
+        : await (async () => {
+            const visFilter =
+              status === "self"
+                ? and(eq(workoutPosts.userId, targetId), isNotNull(workoutPosts.workoutId))
+                : status === "friends"
+                ? and(
+                    eq(workoutPosts.userId, targetId),
+                    isNotNull(workoutPosts.workoutId),
+                    inArray(workoutPosts.visibility, ["public", "friends"])
+                  )
+                : and(
+                    eq(workoutPosts.userId, targetId),
+                    isNotNull(workoutPosts.workoutId),
+                    eq(workoutPosts.visibility, "public")
+                  );
 
-      const postRows = await db
-        .select()
-        .from(workoutPosts)
-        .where(visFilter)
-        .orderBy(desc(workoutPosts.createdAt))
-        .limit(20);
+            const postRows = await db
+              .select()
+              .from(workoutPosts)
+              .where(visFilter)
+              .orderBy(desc(workoutPosts.createdAt))
+              .limit(20);
+            return enrichPosts(postRows, me);
+          })();
 
       return {
         user: serializePublicUser(target),
+        profile_locked: profileLocked,
         stats: {
-          total_workouts: totalWorkouts,
-          total_volume_kg: Math.round(totalVolumeKg),
+          total_workouts: profileLocked ? 0 : totalWorkouts,
+          total_volume_kg: profileLocked ? 0 : Math.round(totalVolumeKg),
           friends_count: friendIds.length,
-          weekly_workouts: weeklyWorkouts,
+          weekly_workouts: profileLocked ? 0 : weeklyWorkouts,
         },
         friendship_status: status,
         friendship_id: friendshipId,
-        posts: await enrichPosts(postRows, me),
+        posts,
       };
     }
   );

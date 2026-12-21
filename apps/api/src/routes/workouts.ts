@@ -39,6 +39,11 @@ import {
   syncRoutineFromWorkout,
 } from "../services/routine-sync.js";
 import { exportHevyCsvForUser, importHevyCsvForUser } from "../services/hevy-csv.js";
+import {
+  autoUpsertWorkoutPost,
+  buildExerciseTimeline,
+  computeHeartRateSummary,
+} from "../services/workout-telemetry.js";
 import { hydrateRoutines } from "./routines.js";
 
 async function resolveWorkoutExerciseIds(
@@ -187,6 +192,18 @@ export async function hydrateWorkouts(
     );
   }
 
+  const routineIds = Array.from(
+    new Set(workoutRows.map((w) => w.routineId).filter((id): id is string => Boolean(id)))
+  );
+  const routineNameMap = new Map<string, string>();
+  if (routineIds.length > 0) {
+    const rRows = await db
+      .select({ id: routines.id, name: routines.name })
+      .from(routines)
+      .where(inArray(routines.id, routineIds));
+    for (const r of rRows) routineNameMap.set(r.id, r.name);
+  }
+
   return workoutRows.map((w) => {
     const exList = weRows
       .filter((x) => x.we.workoutId === w.id)
@@ -240,6 +257,7 @@ export async function hydrateWorkouts(
     return {
       id: w.id,
       routine_id: w.routineId,
+      routine_name: w.routineId ? routineNameMap.get(w.routineId) ?? null : null,
       title: w.title,
       description: w.description,
       status: w.status,
@@ -248,6 +266,13 @@ export async function hydrateWorkouts(
       duration_seconds: w.durationSeconds,
       total_volume_kg: w.totalVolumeKg,
       total_sets: w.totalSets,
+      avg_heart_rate_bpm: w.avgHeartRateBpm ?? null,
+      max_heart_rate_bpm: w.maxHeartRateBpm ?? null,
+      min_heart_rate_bpm: w.minHeartRateBpm ?? null,
+      active_calories_kcal: w.activeCaloriesKcal ?? null,
+      wear_device_name: w.wearDeviceName ?? null,
+      heart_rate_samples: w.heartRateSamples ?? null,
+      exercise_timeline: buildExerciseTimeline(w.startTime, w.durationSeconds, exList),
       personal_records: prs,
       exercises: exList,
     };
@@ -884,6 +909,12 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         ? await resolveWorkoutExerciseIds(db, request.auth.userId, b.exercises)
         : null;
 
+      const hrSummary = computeHeartRateSummary(b.heart_rate_samples, {
+        avg: b.avg_heart_rate_bpm,
+        max: b.max_heart_rate_bpm,
+        min: b.min_heart_rate_bpm,
+      });
+
       await db.transaction(async (tx) => {
         let totalVolumeKg = existing.totalVolumeKg;
         let totalSets = existing.totalSets;
@@ -937,19 +968,24 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
           }
         }
 
-        await tx
-          .update(workouts)
-          .set({
-            title: b.title?.trim() || existing.title,
-            description: b.description !== undefined ? b.description : existing.description,
-            status: "completed",
-            endTime,
-            durationSeconds,
-            totalVolumeKg,
-            totalSets,
-            updatedAt: new Date(),
-          })
-          .where(eq(workouts.id, existing.id));
+        const updates: Partial<typeof workouts.$inferInsert> = {
+          title: b.title?.trim() || existing.title,
+          description: b.description !== undefined ? b.description : existing.description,
+          status: "completed",
+          endTime,
+          durationSeconds,
+          totalVolumeKg,
+          totalSets,
+          updatedAt: new Date(),
+        };
+        if (hrSummary.avgHeartRateBpm !== null) updates.avgHeartRateBpm = hrSummary.avgHeartRateBpm;
+        if (hrSummary.maxHeartRateBpm !== null) updates.maxHeartRateBpm = hrSummary.maxHeartRateBpm;
+        if (hrSummary.minHeartRateBpm !== null) updates.minHeartRateBpm = hrSummary.minHeartRateBpm;
+        if (hrSummary.heartRateSamples !== null) updates.heartRateSamples = hrSummary.heartRateSamples;
+        if (b.active_calories_kcal !== undefined) updates.activeCaloriesKcal = b.active_calories_kcal;
+        if (b.wear_device_name !== undefined) updates.wearDeviceName = b.wear_device_name;
+
+        await tx.update(workouts).set(updates).where(eq(workouts.id, existing.id));
       });
 
       const newPrs = await detectAndSavePersonalRecords(
@@ -982,6 +1018,14 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         .from(workouts)
         .where(eq(workouts.id, existing.id))
         .limit(1);
+
+      const post = await autoUpsertWorkoutPost(
+        db,
+        request.auth.userId,
+        { id: finalRow.id, title: finalRow.title, description: finalRow.description },
+        { visibility: b.visibility, isPrivate: b.is_private }
+      );
+
       const [hydrated] = await hydrateWorkouts(db, [finalRow]);
 
       return reply.send({
@@ -990,6 +1034,8 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         routine_diff_detected: routineDiffDetected,
         routine_diff_summary: routineDiffSummary,
         routine_updated: routineUpdated,
+        post_id: post.id,
+        post_visibility: post.visibility,
       });
     }
   );
@@ -1101,6 +1147,12 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         b.duration_seconds ??
         Math.max(0, Math.round((endTime.getTime() - startTime.getTime()) / 1000));
 
+      const hrSummary = computeHeartRateSummary(b.heart_rate_samples, {
+        avg: b.avg_heart_rate_bpm,
+        max: b.max_heart_rate_bpm,
+        min: b.min_heart_rate_bpm,
+      });
+
       const created = await db.transaction(async (tx) => {
         const [workout] = await tx
           .insert(workouts)
@@ -1113,6 +1165,12 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
             startTime,
             endTime,
             durationSeconds,
+            avgHeartRateBpm: hrSummary.avgHeartRateBpm,
+            maxHeartRateBpm: hrSummary.maxHeartRateBpm,
+            minHeartRateBpm: hrSummary.minHeartRateBpm,
+            activeCaloriesKcal: b.active_calories_kcal ?? null,
+            wearDeviceName: b.wear_device_name ?? null,
+            heartRateSamples: hrSummary.heartRateSamples,
           })
           .returning();
 
@@ -1142,11 +1200,21 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         created.id,
         endTime
       );
+
+      const post = await autoUpsertWorkoutPost(
+        db,
+        request.auth.userId,
+        { id: created.id, title: created.title, description: created.description },
+        { visibility: b.visibility, isPrivate: b.is_private }
+      );
+
       const [hydrated] = await hydrateWorkouts(db, [created]);
 
       return reply.code(201).send({
         workout: hydrated,
         new_prs: newPrs,
+        post_id: post.id,
+        post_visibility: post.visibility,
       });
     }
   );

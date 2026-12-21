@@ -7,7 +7,6 @@ import {
   ListPlus,
   RefreshCw,
   ScanBarcode,
-  Share2,
   Sparkles,
   Utensils,
 } from "lucide-react";
@@ -27,7 +26,6 @@ export type QuickActionType =
   | "log_weight"
   | "copy_yesterday"
   | "create_routine"
-  | "share_post"
   | "sync_health";
 
 export function QuickActionSheet({
@@ -110,13 +108,6 @@ export function QuickActionSheet({
       subtitle: "Builder",
       icon: ListPlus,
       iconTint: "bg-[#10B981]/15 text-[#34D399]",
-    },
-    {
-      id: "share_post",
-      title: "Share Workout",
-      subtitle: "Social feed",
-      icon: Share2,
-      iconTint: "bg-[#F43F5E]/15 text-[#FB7185]",
     },
   ];
 

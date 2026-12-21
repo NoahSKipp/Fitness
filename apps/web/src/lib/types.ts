@@ -28,6 +28,7 @@ export interface User {
   bio?: string | null;
   avatar_url?: string | null;
   is_admin?: boolean;
+  is_private?: boolean;
   dashboard_layout?: DashboardWidgetConfig[] | null;
   nutrition_target_mode?: "same" | "split";
   nutrition_profile?: {
@@ -174,9 +175,24 @@ export interface PersonalRecord {
   achieved_at: string;
 }
 
+export interface HeartRateSample {
+  timestamp: string;
+  bpm: number;
+}
+
+export interface ExerciseTimelineSegment {
+  exercise_id: string;
+  exercise_name: string;
+  primary_muscle?: string;
+  start_offset_s: number;
+  end_offset_s: number;
+  sets_completed: number;
+}
+
 export interface Workout {
   id: string;
   routine_id: string | null;
+  routine_name?: string | null;
   title: string;
   description: string | null;
   status: "in_progress" | "completed" | "discarded";
@@ -185,6 +201,13 @@ export interface Workout {
   duration_seconds: number;
   total_volume_kg: number;
   total_sets: number;
+  avg_heart_rate_bpm?: number | null;
+  max_heart_rate_bpm?: number | null;
+  min_heart_rate_bpm?: number | null;
+  active_calories_kcal?: number | null;
+  wear_device_name?: string | null;
+  heart_rate_samples?: HeartRateSample[];
+  exercise_timeline?: ExerciseTimelineSegment[];
   personal_records: PersonalRecord[];
   exercises: WorkoutExercise[];
 }
@@ -389,6 +412,7 @@ export interface SocialUser {
   username: string | null;
   bio: string | null;
   avatar_url: string | null;
+  is_private?: boolean;
 }
 
 export interface SocialComment {
@@ -417,11 +441,22 @@ export interface SocialPost {
   author: SocialUser;
   workout: {
     id: string;
+    routine_id?: string | null;
+    routine_name?: string | null;
     title: string;
+    description?: string | null;
+    start_time?: string | null;
     duration_seconds: number;
     total_volume_kg: number;
     total_sets: number;
     pr_count: number;
+    avg_heart_rate_bpm?: number | null;
+    max_heart_rate_bpm?: number | null;
+    min_heart_rate_bpm?: number | null;
+    active_calories_kcal?: number | null;
+    wear_device_name?: string | null;
+    heart_rate_samples?: HeartRateSample[];
+    exercise_timeline?: ExerciseTimelineSegment[];
     exercises: SocialPostExercise[];
   } | null;
   like_count: number;
@@ -444,6 +479,7 @@ export interface FriendsResponse {
 
 export interface PublicProfile {
   user: SocialUser;
+  profile_locked?: boolean;
   stats: {
     total_workouts: number;
     total_volume_kg: number;

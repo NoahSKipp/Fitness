@@ -54,7 +54,7 @@ import {
   todayIsoDate,
   type MuscleGroup,
 } from "@anvil/shared";
-import { apiGet, apiPost } from "../lib/api";
+import { apiGet, apiPost, apiPut } from "../lib/api";
 import { useBackHandler } from "../lib/back-navigation";
 import { maybeAutoWriteHydration } from "../lib/health-connect";
 import type {
@@ -143,7 +143,7 @@ function SortableWidgetShell({
       )}
     >
       {customizing ? (
-        <div className="rounded-xl border border-[#1780EA]/45 bg-[#0F141E]/80 overflow-hidden shadow-lg shadow-[#1780EA]/10">
+        <div className="rounded-2xl border border-[#1780EA]/45 bg-[#0D1119]/90 overflow-hidden shadow-lg shadow-[#1780EA]/10">
           <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#1780EA]/12 border-b border-[#1780EA]/25">
             <div className="flex items-center gap-2 min-w-0">
               <button
@@ -210,10 +210,14 @@ export function DashboardPage({
   onNavigate,
   onOpenAiMeal,
   onOpenQuickWeight,
+  customizing: customizingProp,
+  onCustomizingChange,
 }: {
   onNavigate: (tab: NavTab) => void;
   onOpenAiMeal?: () => void;
   onOpenQuickWeight?: () => void;
+  customizing?: boolean;
+  onCustomizingChange?: (v: boolean) => void;
 }) {
   const user = useAuthStore((s) => s.user);
   const updatePreferences = useAuthStore((s) => s.updatePreferences);
@@ -222,10 +226,15 @@ export function DashboardPage({
   const today = todayIsoDate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { startWorkout, workout: activeWorkout, openSheet } = useActiveWorkoutStore();
+  const { startWorkout } = useActiveWorkoutStore();
 
   const [aiOpenLocal, setAiOpenLocal] = useState(false);
-  const [customizing, setCustomizing] = useState(false);
+  const [localCustomizing, setLocalCustomizing] = useState(false);
+  const customizing = customizingProp ?? localCustomizing;
+  const setCustomizing = (v: boolean) => {
+    if (onCustomizingChange) onCustomizingChange(v);
+    else setLocalCustomizing(v);
+  };
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [layout, setLayout] = useState<DashboardWidgetConfig[]>(() =>
     resolveDashboardLayout(user?.dashboard_layout)
@@ -314,6 +323,21 @@ export function DashboardPage({
     },
   });
 
+  const toggleDayTypeMutation = useMutation({
+    mutationFn: (nextType: "training" | "rest") =>
+      apiPut("/api/v1/nutrition/day-type", { date: today, day_type: nextType }),
+    onSuccess: async (_, nextType) => {
+      await queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+      toast(
+        `Switched to ${nextType === "training" ? "Training" : "Rest"} Day targets`,
+        "success"
+      );
+    },
+    onError: (err: Error) => {
+      toast(err.message || "Failed to switch day targets", "error");
+    },
+  });
+
   const day = dayData?.days?.[0];
   const routines = routinesData?.routines ?? [];
   const recentWorkouts = workoutsData?.workouts ?? [];
@@ -368,15 +392,44 @@ export function DashboardPage({
     switch (id) {
       case "calories_macros":
         return (
-          <Card className="p-5 space-y-4 font-nutrition">
+          <Card className="p-4 sm:p-5 space-y-4 font-nutrition">
             <div className="flex items-center justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-base font-semibold text-white">Today's Nutrition</h2>
-                <p className="text-[11px] text-[#9CA3AF]">
-                  {day?.day_type === "training" ? "Training Day Targets" : "Rest Day Targets"}
-                </p>
+                {day?.target_mode === "same" ? (
+                  <p className="text-[11px] text-[#9CA3AF]">Daily Targets</p>
+                ) : day ? (
+                  <button
+                    type="button"
+                    disabled={toggleDayTypeMutation.isPending}
+                    onClick={() =>
+                      toggleDayTypeMutation.mutate(day.day_type === "training" ? "rest" : "training")
+                    }
+                    className={cn(
+                      "inline-flex items-center gap-1.5 mt-0.5 text-[11px] font-medium cursor-pointer transition-colors disabled:opacity-60",
+                      day.day_type === "training"
+                        ? "text-[#60A5FA] hover:text-[#93C5FD]"
+                        : "text-[#9CA3AF] hover:text-white"
+                    )}
+                    title="Tap to switch between Training and Rest day targets"
+                  >
+                    <span
+                      className={cn(
+                        "w-1.5 h-1.5 rounded-full",
+                        day.day_type === "training" ? "bg-[#1780EA]" : "bg-[#6B7280]"
+                      )}
+                    />
+                    {toggleDayTypeMutation.isPending
+                      ? "Switching..."
+                      : day.day_type === "training"
+                      ? "Training Day Targets"
+                      : "Rest Day Targets"}
+                  </button>
+                ) : (
+                  <p className="text-[11px] text-[#9CA3AF]">Loading targets...</p>
+                )}
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <Button size="sm" variant="secondary" onClick={openAi}>
                   <Sparkles className="w-3.5 h-3.5 text-[#60A5FA]" /> AI Log
                 </Button>
@@ -863,57 +916,50 @@ export function DashboardPage({
     }
   };
 
-  return (
-    <div className="space-y-5">
-      {/* Greeting Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">
-            Welcome back, {user?.display_name.split(" ")[0] ?? "Athlete"}
-          </h1>
-          <p className="text-xs text-[#9CA3AF] mt-0.5">{new Date().toDateString()}</p>
-        </div>
+  const shortDate = new Date().toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
 
-        <div className="flex flex-wrap items-center gap-2">
-          {customizing ? (
-            <>
-              <Button size="sm" variant="secondary" onClick={() => setAddModalOpen(true)}>
-                <Plus className="w-3.5 h-3.5" /> Add Widget
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void persistLayout(DEFAULT_DASHBOARD_LAYOUT.map((w) => ({ ...w })))}
-              >
-                <RotateCcw className="w-3.5 h-3.5" /> Reset
-              </Button>
-              <Button size="sm" onClick={() => setCustomizing(false)}>
-                Done
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button size="sm" variant="secondary" onClick={() => setCustomizing(true)}>
-                <SlidersHorizontal className="w-3.5 h-3.5" /> Customize
-              </Button>
-              {activeWorkout ? (
-                <Button size="sm" onClick={openSheet}>
-                  <Play className="w-3.5 h-3.5 fill-white" /> Resume
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  onClick={async () => {
-                    await startWorkout({ title: "Quick Workout" });
-                  }}
-                >
-                  <Plus className="w-3.5 h-3.5" /> Workout
-                </Button>
-              )}
-            </>
-          )}
+  return (
+    <div className="space-y-4">
+      {/* Ultra-compact top strip so widgets sit high on mobile */}
+      {customizing ? (
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#11151E] border border-[#1780EA]/40 px-3.5 py-2.5">
+          <span className="text-xs font-semibold text-[#93C5FD] truncate">
+            Editing Dashboard
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button size="sm" variant="secondary" onClick={() => setAddModalOpen(true)}>
+              <Plus className="w-3.5 h-3.5" /> Add
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void persistLayout(DEFAULT_DASHBOARD_LAYOUT.map((w) => ({ ...w })))}
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Reset
+            </Button>
+            <Button size="sm" onClick={() => setCustomizing(false)}>
+              Done
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex items-center justify-between gap-2 min-h-6">
+          <p className="text-xs font-medium text-[#9CA3AF] truncate">
+            {shortDate} · {user?.display_name.split(" ")[0] ?? "Athlete"}
+          </p>
+          <button
+            type="button"
+            onClick={() => setCustomizing(true)}
+            className="hidden lg:inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" /> Customize
+          </button>
+        </div>
+      )}
 
       {/* Modular Widget Grid */}
       {visibleWidgets.length === 0 ? (
@@ -936,27 +982,42 @@ export function DashboardPage({
           </div>
         </Card>
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={visibleWidgets.map((w) => w.id)} strategy={rectSortingStrategy}>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-              {visibleWidgets.map((cfg, idx) => (
-                <SortableWidgetShell
-                  key={cfg.id}
-                  config={cfg}
-                  index={idx}
-                  totalVisible={visibleWidgets.length}
-                  customizing={customizing}
-                  onMoveUp={() => moveVisible(idx, -1)}
-                  onMoveDown={() => moveVisible(idx, 1)}
-                  onToggleSize={() => toggleWidth(cfg.id)}
-                  onRemove={() => setWidgetVisible(cfg.id, false)}
-                >
-                  {renderWidgetBody(cfg.id)}
-                </SortableWidgetShell>
-              ))}
+        <>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={visibleWidgets.map((w) => w.id)} strategy={rectSortingStrategy}>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
+                {visibleWidgets.map((cfg, idx) => (
+                  <SortableWidgetShell
+                    key={cfg.id}
+                    config={cfg}
+                    index={idx}
+                    totalVisible={visibleWidgets.length}
+                    customizing={customizing}
+                    onMoveUp={() => moveVisible(idx, -1)}
+                    onMoveDown={() => moveVisible(idx, 1)}
+                    onToggleSize={() => toggleWidth(cfg.id)}
+                    onRemove={() => setWidgetVisible(cfg.id, false)}
+                  >
+                    {renderWidgetBody(cfg.id)}
+                  </SortableWidgetShell>
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+
+          {!customizing && (
+            <div className="flex justify-center pt-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setCustomizing(true)}
+                className="text-[#9CA3AF] hover:text-white"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" /> Customize Dashboard
+              </Button>
             </div>
-          </SortableContext>
-        </DndContext>
+          )}
+        </>
       )}
 
       {/* Add Widget Modal */}

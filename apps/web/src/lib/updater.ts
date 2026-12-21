@@ -46,6 +46,7 @@ export interface UpdateCheckResult {
   publishedAt: string | null;
   releaseNotes: string;
   apkAsset: ReleaseAssetInfo | null;
+  wearApkAsset: ReleaseAssetInfo | null;
 }
 
 interface ParsedSemver {
@@ -143,7 +144,15 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
   const data = (await res.json()) as GitHubRelease;
   const tagName = data.tag_name ?? `v${currentVersion}`;
   const latestVersion = tagName.replace(/^v/i, "");
-  const apk = (data.assets ?? []).find((a) => a.name.toLowerCase().endsWith(".apk")) ?? null;
+  const assets = data.assets ?? [];
+  const apk =
+    assets.find(
+      (a) => a.name.toLowerCase().endsWith(".apk") && !a.name.toLowerCase().includes("wear")
+    ) ?? null;
+  const wearApk =
+    assets.find(
+      (a) => a.name.toLowerCase().endsWith(".apk") && a.name.toLowerCase().includes("wear")
+    ) ?? null;
 
   return {
     currentVersion,
@@ -156,6 +165,9 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
     releaseNotes: (data.body ?? "").trim(),
     apkAsset: apk
       ? { name: apk.name, url: apk.browser_download_url, sizeBytes: apk.size }
+      : null,
+    wearApkAsset: wearApk
+      ? { name: wearApk.name, url: wearApk.browser_download_url, sizeBytes: wearApk.size }
       : null,
   };
 }

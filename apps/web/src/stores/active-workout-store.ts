@@ -2,7 +2,25 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { SetType } from "@anvil/shared";
 import { apiDelete, apiGet, apiPost, apiPut } from "../lib/api";
-import type { Exercise, PersonalRecord, PreviousSet, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
+import type {
+  Exercise,
+  HeartRateSample,
+  PersonalRecord,
+  PreviousSet,
+  Workout,
+  WorkoutExercise,
+  WorkoutSet,
+} from "../lib/types";
+import {
+  clearWearHeartRateSession,
+  getConnectedWearNodes,
+  getLatestWearHeartRate,
+  isWearSyncSupported,
+  notifyWearWorkoutFinished,
+  pushActiveWorkoutToWear,
+  subscribeWearEvents,
+  type WearActiveWorkoutPayload,
+} from "../lib/wear-sync";
 
 export interface FinishResult {
   workout: Workout;
@@ -10,6 +28,8 @@ export interface FinishResult {
   routine_diff_detected: boolean;
   routine_diff_summary: string[];
   routine_updated: boolean;
+  post_id?: string | null;
+  post_visibility?: "public" | "friends" | "private" | null;
 }
 
 interface ActiveWorkoutState {
@@ -23,9 +43,19 @@ interface ActiveWorkoutState {
     endsAt: number;
   } | null;
 
+  // Wear OS companion state
+  wearConnected: boolean;
+  wearDeviceName: string | null;
+  liveBpm: number | null;
+  activeCaloriesKcal: number;
+  heartRateSamples: HeartRateSample[];
+
   openSheet: () => void;
   closeSheet: () => void;
   hydrateFromServer: () => Promise<void>;
+  initWearSync: () => () => void;
+  refreshWearNodes: () => Promise<void>;
+  pushWearState: () => void;
   startWorkout: (opts?: { routineId?: string; title?: string }) => Promise<Workout>;
   updateMeta: (patch: { title?: string; description?: string }) => void;
   addExercise: (ex: Exercise, defaultRestSeconds?: number) => Promise<void>;
@@ -44,7 +74,7 @@ interface ActiveWorkoutState {
   adjustRestTimer: (deltaSeconds: number) => void;
   clearRestTimer: () => void;
   startFromHistory: (source: Workout) => Promise<Workout>;
-  finishWorkout: (updateRoutine?: boolean) => Promise<FinishResult>;
+  finishWorkout: (opts?: boolean | { updateRoutine?: boolean; isPrivate?: boolean }) => Promise<FinishResult>;
   discardWorkout: () => Promise<void>;
   clearLocal: () => void;
 }
@@ -77,7 +107,51 @@ function serializePayload(w: Workout) {
   };
 }
 
+function buildWearPayload(state: ActiveWorkoutState): WearActiveWorkoutPayload | null {
+  const w = state.workout;
+  if (!w) return null;
+  let currentExerciseIndex = 0;
+  let currentSetIndex = 0;
+  outer: for (let i = 0; i < w.exercises.length; i++) {
+    for (let j = 0; j < w.exercises[i].sets.length; j++) {
+      if (!w.exercises[i].sets[j].is_completed) {
+        currentExerciseIndex = i;
+        currentSetIndex = j;
+        break outer;
+      }
+    }
+  }
+  return {
+    workoutId: w.id,
+    title: w.title,
+    startTime: w.start_time,
+    currentExerciseIndex,
+    currentSetIndex,
+    restTimerEndsAt: state.restTimer?.endsAt ?? null,
+    restTimerTotalSeconds: state.restTimer?.totalSeconds ?? null,
+    exercises: w.exercises.map((ex) => ({
+      name: ex.exercise_name,
+      primaryMuscle: ex.primary_muscle,
+      trackingType: ex.tracking_type,
+      restSeconds: ex.rest_seconds ?? 90,
+      sets: ex.sets.map((s, j) => ({
+        setIndex: j,
+        setType: s.set_type,
+        weightKg: s.weight_kg,
+        reps: s.reps,
+        isCompleted: s.is_completed,
+      })),
+    })),
+  };
+}
+
 function scheduleServerSync(get: () => ActiveWorkoutState, set: (s: Partial<ActiveWorkoutState>) => void) {
+  if (isWearSyncSupported()) {
+    const payload = buildWearPayload(get());
+    if (payload) {
+      void pushActiveWorkoutToWear(payload);
+    }
+  }
   if (syncTimeout) clearTimeout(syncTimeout);
   syncTimeout = setTimeout(async () => {
     const current = get().workout;
@@ -114,9 +188,93 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
       syncing: false,
       lastSyncedAt: null,
       restTimer: null,
+      wearConnected: false,
+      wearDeviceName: null,
+      liveBpm: null,
+      activeCaloriesKcal: 0,
+      heartRateSamples: [],
 
       openSheet: () => set({ sheetOpen: true }),
       closeSheet: () => set({ sheetOpen: false }),
+
+      refreshWearNodes: async () => {
+        if (!isWearSyncSupported()) return;
+        const nodes = await getConnectedWearNodes();
+        if (nodes.length > 0) {
+          set({ wearConnected: true, wearDeviceName: nodes[0].displayName });
+        } else {
+          set({ wearConnected: false });
+        }
+      },
+
+      pushWearState: () => {
+        if (!isWearSyncSupported()) return;
+        const payload = buildWearPayload(get());
+        if (payload) {
+          void pushActiveWorkoutToWear(payload);
+        }
+      },
+
+      initWearSync: () => {
+        if (!isWearSyncSupported()) return () => {};
+        let disposed = false;
+        let unsubscribe: (() => void) | null = null;
+
+        void get().refreshWearNodes();
+
+        void subscribeWearEvents({
+          onSetCompleted: (ev) => {
+            const w = get().workout;
+            if (!w || (ev.workoutId && ev.workoutId !== w.id)) return;
+            const ex = w.exercises[ev.exerciseIndex];
+            if (!ex || !ex.sets[ev.setIndex]) return;
+            if (ev.weightKg !== undefined || ev.reps !== undefined) {
+              get().updateSet(ev.exerciseIndex, ev.setIndex, {
+                ...(ev.weightKg !== undefined ? { weight_kg: ev.weightKg } : {}),
+                ...(ev.reps !== undefined ? { reps: ev.reps } : {}),
+              });
+            }
+            const curSet = get().workout?.exercises[ev.exerciseIndex]?.sets[ev.setIndex];
+            const desiredCompleted = ev.completed ?? true;
+            if (curSet && curSet.is_completed !== desiredCompleted) {
+              get().toggleSetComplete(ev.exerciseIndex, ev.setIndex, true);
+            }
+          },
+          onRestAction: (ev) => {
+            if (ev.action === "add15") get().adjustRestTimer(15);
+            else if (ev.action === "sub15") get().adjustRestTimer(-15);
+            else if (ev.action === "skip") get().clearRestTimer();
+            get().pushWearState();
+          },
+          onHeartRate: (ev) => {
+            if (!ev || typeof ev.bpm !== "number" || ev.bpm < 30 || ev.bpm > 240) return;
+            const state = get();
+            const sample: HeartRateSample = {
+              timestamp: ev.timestamp || new Date().toISOString(),
+              bpm: Math.round(ev.bpm),
+            };
+            const nextSamples = [...state.heartRateSamples.slice(-1199), sample];
+            set({
+              wearConnected: true,
+              wearDeviceName: ev.deviceName || state.wearDeviceName || "Wear OS Watch",
+              liveBpm: Math.round(ev.bpm),
+              activeCaloriesKcal:
+                typeof ev.activeCaloriesKcal === "number" && ev.activeCaloriesKcal > 0
+                  ? ev.activeCaloriesKcal
+                  : state.activeCaloriesKcal,
+              heartRateSamples: nextSamples,
+            });
+          },
+        }).then((unsub) => {
+          if (disposed) unsub();
+          else unsubscribe = unsub;
+        });
+
+        return () => {
+          disposed = true;
+          if (unsubscribe) unsubscribe();
+        };
+      },
 
       hydrateFromServer: async () => {
         try {
@@ -140,7 +298,18 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
           title: opts?.title,
         });
         const w = ensureClientIds(data.workout);
-        set({ workout: w, sheetOpen: true, restTimer: null });
+        set({
+          workout: w,
+          sheetOpen: true,
+          restTimer: null,
+          liveBpm: null,
+          activeCaloriesKcal: 0,
+          heartRateSamples: [],
+        });
+        if (isWearSyncSupported()) {
+          void clearWearHeartRateSession();
+          get().pushWearState();
+        }
         return w;
       },
 
@@ -423,15 +592,47 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
           title: source.title,
           exercises: seededExercises,
         };
-        set({ workout: nextWorkout, sheetOpen: true, restTimer: null });
+        set({
+          workout: nextWorkout,
+          sheetOpen: true,
+          restTimer: null,
+          liveBpm: null,
+          activeCaloriesKcal: 0,
+          heartRateSamples: [],
+        });
+        if (isWearSyncSupported()) {
+          void clearWearHeartRateSession();
+        }
         scheduleServerSync(get, set);
         return nextWorkout;
       },
 
-      finishWorkout: async (updateRoutine = false) => {
+      finishWorkout: async (opts) => {
         const w = get().workout;
         if (!w) throw new Error("No active workout");
         if (syncTimeout) clearTimeout(syncTimeout);
+        const updateRoutine = typeof opts === "boolean" ? opts : Boolean(opts?.updateRoutine);
+        const isPrivate = typeof opts === "object" ? opts?.isPrivate : undefined;
+
+        let samples = get().heartRateSamples;
+        let deviceName = get().wearDeviceName;
+        let activeCals = get().activeCaloriesKcal;
+
+        if (isWearSyncSupported()) {
+          const nativeHr = await getLatestWearHeartRate();
+          if (nativeHr) {
+            if (nativeHr.samples?.length > samples.length) {
+              samples = nativeHr.samples;
+            }
+            if (nativeHr.deviceName && !deviceName) {
+              deviceName = nativeHr.deviceName;
+            }
+            if (nativeHr.activeCaloriesKcal > activeCals) {
+              activeCals = nativeHr.activeCaloriesKcal;
+            }
+          }
+        }
+
         const elapsed = Math.max(
           1,
           Math.round((Date.now() - new Date(w.start_time).getTime()) / 1000)
@@ -440,8 +641,24 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
           ...serializePayload(w),
           duration_seconds: elapsed,
           update_routine: updateRoutine,
+          ...(isPrivate !== undefined ? { is_private: isPrivate } : {}),
+          ...(samples.length > 0 ? { heart_rate_samples: samples } : {}),
+          ...(activeCals > 0 ? { active_calories_kcal: Math.round(activeCals) } : {}),
+          ...(deviceName ? { wear_device_name: deviceName } : {}),
         });
-        set({ workout: null, sheetOpen: false, restTimer: null, lastSyncedAt: null });
+        if (isWearSyncSupported()) {
+          void notifyWearWorkoutFinished(w.id);
+          void clearWearHeartRateSession();
+        }
+        set({
+          workout: null,
+          sheetOpen: false,
+          restTimer: null,
+          lastSyncedAt: null,
+          liveBpm: null,
+          activeCaloriesKcal: 0,
+          heartRateSamples: [],
+        });
         return res;
       },
 
@@ -454,12 +671,32 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
         } catch {
           // clear locally even if already deleted
         }
-        set({ workout: null, sheetOpen: false, restTimer: null, lastSyncedAt: null });
+        if (isWearSyncSupported()) {
+          void notifyWearWorkoutFinished(w.id);
+          void clearWearHeartRateSession();
+        }
+        set({
+          workout: null,
+          sheetOpen: false,
+          restTimer: null,
+          lastSyncedAt: null,
+          liveBpm: null,
+          activeCaloriesKcal: 0,
+          heartRateSamples: [],
+        });
       },
 
       clearLocal: () => {
         if (syncTimeout) clearTimeout(syncTimeout);
-        set({ workout: null, sheetOpen: false, restTimer: null, lastSyncedAt: null });
+        set({
+          workout: null,
+          sheetOpen: false,
+          restTimer: null,
+          lastSyncedAt: null,
+          liveBpm: null,
+          activeCaloriesKcal: 0,
+          heartRateSamples: [],
+        });
       },
     }),
     {
@@ -467,6 +704,9 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
       partialize: (state) => ({
         workout: state.workout,
         restTimer: state.restTimer,
+        heartRateSamples: state.heartRateSamples,
+        activeCaloriesKcal: state.activeCaloriesKcal,
+        wearDeviceName: state.wearDeviceName,
       }),
     }
   )

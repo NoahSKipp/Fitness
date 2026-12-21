@@ -20,16 +20,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/60 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] cursor-pointer select-none",
-          variant === "primary" && "bg-[#2563EB] text-white hover:bg-[#3B82F6] shadow-sm shadow-[#2563EB]/20",
-          variant === "secondary" && "bg-[#1A2230] text-[#F3F4F6] hover:bg-[#243044] border border-white/8",
-          variant === "outline" && "bg-transparent text-[#E5E7EB] border border-white/14 hover:bg-white/6",
-          variant === "ghost" && "bg-transparent text-[#9CA3AF] hover:text-white hover:bg-white/6",
+          "inline-flex items-center justify-center gap-1.5 rounded-xl font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1780EA]/60 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] cursor-pointer select-none whitespace-nowrap",
+          variant === "primary" && "bg-[#1780EA] text-white hover:bg-[#268CF5] shadow-sm shadow-[#1780EA]/20",
+          variant === "secondary" && "bg-[#181E2B] text-[#F3F4F6] hover:bg-[#222B3D] border border-white/[0.08]",
+          variant === "outline" && "bg-transparent text-[#E5E7EB] border border-white/[0.12] hover:bg-white/[0.06]",
+          variant === "ghost" && "bg-transparent text-[#9CA3AF] hover:text-white hover:bg-white/[0.06]",
           variant === "danger" && "bg-[#F43F5E]/15 text-[#FB7185] hover:bg-[#F43F5E]/25 border border-[#F43F5E]/30",
           variant === "success" && "bg-[#10B981] text-[#041A12] hover:bg-[#34D399] font-semibold",
           size === "sm" && "h-8 px-3 text-xs",
           size === "md" && "h-10 px-4 text-sm",
-          size === "lg" && "h-12 px-5 text-base font-semibold",
+          size === "lg" && "h-11 px-5 text-sm font-semibold",
           size === "icon" && "h-9 w-9 p-0",
           className
         )}
@@ -44,7 +44,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "rounded-xl bg-[#121721] border border-white/[0.08] shadow-sm",
+        "rounded-2xl bg-[#11151E] border border-white/[0.07] shadow-sm",
         className
       )}
       {...props}
@@ -57,7 +57,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        "w-full h-10 rounded-lg bg-[#0B0E14] border border-white/10 px-3 text-sm text-[#F3F4F6] placeholder:text-[#6B7280] focus:outline-none focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/40 transition-colors",
+        "w-full h-10 rounded-xl bg-[#0B0E14] border border-white/[0.09] px-3 text-sm text-[#F3F4F6] placeholder:text-[#6B7280] focus:outline-none focus:border-[#1780EA] focus:ring-1 focus:ring-[#1780EA]/40 transition-colors",
         className
       )}
       {...props}
@@ -73,7 +73,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      "w-full rounded-lg bg-[#0B0E14] border border-white/10 px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#6B7280] focus:outline-none focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/40 transition-colors resize-none",
+      "w-full rounded-xl bg-[#0B0E14] border border-white/[0.09] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#6B7280] focus:outline-none focus:border-[#1780EA] focus:ring-1 focus:ring-[#1780EA]/40 transition-colors resize-none",
       className
     )}
     {...props}
@@ -88,7 +88,7 @@ export const SelectNative = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      "w-full h-10 rounded-lg bg-[#0B0E14] border border-white/10 px-3 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/40 transition-colors",
+      "w-full h-10 rounded-xl bg-[#0B0E14] border border-white/[0.09] px-3 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#1780EA] focus:ring-1 focus:ring-[#1780EA]/40 transition-colors",
       className
     )}
     {...props}
@@ -158,14 +158,14 @@ export function Modal({
         <DialogPrimitive.Content
           aria-describedby={description ? undefined : undefined}
           className={cn(
-            "fixed z-50 flex flex-col bg-[#121721] border border-white/10 shadow-2xl shadow-black/60 focus:outline-none overflow-hidden",
+            "fixed z-50 flex flex-col bg-[#11151E] border border-white/10 shadow-2xl shadow-black/60 focus:outline-none overflow-hidden",
             fullScreenMobile
               ? "inset-0 h-[100dvh] w-full rounded-none border-x-0 border-t-0 safe-pt safe-pb sm:inset-auto sm:h-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[94vw] sm:max-h-[90vh] sm:rounded-2xl sm:border sm:pt-0 sm:pb-0"
               : "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[94vw] max-h-[88dvh] rounded-2xl",
             maxWidth
           )}
         >
-          <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 sm:px-5 py-3.5 shrink-0 bg-[#121721]">
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 sm:px-5 py-3.5 shrink-0 bg-[#11151E]">
             <div className="flex items-center gap-2.5 min-w-0">
               {fullScreenMobile && (
                 <button
@@ -268,11 +268,83 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#121721]/50 px-6 py-12 text-center">
-      <div className="mb-3 rounded-xl bg-white/5 p-3 text-[#9CA3AF]">{icon}</div>
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.1] bg-[#11151E]/60 px-6 py-8 text-center">
+      <div className="mb-3 rounded-xl bg-white/[0.05] p-3 text-[#9CA3AF]">{icon}</div>
       <h3 className="text-sm font-semibold text-white">{title}</h3>
       <p className="mt-1 max-w-sm text-xs text-[#9CA3AF]">{description}</p>
       {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+export function PageHeader({
+  title,
+  titleAddon,
+  actions,
+  className,
+}: {
+  title: string;
+  titleAddon?: React.ReactNode;
+  actions?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex items-center justify-between gap-3 min-h-9", className)}>
+      <div className="flex items-center gap-2 min-w-0">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white truncate">
+          {title}
+        </h1>
+        {titleAddon}
+      </div>
+      {actions && <div className="flex items-center gap-1.5 shrink-0">{actions}</div>}
+    </div>
+  );
+}
+
+export function SegmentedTabs<T extends string>({
+  items,
+  value,
+  onChange,
+  fullWidthMobile = true,
+  className,
+}: {
+  items: ReadonlyArray<{ id: T; label: string }>;
+  value: T;
+  onChange: (id: T) => void;
+  fullWidthMobile?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "h-9 items-center gap-1 rounded-xl bg-[#11151E] border border-white/[0.07] p-1",
+        fullWidthMobile ? "grid sm:inline-flex w-full sm:w-fit" : "inline-flex w-fit",
+        className
+      )}
+      style={
+        fullWidthMobile
+          ? { gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }
+          : undefined
+      }
+    >
+      {items.map((item) => {
+        const active = item.id === value;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onChange(item.id)}
+            className={cn(
+              "h-full px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center justify-center whitespace-nowrap",
+              active
+                ? "bg-[#1780EA] text-white shadow-sm"
+                : "text-[#9CA3AF] hover:text-white"
+            )}
+          >
+            {item.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

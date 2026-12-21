@@ -82,7 +82,7 @@ jobs:
           fi
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "${RUNNER_TEMP}/anvil-release.jks"
 
-      - name: Build signed release APK
+      - name: Build signed release APKs (Phone & Wear OS)
         working-directory: apps/web/android
         env:
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/anvil-release.jks
@@ -93,31 +93,45 @@ jobs:
           APP_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew :app:assembleRelease :wear:assembleRelease --no-daemon
 
-      - name: Verify APK signature and generate SHA-256 checksum
+      - name: Verify APK signatures and generate SHA-256 checksums
         id: pkg
         run: |
-          APK_SRC="apps/web/android/app/build/outputs/apk/release/app-release.apk"
-          APK_OUT="anvil-${{ steps.ver.outputs.tag_name }}-release.apk"
-          cp "$APK_SRC" "$APK_OUT"
+          TAG="${{ steps.ver.outputs.tag_name }}"
+          PHONE_SRC="apps/web/android/app/build/outputs/apk/release/app-release.apk"
+          PHONE_OUT="anvil-${TAG}-release.apk"
+          WEAR_SRC="apps/web/android/wear/build/outputs/apk/release/wear-release.apk"
+          WEAR_OUT="anvil-wear-${TAG}-release.apk"
+
+          cp "$PHONE_SRC" "$PHONE_OUT"
+          cp "$WEAR_SRC" "$WEAR_OUT"
+
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
-          "$APKSIGNER" verify --verbose --print-certs "$APK_OUT"
-          sha256sum "$APK_OUT" > "${APK_OUT}.sha256"
-          echo "apk_file=${APK_OUT}" >> "$GITHUB_OUTPUT"
-          echo "sha_file=${APK_OUT}.sha256" >> "$GITHUB_OUTPUT"
+          "$APKSIGNER" verify --verbose --print-certs "$PHONE_OUT"
+          "$APKSIGNER" verify --verbose --print-certs "$WEAR_OUT"
+
+          sha256sum "$PHONE_OUT" > "${PHONE_OUT}.sha256"
+          sha256sum "$WEAR_OUT" > "${WEAR_OUT}.sha256"
+
+          echo "apk_file=${PHONE_OUT}" >> "$GITHUB_OUTPUT"
+          echo "sha_file=${PHONE_OUT}.sha256" >> "$GITHUB_OUTPUT"
+          echo "wear_apk_file=${WEAR_OUT}" >> "$GITHUB_OUTPUT"
+          echo "wear_sha_file=${WEAR_OUT}.sha256" >> "$GITHUB_OUTPUT"
 
       - name: Cleanup keystore
         if: always()
         run: rm -f "${RUNNER_TEMP}/anvil-release.jks"
 
-      - name: Upload APK artifact
+      - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.pkg.outputs.apk_file }}
+          name: anvil-${{ steps.ver.outputs.tag_name }}-apks
           path: |
             ${{ steps.pkg.outputs.apk_file }}
             ${{ steps.pkg.outputs.sha_file }}
+            ${{ steps.pkg.outputs.wear_apk_file }}
+            ${{ steps.pkg.outputs.wear_sha_file }}
 
       - name: Publish to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
@@ -129,11 +143,16 @@ jobs:
           make_latest: "true"
           generate_release_notes: true
           body: |
-            Signed Android release APK for **Anvil** (`com.anvil.app`).
+            Signed Android & Wear OS release APKs for **Anvil** (`com.anvil.app`).
 
-            - **First-time setup:** Open the app, enter your self-hosted Anvil server URL (`https://fitness.yourdomain.com` or `http://<LAN-IP>:3000`), tap **Test & Save Server**, then sign in.
+            - **Phone APK:** `${{ steps.pkg.outputs.apk_file }}`
+            - **Wear OS Companion APK:** `${{ steps.pkg.outputs.wear_apk_file }}`
+            - **First-time setup:** Open the phone app, enter your self-hosted Anvil server URL (`https://fitness.yourdomain.com` or `http://<LAN-IP>:3000`), tap **Test & Save Server**, then sign in.
             - **In-app updates:** Go to **Settings → App Updates & Android APK → Check for Updates** to download and install newer signed releases directly.
-            - **Checksum verification:** `sha256sum -c ${{ steps.pkg.outputs.sha_file }}`
+            - **Wear OS Companion:** Install `${{ steps.pkg.outputs.wear_apk_file }}` on your paired Wear OS watch (Wear OS 3+ / API 30+). Start a workout on your phone to sync sets, haptic rest timers, and live heart rate timelines automatically.
+            - **Checksum verification:** `sha256sum -c ${{ steps.pkg.outputs.sha_file }} ${{ steps.pkg.outputs.wear_sha_file }}`
           files: |
             ${{ steps.pkg.outputs.apk_file }}
             ${{ steps.pkg.outputs.sha_file }}
+            ${{ steps.pkg.outputs.wear_apk_file }}
+            ${{ steps.pkg.outputs.wear_sha_file }}

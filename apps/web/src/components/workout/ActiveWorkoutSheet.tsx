@@ -24,15 +24,18 @@ import {
   Check,
   ChevronDown,
   Dumbbell,
+  Globe,
   GripVertical,
+  Heart,
   Link2,
+  Lock,
   MoreVertical,
   Play,
   Plus,
   RefreshCw,
-  Share2,
   Timer,
   Trash2,
+  Watch,
   X,
 } from "lucide-react";
 import {
@@ -46,13 +49,14 @@ import {
 } from "@anvil/shared";
 import { useActiveWorkoutStore, type FinishResult } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
-import { apiPost, apiPut } from "../../lib/api";
+import { apiPatch, apiPut } from "../../lib/api";
 import { useBackHandler } from "../../lib/back-navigation";
 import { maybeAutoWriteWorkout } from "../../lib/health-connect";
 import type { Exercise, WorkoutExercise } from "../../lib/types";
-import { Badge, Button, Input, Modal, SelectNative, Textarea, cn, useToast } from "../ui/primitives";
+import { Badge, Button, Input, Label, Modal, SelectNative, Textarea, cn, useToast } from "../ui/primitives";
 import { ExercisePickerModal } from "./ExercisePickerModal";
 import { ExerciseThumbnail } from "./ExerciseMedia";
+import { HeartRateTimelineChart } from "./HeartRateTimelineChart";
 import { PlateCalculatorModal } from "./PlateCalculatorModal";
 import { RestTimerBar } from "./RestTimerBar";
 
@@ -616,6 +620,11 @@ export function ActiveWorkoutSheet({
     workout,
     sheetOpen,
     syncing,
+    wearConnected,
+    wearDeviceName,
+    liveBpm,
+    activeCaloriesKcal,
+    heartRateSamples,
     closeSheet,
     updateMeta,
     addExercise,
@@ -631,19 +640,31 @@ export function ActiveWorkoutSheet({
     swapIndex: null,
   });
   const [plateWeight, setPlateWeight] = useState<number | null>(null);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [saveTitle, setSaveTitle] = useState("");
+  const [saveDescription, setSaveDescription] = useState("");
+  const [savePrivate, setSavePrivate] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [finishSummary, setFinishSummary] = useState<FinishResult | null>(null);
   const [updatingRoutine, setUpdatingRoutine] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [shareCaption, setShareCaption] = useState("");
-  const [shareVisibility, setShareVisibility] = useState<"friends" | "public" | "private">("friends");
-  const [sharingPost, setSharingPost] = useState(false);
-  const [sharedDone, setSharedDone] = useState(false);
+  const [togglingPostVis, setTogglingPostVis] = useState(false);
 
-  useBackHandler(Boolean(workout && sheetOpen && !finishSummary && !confirmDiscard && !pickerMode.open && plateWeight === null), () => {
-    closeSheet();
-    return true;
-  });
+  useBackHandler(
+    Boolean(
+      workout &&
+        sheetOpen &&
+        !saveModalOpen &&
+        !finishSummary &&
+        !confirmDiscard &&
+        !pickerMode.open &&
+        plateWeight === null
+    ),
+    () => {
+      closeSheet();
+      return true;
+    }
+  );
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
@@ -692,13 +713,25 @@ export function ActiveWorkoutSheet({
     }
   };
 
-  const handleFinish = async () => {
+  const handleOpenSaveModal = () => {
+    if (!workout) return;
+    setSaveTitle(workout.title);
+    setSaveDescription(workout.description ?? "");
+    setSavePrivate(Boolean(user?.is_private));
+    setSaveModalOpen(true);
+  };
+
+  const handleConfirmSave = async () => {
+    if (!workout) return;
+    updateMeta({
+      title: saveTitle.trim() || workout.title,
+      description: saveDescription.trim() || undefined,
+    });
     setFinishing(true);
     try {
-      const result = await finishWorkout(false);
+      const result = await finishWorkout({ updateRoutine: false, isPrivate: savePrivate });
+      setSaveModalOpen(false);
       setFinishSummary(result);
-      setShareCaption(result.workout.description ?? "");
-      setSharedDone(false);
       void maybeAutoWriteWorkout({
         id: result.workout.id,
         title: result.workout.title,
@@ -709,6 +742,13 @@ export function ActiveWorkoutSheet({
       queryClient.invalidateQueries({ queryKey: ["workouts"] });
       queryClient.invalidateQueries({ queryKey: ["analytics"] });
       queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+      queryClient.invalidateQueries({ queryKey: ["social-feed"] });
+      toast(
+        result.post_visibility === "private"
+          ? "Workout saved privately"
+          : "Workout saved & posted to feed!",
+        "success"
+      );
     } catch (err) {
       toast(err instanceof Error ? err.message : "Could not finish workout", "error");
     } finally {
@@ -716,23 +756,19 @@ export function ActiveWorkoutSheet({
     }
   };
 
-  const handleShareToFeed = async () => {
-    if (!finishSummary) return;
-    setSharingPost(true);
+  const handleTogglePostVisibility = async () => {
+    if (!finishSummary?.post_id) return;
+    const nextVis = finishSummary.post_visibility === "private" ? "public" : "private";
+    setTogglingPostVis(true);
     try {
-      await apiPost("/api/v1/social/posts", {
-        workout_id: finishSummary.workout.id,
-        title: finishSummary.workout.title,
-        caption: shareCaption.trim() || null,
-        visibility: shareVisibility,
-      });
-      setSharedDone(true);
+      await apiPatch(`/api/v1/social/posts/${finishSummary.post_id}`, { visibility: nextVis });
+      setFinishSummary({ ...finishSummary, post_visibility: nextVis });
       queryClient.invalidateQueries({ queryKey: ["social-feed"] });
-      toast("Shared workout to social feed!", "success");
+      toast(nextVis === "private" ? "Workout set to private" : "Workout posted publicly!", "success");
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to share workout", "error");
+      toast(err instanceof Error ? err.message : "Failed to update visibility", "error");
     } finally {
-      setSharingPost(false);
+      setTogglingPostVis(false);
     }
   };
 
@@ -790,12 +826,12 @@ export function ActiveWorkoutSheet({
                 className="bg-transparent text-center font-bold text-white text-sm sm:text-base focus:outline-none focus:ring-1 focus:ring-[#3B82F6]/40 rounded px-2 py-0.5 min-w-0 flex-1 max-w-xs"
               />
 
-              <Button size="sm" onClick={handleFinish} disabled={finishing}>
+              <Button size="sm" onClick={handleOpenSaveModal} disabled={finishing}>
                 {finishing ? "Saving..." : "Finish"}
               </Button>
             </div>
 
-            <div className="max-w-3xl mx-auto grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-white/[0.06] text-center">
+            <div className="max-w-3xl mx-auto flex items-center justify-center gap-4 sm:gap-8 mt-3 pt-2.5 border-t border-white/[0.06] text-center flex-wrap">
               <div>
                 <div className="text-[10px] uppercase text-[#6B7280] font-medium">Duration</div>
                 <div className="font-mono text-sm font-bold text-[#60A5FA] tabular-nums">
@@ -814,6 +850,17 @@ export function ActiveWorkoutSheet({
                   {completedSets} {syncing ? "· syncing" : ""}
                 </div>
               </div>
+              {(liveBpm || wearConnected) && (
+                <div className="flex flex-col items-center">
+                  <div className="text-[10px] uppercase text-[#6B7280] font-medium flex items-center gap-1">
+                    <Watch className="w-2.5 h-2.5" /> Watch
+                  </div>
+                  <div className="inline-flex items-center gap-1 font-mono text-sm font-bold text-rose-400 tabular-nums">
+                    <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500 animate-pulse" />
+                    {liveBpm ? `${liveBpm}` : "—"}
+                  </div>
+                </div>
+              )}
             </div>
           </header>
 
@@ -942,6 +989,134 @@ export function ActiveWorkoutSheet({
         </div>
       </Modal>
 
+      {/* Save Workout Modal (Hevy-style finish screen with privacy switch) */}
+      <Modal
+        open={saveModalOpen}
+        onOpenChange={(o) => !o && !finishing && setSaveModalOpen(false)}
+        title="Save Workout"
+        description="Review your workout details before saving and posting."
+        maxWidth="max-w-md"
+      >
+        {workout && (
+          <div className="space-y-4">
+            <div>
+              <Label>Workout Title</Label>
+              <Input
+                value={saveTitle}
+                onChange={(e) => setSaveTitle(e.target.value)}
+                placeholder="Workout title"
+              />
+            </div>
+
+            <div>
+              <Label>Description (optional)</Label>
+              <Textarea
+                rows={2}
+                value={saveDescription}
+                onChange={(e) => setSaveDescription(e.target.value)}
+                placeholder="How did the session feel? Sleep, energy, pump..."
+              />
+            </div>
+
+            {/* Live Stats Preview */}
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-[#0D1119] border border-white/[0.06] p-2.5">
+                <div className="text-[10px] uppercase text-[#6B7280]">Time</div>
+                <div className="font-mono text-sm font-bold text-[#60A5FA] tabular-nums">
+                  {formatDuration(elapsed)}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#0D1119] border border-white/[0.06] p-2.5">
+                <div className="text-[10px] uppercase text-[#6B7280]">Volume</div>
+                <div className="font-mono text-sm font-bold text-white tabular-nums">
+                  {Math.round(formatWeight(totalVolumeKg, unit)).toLocaleString()} {unit}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#0D1119] border border-white/[0.06] p-2.5">
+                <div className="text-[10px] uppercase text-[#6B7280]">Sets</div>
+                <div className="font-mono text-sm font-bold text-[#34D399] tabular-nums">
+                  {completedSets}
+                </div>
+              </div>
+            </div>
+
+            {heartRateSamples.length > 0 && (
+              <div className="flex items-center justify-between rounded-xl bg-rose-500/10 border border-rose-500/25 px-3 py-2 text-xs">
+                <span className="flex items-center gap-1.5 text-rose-300 font-semibold">
+                  <Heart className="w-3.5 h-3.5 fill-rose-400 text-rose-400" />
+                  {Math.round(
+                    heartRateSamples.reduce((acc, s) => acc + s.bpm, 0) / heartRateSamples.length
+                  )}{" "}
+                  BPM avg recorded
+                </span>
+                <span className="text-[11px] text-[#9CA3AF]">
+                  {heartRateSamples.length} samples
+                  {activeCaloriesKcal > 0 ? ` · ${Math.round(activeCaloriesKcal)} kcal` : ""}
+                  {wearDeviceName ? ` · ${wearDeviceName}` : ""}
+                </span>
+              </div>
+            )}
+
+            {/* Keep Workout Private Switch */}
+            <label className="flex items-center justify-between gap-3 rounded-xl bg-[#0D1119] border border-white/[0.07] p-3 cursor-pointer">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className={cn(
+                    "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
+                    savePrivate ? "bg-amber-500/15 text-amber-300" : "bg-[#1780EA]/15 text-[#60A5FA]"
+                  )}
+                >
+                  {savePrivate ? <Lock className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-white">Keep Workout Private</div>
+                  <div className="text-[11px] text-[#6B7280]">
+                    {savePrivate
+                      ? "Only visible to you in your history & private feed."
+                      : "Posts automatically to the social feed for likes & comments."}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={savePrivate}
+                onClick={() => setSavePrivate((v) => !v)}
+                className={cn(
+                  "relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors cursor-pointer",
+                  savePrivate ? "bg-amber-500" : "bg-[#222B3D]"
+                )}
+              >
+                <span
+                  className={cn(
+                    "pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform",
+                    savePrivate ? "translate-x-5" : "translate-x-0"
+                  )}
+                />
+              </button>
+            </label>
+
+            <div className="flex gap-2 pt-1">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                disabled={finishing}
+                onClick={() => setSaveModalOpen(false)}
+              >
+                Keep Logging
+              </Button>
+              <Button
+                className="flex-1"
+                disabled={finishing}
+                onClick={() => void handleConfirmSave()}
+              >
+                {finishing ? "Saving..." : "Save Workout"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
       <Modal
         open={Boolean(finishSummary)}
         onOpenChange={(o) => !o && setFinishSummary(null)}
@@ -952,25 +1127,38 @@ export function ActiveWorkoutSheet({
         {finishSummary && (
           <div className="space-y-4">
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="rounded-xl bg-[#0D1119] border border-white/[0.06] p-3">
                 <div className="text-[10px] uppercase text-[#6B7280]">Duration</div>
                 <div className="font-mono text-base font-bold text-white tabular-nums mt-0.5">
                   {formatDuration(finishSummary.workout.duration_seconds)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="rounded-xl bg-[#0D1119] border border-white/[0.06] p-3">
                 <div className="text-[10px] uppercase text-[#6B7280]">Volume</div>
                 <div className="font-mono text-base font-bold text-white tabular-nums mt-0.5">
                   {Math.round(formatWeight(finishSummary.workout.total_volume_kg, unit)).toLocaleString()} {unit}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="rounded-xl bg-[#0D1119] border border-white/[0.06] p-3">
                 <div className="text-[10px] uppercase text-[#6B7280]">Sets</div>
                 <div className="font-mono text-base font-bold text-[#34D399] tabular-nums mt-0.5">
                   {finishSummary.workout.total_sets}
                 </div>
               </div>
             </div>
+
+            <HeartRateTimelineChart
+              avgBpm={finishSummary.workout.avg_heart_rate_bpm}
+              maxBpm={finishSummary.workout.max_heart_rate_bpm}
+              minBpm={finishSummary.workout.min_heart_rate_bpm}
+              activeCaloriesKcal={finishSummary.workout.active_calories_kcal}
+              deviceName={finishSummary.workout.wear_device_name}
+              startTime={finishSummary.workout.start_time}
+              durationSeconds={finishSummary.workout.duration_seconds}
+              samples={finishSummary.workout.heart_rate_samples}
+              timeline={finishSummary.workout.exercise_timeline}
+              compact
+            />
 
             {finishSummary.new_prs.length > 0 && (
               <div className="rounded-xl bg-[#10B981]/10 border border-[#10B981]/25 p-3.5 space-y-2">
@@ -1029,48 +1217,32 @@ export function ActiveWorkoutSheet({
               </div>
             )}
 
-            <div className="rounded-xl bg-[#0B0E14] border border-white/[0.08] p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                  <Share2 className="w-3.5 h-3.5 text-[#1780EA]" />
-                  Share to Social Feed
+            {/* Auto-post status with 1-tap privacy toggle */}
+            {finishSummary.post_id && (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0D1119] border border-white/[0.08] px-3.5 py-2.5">
+                <div className="flex items-center gap-2 min-w-0 text-xs font-semibold text-white">
+                  {finishSummary.post_visibility === "private" ? (
+                    <>
+                      <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      <span>Saved Privately</span>
+                    </>
+                  ) : (
+                    <>
+                      <Globe className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
+                      <span>Posted to Feed</span>
+                    </>
+                  )}
                 </div>
-                {sharedDone ? (
-                  <Badge tone="emerald">Posted!</Badge>
-                ) : (
-                  <SelectNative
-                    value={shareVisibility}
-                    onChange={(e) => setShareVisibility(e.target.value as "friends" | "public" | "private")}
-                    className="h-7 text-[11px] w-auto px-2"
-                  >
-                    <option value="friends">Friends</option>
-                    <option value="public">Public</option>
-                    <option value="private">Only Me</option>
-                  </SelectNative>
-                )}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={togglingPostVis}
+                  onClick={() => void handleTogglePostVisibility()}
+                >
+                  {finishSummary.post_visibility === "private" ? "Make Public" : "Make Private"}
+                </Button>
               </div>
-              {!sharedDone && (
-                <>
-                  <Textarea
-                    rows={2}
-                    placeholder="Add a note about how the session felt..."
-                    value={shareCaption}
-                    onChange={(e) => setShareCaption(e.target.value)}
-                    className="text-xs"
-                  />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="w-full"
-                    disabled={sharingPost}
-                    onClick={handleShareToFeed}
-                  >
-                    <Share2 className="w-3.5 h-3.5" />
-                    {sharingPost ? "Posting..." : "Post Workout"}
-                  </Button>
-                </>
-              )}
-            </div>
+            )}
 
             <Button className="w-full" onClick={() => setFinishSummary(null)}>
               Done

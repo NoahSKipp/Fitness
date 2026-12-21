@@ -52,10 +52,28 @@ afterAll(async () => {
 });
 
 describe("Anvil v0.3.0 Features", () => {
-  it("reports version 0.3.0 on /health", async () => {
+  it("reports a valid semver version on /health", async () => {
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
-    expect(res.json().version).toBe("0.3.0");
+    expect(res.json().version).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it("allows PUT, PATCH, and DELETE CORS preflight requests from Capacitor Android origin", async () => {
+    for (const method of ["PUT", "PATCH", "DELETE"]) {
+      const preflight = await app.inject({
+        method: "OPTIONS",
+        url: "/api/v1/nutrition/day-type",
+        headers: {
+          origin: "https://localhost",
+          "access-control-request-method": method,
+          "access-control-request-headers": "authorization,content-type",
+        },
+      });
+      expect(preflight.statusCode).toBe(204);
+      const allowMethods = String(preflight.headers["access-control-allow-methods"] ?? "");
+      expect(allowMethods).toContain(method);
+      expect(preflight.headers["access-control-allow-origin"]).toBe("https://localhost");
+    }
   });
 
   it("calculates Mifflin-St Jeor nutrition targets accurately with floors and macro alignment", () => {

@@ -104,6 +104,13 @@ export const WorkoutExerciseInputSchema = z.object({
   sets: z.array(WorkoutSetInputSchema).default([]),
 });
 
+export const HeartRateSampleSchema = z.object({
+  timestamp: z.string(),
+  bpm: z.number().int().min(30).max(240),
+});
+
+export const WorkoutVisibilitySchema = z.enum(["public", "friends", "private"]);
+
 export const CreateWorkoutSchema = z.object({
   title: z.string().min(1).max(200),
   routine_id: z.string().nullable().optional(),
@@ -111,6 +118,14 @@ export const CreateWorkoutSchema = z.object({
   start_time: z.string().optional(),
   end_time: z.string().optional(),
   duration_seconds: z.number().int().min(0).max(86400).optional(),
+  is_private: z.boolean().optional(),
+  visibility: WorkoutVisibilitySchema.optional(),
+  avg_heart_rate_bpm: z.number().int().min(30).max(240).nullable().optional(),
+  max_heart_rate_bpm: z.number().int().min(30).max(240).nullable().optional(),
+  min_heart_rate_bpm: z.number().int().min(30).max(240).nullable().optional(),
+  active_calories_kcal: z.number().int().min(0).max(10000).nullable().optional(),
+  wear_device_name: z.string().max(120).nullable().optional(),
+  heart_rate_samples: z.array(HeartRateSampleSchema).max(5000).nullable().optional(),
   exercises: z.array(WorkoutExerciseInputSchema).min(1),
 });
 
@@ -132,6 +147,14 @@ export const FinishActiveWorkoutSchema = z.object({
   end_time: z.string().optional(),
   duration_seconds: z.number().int().min(0).max(86400).optional(),
   update_routine: z.boolean().default(false),
+  is_private: z.boolean().optional(),
+  visibility: WorkoutVisibilitySchema.optional(),
+  avg_heart_rate_bpm: z.number().int().min(30).max(240).nullable().optional(),
+  max_heart_rate_bpm: z.number().int().min(30).max(240).nullable().optional(),
+  min_heart_rate_bpm: z.number().int().min(30).max(240).nullable().optional(),
+  active_calories_kcal: z.number().int().min(0).max(10000).nullable().optional(),
+  wear_device_name: z.string().max(120).nullable().optional(),
+  heart_rate_samples: z.array(HeartRateSampleSchema).max(5000).nullable().optional(),
   exercises: z.array(WorkoutExerciseInputSchema).optional(),
 });
 

@@ -29,6 +29,7 @@ import {
   Edit2,
   FolderPlus,
   GripVertical,
+  Heart,
   MoreHorizontal,
   Play,
   Plus,
@@ -49,6 +50,7 @@ import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../lib/api";
 import type { Exercise, Routine, RoutineFolder, Workout } from "../lib/types";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
 import { useAuthStore } from "../stores/auth-store";
+import { HeartRateTimelineChart } from "../components/workout/HeartRateTimelineChart";
 import {
   Badge,
   Button,
@@ -57,6 +59,8 @@ import {
   Input,
   Label,
   Modal,
+  PageHeader,
+  SegmentedTabs,
   SelectNative,
   cn,
   useToast,
@@ -64,12 +68,6 @@ import {
 import { RoutineBuilderModal } from "../components/workout/RoutineBuilderModal";
 import { HevyRoutineImportModal } from "../components/workout/HevyRoutineImportModal";
 import { ExerciseThumbnail } from "../components/workout/ExerciseMedia";
-
-const SECTION_LABELS: Record<"routines" | "exercises" | "history", string> = {
-  routines: "Workout",
-  exercises: "Exercises",
-  history: "History",
-};
 
 export function WorkoutPage({
   onOpenExerciseDetail,
@@ -251,77 +249,38 @@ export function WorkoutPage({
   const archivedCount = routines.filter((r) => r.is_archived).length;
 
   return (
-    <div className="space-y-5">
-      {/* Hevy-style minimal header */}
-      <div className="flex items-center justify-between gap-3 pt-1">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-[26px] leading-none font-bold tracking-tight text-white">
-            {SECTION_LABELS[section]}
-          </h1>
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <button
-                type="button"
-                aria-label="Switch workout view"
-                className="w-7 h-7 rounded-full bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.08] flex items-center justify-center text-[#D1D5DB] cursor-pointer transition-colors"
-              >
-                <ChevronDown className="w-4 h-4" />
-              </button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                align="start"
-                sideOffset={8}
-                className="z-50 min-w-[170px] rounded-xl bg-[#1C1C1E] border border-white/10 p-1 shadow-2xl text-sm text-[#E5E7EB]"
-              >
-                {(
-                  [
-                    { id: "routines", label: "Routines" },
-                    { id: "exercises", label: "Exercises" },
-                    { id: "history", label: "Workout History" },
-                  ] as const
-                ).map((item) => (
-                  <DropdownMenu.Item
-                    key={item.id}
-                    onSelect={() => setSection(item.id)}
-                    className={cn(
-                      "px-3 py-2 rounded-lg cursor-pointer outline-none flex items-center justify-between",
-                      section === item.id
-                        ? "bg-[#1780EA]/20 text-[#60A5FA] font-semibold"
-                        : "hover:bg-white/[0.06]"
-                    )}
-                  >
-                    {item.label}
-                  </DropdownMenu.Item>
-                ))}
-                <DropdownMenu.Separator className="h-px bg-white/[0.08] my-1" />
-                <DropdownMenu.Item
-                  onSelect={() => setShowArchived((v) => !v)}
-                  className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] text-xs text-[#9CA3AF]"
-                >
-                  {showArchived ? "Hide archived routines" : "Show archived routines"}
-                </DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-        </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Workout"
+        actions={
+          <button
+            type="button"
+            onClick={() => void handleRefresh()}
+            title="Refresh"
+            aria-label="Refresh workouts and routines"
+            className="h-9 w-9 rounded-xl flex items-center justify-center text-[#9CA3AF] hover:text-white hover:bg-white/[0.06] cursor-pointer transition-colors"
+          >
+            <RefreshCw className={cn("w-4 h-4", refreshing && "animate-spin")} />
+          </button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={() => void handleRefresh()}
-          title="Refresh"
-          className="p-2 rounded-full text-white hover:bg-white/[0.08] cursor-pointer transition-colors"
-        >
-          <RefreshCw className={cn("w-5 h-5", refreshing && "animate-spin")} />
-        </button>
-      </div>
+      <SegmentedTabs
+        items={[
+          { id: "routines", label: "Routines" },
+          { id: "exercises", label: "Exercises" },
+          { id: "history", label: "History" },
+        ]}
+        value={section}
+        onChange={setSection}
+      />
 
-      {/* Full-width Hevy Start Empty Workout bar */}
+      {/* Full-width Start Empty Workout bar */}
       {activeWorkout ? (
         <button
           type="button"
           onClick={openSheet}
-          className="w-full h-12 rounded-xl bg-[#1780EA] hover:bg-[#1470CC] px-4 flex items-center gap-2.5 text-[15px] font-semibold text-white cursor-pointer transition-colors"
+          className="w-full h-11 rounded-xl bg-[#1780EA] hover:bg-[#268CF5] px-4 flex items-center justify-center gap-2 text-sm font-semibold text-white cursor-pointer transition-colors shadow-sm shadow-[#1780EA]/20"
         >
           <Play className="w-4 h-4 fill-white" />
           Resume Active Workout
@@ -330,54 +289,48 @@ export function WorkoutPage({
         <button
           type="button"
           onClick={() => void handleStartRoutine()}
-          className="w-full h-12 rounded-xl bg-[#141416] hover:bg-[#1C1C1E] border border-white/[0.08] px-4 flex items-center gap-2.5 text-[15px] font-medium text-white cursor-pointer transition-colors"
+          className="w-full h-11 rounded-xl bg-[#11151E] hover:bg-[#181E2B] border border-white/[0.07] px-4 flex items-center gap-2.5 text-sm font-medium text-white cursor-pointer transition-colors"
         >
-          <Plus className="w-5 h-5 text-white stroke-[2]" />
+          <Plus className="w-4 h-4 text-[#60A5FA] stroke-[2.25]" />
           Start Empty Workout
         </button>
       )}
 
-      {/* Subtle view switcher tabs when on Exercises or History */}
-      {section !== "routines" && (
-        <div className="flex items-center gap-1 rounded-xl bg-[#141416] border border-white/[0.06] p-1 w-fit">
-          {(["routines", "exercises", "history"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setSection(t)}
-              className={cn(
-                "px-3.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer",
-                section === t
-                  ? "bg-[#1780EA] text-white"
-                  : "text-[#9CA3AF] hover:text-white"
-              )}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      )}
-
       {section === "routines" && (
-        <div className="space-y-4">
-          {/* Routines heading + New Folder icon */}
-          <div className="flex items-center justify-between pt-1">
-            <h2 className="text-[20px] font-bold tracking-tight text-white">Routines</h2>
-            <button
-              type="button"
-              title="New Folder"
-              onClick={() => {
-                setEditingFolder(null);
-                setFolderName("");
-                setFolderModalOpen(true);
-              }}
-              className="p-2 rounded-lg text-white hover:bg-white/[0.08] cursor-pointer transition-colors"
-            >
-              <FolderPlus className="w-5 h-5" />
-            </button>
+        <div className="space-y-3.5">
+          {/* Routines heading + New Folder + archived toggle */}
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold tracking-tight text-white">Routines</h2>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setShowArchived((v) => !v)}
+                className={cn(
+                  "px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer",
+                  showArchived
+                    ? "bg-[#1780EA]/15 text-[#60A5FA]"
+                    : "text-[#9CA3AF] hover:text-white hover:bg-white/[0.06]"
+                )}
+              >
+                {showArchived ? `Archived (${archivedCount})` : "Archived"}
+              </button>
+              <button
+                type="button"
+                title="New Folder"
+                aria-label="New Folder"
+                onClick={() => {
+                  setEditingFolder(null);
+                  setFolderName("");
+                  setFolderModalOpen(true);
+                }}
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-[#9CA3AF] hover:text-white hover:bg-white/[0.06] cursor-pointer transition-colors"
+              >
+                <FolderPlus className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          {/* 2-column Hevy action buttons */}
+          {/* 2-column action buttons */}
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
@@ -386,49 +339,26 @@ export function WorkoutPage({
                 setDefaultFolderId(null);
                 setBuilderOpen(true);
               }}
-              className="h-12 rounded-xl bg-[#141416] hover:bg-[#1C1C1E] border border-white/[0.08] px-3 flex items-center justify-center gap-2 text-[14px] font-medium text-white cursor-pointer transition-colors"
+              className="h-11 rounded-xl bg-[#11151E] hover:bg-[#181E2B] border border-white/[0.07] px-3 flex items-center justify-center gap-2 text-sm font-medium text-white cursor-pointer transition-colors"
             >
-              <ClipboardList className="w-[18px] h-[18px] text-[#E5E7EB]" />
+              <ClipboardList className="w-4 h-4 text-[#E5E7EB]" />
               New Routine
             </button>
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="h-12 rounded-xl bg-[#141416] hover:bg-[#1C1C1E] border border-white/[0.08] px-3 flex items-center justify-center gap-2 text-[14px] font-medium text-white cursor-pointer transition-colors"
+              className="h-11 rounded-xl bg-[#11151E] hover:bg-[#181E2B] border border-white/[0.07] px-3 flex items-center justify-center gap-2 text-sm font-medium text-white cursor-pointer transition-colors"
             >
-              <Download className="w-[18px] h-[18px] text-[#E5E7EB]" />
+              <Download className="w-4 h-4 text-[#E5E7EB]" />
               Import Hevy
             </button>
           </div>
-
-          {showArchived && (
-            <div className="flex items-center justify-between text-xs text-[#9CA3AF] px-1">
-              <span>Showing archived routines ({archivedCount})</span>
-              <button
-                type="button"
-                onClick={() => setShowArchived(false)}
-                className="text-[#60A5FA] hover:underline cursor-pointer"
-              >
-                Hide
-              </button>
-            </div>
-          )}
 
           {folders.length === 0 && routines.length === 0 ? (
             <EmptyState
               icon={<Dumbbell className="w-6 h-6" />}
               title="No routines yet"
-              description="Create folders like PPL Split or Upper/Lower, build a routine, or import straight from Hevy."
-              action={
-                <div className="flex gap-2">
-                  <Button onClick={() => setBuilderOpen(true)}>
-                    <Plus className="w-4 h-4" /> New Routine
-                  </Button>
-                  <Button variant="secondary" onClick={() => setImportOpen(true)}>
-                    <Download className="w-4 h-4" /> Import Hevy
-                  </Button>
-                </div>
-              }
+              description="Tap New Routine or Import Hevy above to add structured routines with supersets and rest timers."
             />
           ) : (
             <div className="space-y-1">
@@ -685,19 +615,25 @@ export function WorkoutPage({
                     </div>
 
                     <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#9CA3AF] tabular-nums">
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-3 flex-wrap">
                         <span>{formatDuration(w.duration_seconds)}</span>
                         <span>
                           {Math.round(formatWeight(w.total_volume_kg, unit)).toLocaleString()} {unit}
                         </span>
                         <span>{w.total_sets} sets</span>
+                        {w.avg_heart_rate_bpm ? (
+                          <span className="inline-flex items-center gap-1 text-rose-300">
+                            <Heart className="w-3 h-3 fill-rose-400 text-rose-400" />
+                            {w.avg_heart_rate_bpm}
+                          </span>
+                        ) : null}
                       </div>
                       <button
                         type="button"
                         onClick={() =>
                           setExpandedWorkouts((prev) => ({ ...prev, [w.id]: !isExpanded }))
                         }
-                        className="font-sans text-[11px] font-medium text-[#60A5FA] hover:text-[#93C5FD] cursor-pointer"
+                        className="font-sans text-[11px] font-medium text-[#60A5FA] hover:text-[#93C5FD] cursor-pointer shrink-0"
                       >
                         {isExpanded ? "Hide sets" : "View sets"}
                       </button>
@@ -711,7 +647,7 @@ export function WorkoutPage({
                           return (
                             <span
                               key={e.id ?? `${e.exercise_id}-${e.order_index}`}
-                              className="inline-flex items-center gap-1 rounded-md bg-[#0B0E14] border border-white/[0.06] px-2 py-0.5 text-[11px]"
+                              className="inline-flex items-center gap-1 rounded-md bg-[#0D1119] border border-white/[0.06] px-2 py-0.5 text-[11px]"
                             >
                               {e.superset_id !== null && (
                                 <span
@@ -731,6 +667,23 @@ export function WorkoutPage({
                       </div>
                     )}
                   </div>
+
+                  {isExpanded && (w.avg_heart_rate_bpm || (w.heart_rate_samples?.length ?? 0) > 0) && (
+                    <div className="px-4 pb-3 border-t border-white/[0.06] pt-3 bg-[#0D1119]/40">
+                      <HeartRateTimelineChart
+                        avgBpm={w.avg_heart_rate_bpm}
+                        maxBpm={w.max_heart_rate_bpm}
+                        minBpm={w.min_heart_rate_bpm}
+                        activeCaloriesKcal={w.active_calories_kcal}
+                        deviceName={w.wear_device_name}
+                        startTime={w.start_time}
+                        durationSeconds={w.duration_seconds}
+                        samples={w.heart_rate_samples}
+                        timeline={w.exercise_timeline}
+                        compact
+                      />
+                    </div>
+                  )}
 
                   {isExpanded && (
                     <div className="border-t border-white/[0.06] bg-[#0B0E14]/60 divide-y divide-white/[0.05]">
@@ -919,7 +872,7 @@ function SortableRoutineCard({
     <div ref={setNodeRef} style={style} className={cn(isDragging && "opacity-75 z-10")}>
       <div
         className={cn(
-          "rounded-2xl bg-[#141416] border border-white/[0.08] p-4 flex flex-col justify-between gap-3 hover:border-white/15 transition-colors h-full",
+          "rounded-2xl bg-[#11151E] border border-white/[0.07] p-4 flex flex-col justify-between gap-3 hover:border-white/[0.14] transition-colors h-full",
           r.is_archived && "opacity-60"
         )}
       >
@@ -958,7 +911,7 @@ function SortableRoutineCard({
               <DropdownMenu.Portal>
                 <DropdownMenu.Content
                   align="end"
-                  className="z-50 min-w-[160px] rounded-xl bg-[#1C1C1E] border border-white/10 p-1 shadow-2xl text-sm text-[#E5E7EB]"
+                  className="z-50 min-w-[160px] rounded-xl bg-[#181E2B] border border-white/10 p-1 shadow-2xl text-sm text-[#E5E7EB]"
                 >
                   <DropdownMenu.Item
                     onSelect={onEdit}
@@ -990,7 +943,7 @@ function SortableRoutineCard({
             </DropdownMenu.Root>
           </div>
 
-          <p className="text-xs text-[#8E8E93] line-clamp-2 pl-5">
+          <p className="text-xs text-[#9CA3AF] line-clamp-2 pl-5">
             {r.exercises.length === 0
               ? "No exercises yet"
               : r.exercises.map((e) => e.exercise_name).join(", ")}
@@ -1000,7 +953,7 @@ function SortableRoutineCard({
         <button
           type="button"
           onClick={onStart}
-          className="w-full h-10 rounded-xl bg-[#1780EA] hover:bg-[#1470CC] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+          className="w-full h-10 rounded-xl bg-[#1780EA] hover:bg-[#268CF5] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
         >
           Start Routine
         </button>
