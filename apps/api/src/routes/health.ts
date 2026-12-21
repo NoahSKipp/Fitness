@@ -18,7 +18,7 @@ export const healthRoutes: FastifyPluginAsync = async (app) => {
         status,
         db: dbOk ? "connected" : "disconnected",
         uptime_seconds: Math.round(process.uptime()),
-        version: "0.21.1",
+        version: "0.21.2",
         timestamp: new Date().toISOString(),
       });
     }

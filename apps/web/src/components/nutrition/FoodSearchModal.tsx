@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Info, Plus, Search, Star, Trash2, Utensils } from "lucide-react";
+import { Info, Plus, ScanBarcode, Search, Sparkles, Star, Trash2, Utensils } from "lucide-react";
 import type { MealSlot } from "@anvil/shared";
 import { apiDelete, apiGet, apiPost, apiPut } from "../../lib/api";
 import { maybeAutoWriteNutrition } from "../../lib/health-connect";
@@ -16,6 +16,8 @@ export function FoodSearchModal({
   loggedDate,
   onLogged,
   onOpenFoodDetail,
+  onOpenAi,
+  onOpenBarcode,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -23,6 +25,8 @@ export function FoodSearchModal({
   loggedDate: string;
   onLogged: () => void;
   onOpenFoodDetail?: (food: FoodItem) => void;
+  onOpenAi?: (slot: MealSlot) => void;
+  onOpenBarcode?: (slot: MealSlot) => void;
 }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -200,6 +204,28 @@ export function FoodSearchModal({
     >
       <div className="space-y-4 font-nutrition">
         <MealSlotChips value={mealSlot} onChange={setMealSlot} />
+        {(onOpenAi || onOpenBarcode) && (
+          <div className="grid grid-cols-2 gap-2">
+            {onOpenAi && (
+              <button
+                type="button"
+                onClick={() => onOpenAi(mealSlot)}
+                className="h-11 rounded-xl bg-[#151311] border border-white/[0.08] hover:border-white/[0.16] text-sm font-medium text-white flex items-center justify-center gap-2 cursor-pointer press"
+              >
+                <Sparkles className="w-4 h-4 text-accent-soft" /> Describe or photo (AI)
+              </button>
+            )}
+            {onOpenBarcode && (
+              <button
+                type="button"
+                onClick={() => onOpenBarcode(mealSlot)}
+                className="h-11 rounded-xl bg-[#151311] border border-white/[0.08] hover:border-white/[0.16] text-sm font-medium text-white flex items-center justify-center gap-2 cursor-pointer press"
+              >
+                <ScanBarcode className="w-4 h-4 text-[#22D3EE]" /> Scan barcode
+              </button>
+            )}
+          </div>
+        )}
         <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#0d0c0a] p-1 border border-white/[0.06]">
           {[
             { id: "search", label: "Search" },

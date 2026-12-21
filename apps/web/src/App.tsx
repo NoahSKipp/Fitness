@@ -5,7 +5,7 @@ import { useModeFlags } from "./lib/app-mode";
 import type { PluginListenerHandle } from "@capacitor/core";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { SlidersHorizontal } from "lucide-react";
-import { MEAL_SLOTS, addDaysIsoDate, mlToOz, toKg, todayIsoDate } from "@anvil/shared";
+import { MEAL_SLOTS, type MealSlot, addDaysIsoDate, mlToOz, toKg, todayIsoDate } from "@anvil/shared";
 import { useAuthStore } from "./stores/auth-store";
 import { useActiveWorkoutStore } from "./stores/active-workout-store";
 import { apiGet, apiPost } from "./lib/api";
@@ -80,7 +80,13 @@ function AnvilApp() {
   const [aiMealOpen, setAiMealOpen] = useState(false);
   const [barcodeOpen, setBarcodeOpen] = useState(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const quickSlot = useMemo(() => defaultMealSlot(), [foodSearchOpen, aiMealOpen, barcodeOpen]);
+  const [pickedSlot, setPickedSlot] = useState<MealSlot | null>(null);
+  const anyFoodOpen = foodSearchOpen || aiMealOpen || barcodeOpen;
+  useEffect(() => {
+    if (!anyFoodOpen) setPickedSlot(null);
+  }, [anyFoodOpen]);
+  const baseSlot = useMemo(() => defaultMealSlot(), [foodSearchOpen, aiMealOpen, barcodeOpen]);
+  const quickSlot = pickedSlot ?? baseSlot;
   const [weightModalOpen, setWeightModalOpen] = useState(false);
   const [quickWeightVal, setQuickWeightVal] = useState("");
   const [quickWeightFat, setQuickWeightFat] = useState("");
@@ -608,6 +614,16 @@ function AnvilApp() {
         loggedDate={today}
         onLogged={() => qc.invalidateQueries({ queryKey: ["nutrition"] })}
         onOpenFoodDetail={(food) => setDetailFood(food)}
+        onOpenAi={(slot) => {
+          setPickedSlot(slot);
+          setFoodSearchOpen(false);
+          setAiMealOpen(true);
+        }}
+        onOpenBarcode={(slot) => {
+          setPickedSlot(slot);
+          setFoodSearchOpen(false);
+          setBarcodeOpen(true);
+        }}
       />
 
       <AiMealParserModal

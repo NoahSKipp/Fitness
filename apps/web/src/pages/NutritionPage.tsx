@@ -13,8 +13,6 @@ import {
   Plus,
   Scale,
   Camera,
-  ScanBarcode,
-  Sparkles,
   Trash2,
   UtensilsCrossed,
 } from "lucide-react";
@@ -429,22 +427,6 @@ export function NutritionPage({
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    title="AI log"
-                    onClick={() => setAiModal({ open: true, slot })}
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-accent-soft" />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    title="Scan barcode"
-                    onClick={() => setBarcodeModal({ open: true, slot })}
-                  >
-                    <ScanBarcode className="w-3.5 h-3.5 text-[#22D3EE]" />
-                  </Button>
                   <Button
                     size="sm"
                     variant="secondary"
@@ -886,6 +868,14 @@ export function NutritionPage({
         onOpenFoodDetail={(food) =>
           setDetailFood({ id: food.id, initial: food, slot: searchModal.slot })
         }
+        onOpenAi={(slot) => {
+          setSearchModal((p) => ({ ...p, open: false }));
+          setAiModal({ open: true, slot });
+        }}
+        onOpenBarcode={(slot) => {
+          setSearchModal((p) => ({ ...p, open: false }));
+          setBarcodeModal({ open: true, slot });
+        }}
       />
 
       <BarcodeScannerModal
