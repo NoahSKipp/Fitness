@@ -180,7 +180,6 @@ export function ExerciseDetailModal({
                   <MuscleMap
                     primaryMuscle={ex.primary_muscle}
                     secondaryMuscles={ex.secondary_muscles ?? []}
-                    compact
                   />
                 </div>
               )}

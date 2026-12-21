@@ -21,7 +21,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Lie flat with eyes under the bar, retract scapulae, lower controlled to mid-chest, press back over shoulders.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Bench_Press_-_Medium_Grip/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Bench_Press_-_Medium_Grip/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/barbell-bench-press.gif"],
   },
   {
     slug: "incline-barbell-bench-press",
@@ -31,7 +31,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Set bench to 30 degrees. Lower bar to upper chest with elbows at ~45 degrees, press smoothly to lockout.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Incline_Bench_Press_-_Medium_Grip/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Incline_Bench_Press_-_Medium_Grip/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/barbell-incline-bench-press.gif"],
   },
   {
     slug: "decline-barbell-bench-press",
@@ -41,7 +41,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Secure legs on decline bench, lower bar to lower chest under control, and drive up evenly.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Decline_Barbell_Bench_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Decline_Barbell_Bench_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/barbell-decline-bench-press.gif"],
   },
   {
     slug: "dumbbell-bench-press",
@@ -51,7 +51,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Press dumbbells from chest level with a slight natural arc until arms are extended without clanking weights.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Bench_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Bench_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/dumbbell-bench-press.gif"],
   },
   {
     slug: "incline-dumbbell-press",
@@ -61,7 +61,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "On a 30-degree incline bench, lower dumbbells beside upper chest for a full stretch, then press upward.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Incline_Dumbbell_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Incline_Dumbbell_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/dumbbell-incline-bench-press.gif"],
   },
   {
     slug: "dumbbell-flyes",
@@ -71,7 +71,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Keep a slight bend in elbows, open arms wide until a deep chest stretch, squeeze pecs to bring weights together.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Flyes/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Flyes/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/dumbbell-fly.gif"],
   },
   {
     slug: "cable-crossover",
@@ -81,7 +81,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Step forward with cables set high, sweep handles down and together in front of lower chest, hold squeeze briefly.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Crossover/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Crossover/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/cable-standing-fly.gif"],
   },
   {
     slug: "low-to-high-cable-fly",
@@ -91,7 +91,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Set pulleys low, scoop arms up and inward to target upper chest fibers.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Low_Cable_Crossover/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Low_Cable_Crossover/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/cable-low-fly.gif"],
   },
   {
     slug: "machine-chest-press",
@@ -101,7 +101,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Adjust seat so handles align with mid-chest. Drive forward smoothly and pause before returning.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Machine_Bench_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Machine_Bench_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/machine-inner-chest-press.gif"],
   },
   {
     slug: "pec-deck-machine",
@@ -111,7 +111,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Keep chest tall against the pad, bring pads/handles together using pectoral contraction.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Butterfly/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Butterfly/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/lever-seated-fly.gif"],
   },
   {
     slug: "push-up",
@@ -121,7 +121,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Maintain a rigid plank line from head to heels, lower chest to floor, push back to full lockout.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Pushups/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Pushups/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/push-up.gif"],
   },
   {
     slug: "chest-dip",
@@ -131,7 +131,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Lean torso slightly forward, flare elbows slightly, descend to a comfortable shoulder stretch and press up.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dips_-_Chest_Version/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dips_-_Chest_Version/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/chest-dip.gif"],
   },
   {
     slug: "smith-machine-incline-press",
@@ -141,7 +141,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "smith_machine",
     trackingType: "weight_reps",
     instructions: "Align bench so bar touches upper sternum, unrack safely, lower with steady tempo, press to top.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Smith_Machine_Incline_Bench_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Smith_Machine_Incline_Bench_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/smith-incline-bench-press.gif"],
   },
 
   // LATS & UPPER BACK
@@ -153,7 +153,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Grip slightly wider than shoulder-width, initiate by depressing shoulder blades, pull chest toward bar.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Pullups/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Pullups/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/lats/pull-up.gif"],
   },
   {
     slug: "chin-up",
@@ -163,7 +163,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Use a supinated shoulder-width grip, drive elbows down and pull chin clearly above the bar.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Chin-Up/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Chin-Up/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/lats/chin-up.gif"],
   },
   {
     slug: "assisted-pull-up",
@@ -173,7 +173,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "assisted_bodyweight",
     instructions: "Kneel or stand on assistance pad; weight entered represents counterweight assistance subtracted from bodyweight.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Band_Assisted_Pull-Up/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Band_Assisted_Pull-Up/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/lats/assisted-pull-up.gif"],
   },
   {
     slug: "lat-pulldown",
@@ -183,7 +183,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Lock thighs under pad, pull bar to upper chest leading with elbows, control the eccentric fully.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Wide-Grip_Lat_Pulldown/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Wide-Grip_Lat_Pulldown/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/lats/cable-pulldown.gif"],
   },
   {
     slug: "close-grip-lat-pulldown",
@@ -193,7 +193,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Use a V-bar or neutral attachment, lean back slightly, pull handle to sternum squeezing lats.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Close-Grip_Front_Lat_Pulldown/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Close-Grip_Front_Lat_Pulldown/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/lats/cable-lateral-pulldown-with-v-bar.gif"],
   },
   {
     slug: "straight-arm-cable-pulldown",
@@ -203,7 +203,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "With slight elbow bend, sweep bar in an arc down to thighs isolating the lats.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Straight-Arm_Pulldown/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Straight-Arm_Pulldown/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/lats/cable-straight-arm-pulldown.gif"],
   },
   {
     slug: "barbell-bent-over-row",
@@ -213,7 +213,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Hinge torso to ~45 degrees with flat spine, row bar to lower chest/upper abdomen, pause and lower.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Bent_Over_Barbell_Row/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Bent_Over_Barbell_Row/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/barbell-bent-over-row.gif"],
   },
   {
     slug: "pendlay-row",
@@ -223,7 +223,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Torso parallel to floor. Pull bar explosively from dead stop to sternum, return cleanly to floor each rep.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Bent_Over_Barbell_Row/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Bent_Over_Barbell_Row/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/barbell-pendlay-row.gif"],
   },
   {
     slug: "single-arm-dumbbell-row",
@@ -233,7 +233,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Brace one hand on bench, drive elbow back toward hip with full stretch at the bottom.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/One-Arm_Dumbbell_Row/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/One-Arm_Dumbbell_Row/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/dumbbell-one-arm-bent-over-row.gif"],
   },
   {
     slug: "chest-supported-dumbbell-row",
@@ -243,7 +243,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Lie prone on incline bench, row dumbbells upward driving elbows out and squeezing shoulder blades.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Incline_Row/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Incline_Row/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/dumbbell-incline-row.gif"],
   },
   {
     slug: "seated-cable-row",
@@ -253,7 +253,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Sit tall with slight knee bend, pull handle into mid-torso without swinging, retract scapulae.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Seated_Cable_Rows/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Seated_Cable_Rows/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/cable-seated-row.gif"],
   },
   {
     slug: "t-bar-row",
@@ -263,7 +263,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Hinge firmly over the pivot bar, drive elbows back pulling plates close to lower chest.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Lying_T-Bar_Row/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Lying_T-Bar_Row/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/lever-t-bar-row.gif"],
   },
   {
     slug: "machine-high-row",
@@ -273,7 +273,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Secure chest pad, pull handles down and back focusing on driving elbows past ribs.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Leverage_High_Row/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Leverage_High_Row/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/lever-high-row.gif"],
   },
   {
     slug: "face-pull",
@@ -283,7 +283,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Pull rope attachment toward forehead while externally rotating hands past ears.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Face_Pull/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Face_Pull/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/cable-standing-rear-delt-row-with-rope.gif"],
   },
   {
     slug: "inverted-row",
@@ -293,7 +293,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Keep body straight under a fixed bar, pull sternum up to the bar and squeeze upper back.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Inverted_Row/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Inverted_Row/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/inverted-row.gif"],
   },
 
   // LOWER BACK & TRAPS
@@ -305,7 +305,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Bar over mid-foot, brace core hard, push floor away while keeping bar tight to shins and thighs.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Deadlift/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Deadlift/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-deadlift.gif"],
   },
   {
     slug: "trap-bar-deadlift",
@@ -315,7 +315,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "trap_bar",
     trackingType: "weight_reps",
     instructions: "Stand centered inside hex bar, neutral grip, chest tall, drive vertically through legs to lockout.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Trap_Bar_Deadlift/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Trap_Bar_Deadlift/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/trap-bar-deadlift.gif"],
   },
   {
     slug: "back-extension",
@@ -325,7 +325,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Hinge at hips on Roman chair until torso reaches ~90 degrees, extend smoothly to neutral without hyperextending.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hyperextensions_Back_Extensions/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hyperextensions_Back_Extensions/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/spine/lever-back-extension.gif"],
   },
   {
     slug: "good-morning",
@@ -335,7 +335,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "With bar across upper back and soft knees, push hips straight back maintaining neutral spine.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Good_Morning/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Good_Morning/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/hamstrings/barbell-good-morning.gif"],
   },
   {
     slug: "barbell-shrug",
@@ -345,7 +345,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Stand tall holding bar at thighs, elevate shoulders straight up toward ears, hold briefly.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Shrug/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Shrug/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/traps/barbell-shrug.gif"],
   },
   {
     slug: "dumbbell-shrug",
@@ -355,7 +355,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Let dumbbells hang at sides, shrug straight upward smoothly avoiding rolling shoulders.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Shrug/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Shrug/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/traps/dumbbell-shrug.gif"],
   },
 
   // SHOULDERS
@@ -367,7 +367,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Brace glutes and core, press bar vertically past face and push head slightly through at lockout.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Military_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Military_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/barbell-seated-overhead-press.gif"],
   },
   {
     slug: "seated-dumbbell-shoulder-press",
@@ -377,7 +377,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Press dumbbells overhead from ear level along a smooth path, stopping just short of clanking.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Shoulder_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Shoulder_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/dumbbell-seated-shoulder-press.gif"],
   },
   {
     slug: "arnold-press",
@@ -387,7 +387,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Start palms facing you at chin height, rotate outward as you press overhead.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Arnold_Dumbbell_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Arnold_Dumbbell_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/dumbbell-arnold-press.gif"],
   },
   {
     slug: "machine-shoulder-press",
@@ -397,7 +397,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Adjust seat so handles start near ear level, press smoothly overhead.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Machine_Shoulder_Military_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Machine_Shoulder_Military_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/lever-shoulder-press.gif"],
   },
   {
     slug: "dumbbell-lateral-raise",
@@ -407,7 +407,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Raise dumbbells slightly in front of the torso plane to shoulder height with soft elbows.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Lateral_Raise/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Lateral_Raise/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/dumbbell-lateral-raise.gif"],
   },
   {
     slug: "cable-lateral-raise",
@@ -417,7 +417,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Stand perpendicular to low pulley, sweep arm out laterally to maintain constant side-delt tension.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Seated_Lateral_Raise/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Seated_Lateral_Raise/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/cable-lateral-raise.gif"],
   },
   {
     slug: "rear-delt-fly-machine",
@@ -427,7 +427,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Face the pad, drive backs of hands outward in a wide arc keeping traps relaxed.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Reverse_Machine_Flyes/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Reverse_Machine_Flyes/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/lever-seated-reverse-fly.gif"],
   },
   {
     slug: "bent-over-rear-delt-raise",
@@ -437,7 +437,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Hinge torso nearly parallel, sweep light dumbbells outward squeezing posterior delts.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Seated_Bent-Over_Rear_Delt_Raise/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Seated_Bent-Over_Rear_Delt_Raise/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/dumbbell-incline-rear-lateral-raise.gif"],
   },
   {
     slug: "front-plate-raise",
@@ -447,7 +447,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "plate",
     trackingType: "weight_reps",
     instructions: "Grip a weight plate at 3 and 9 o'clock, raise smoothly to eye level without leaning back.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Front_Plate_Raise/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Front_Plate_Raise/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/dumbbell-front-raise.gif"],
   },
   {
     slug: "upright-row",
@@ -457,7 +457,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Lead with elbows pulling bar close to torso up to chest/lower-neck height.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Upright_Barbell_Row/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Upright_Barbell_Row/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/cable-upright-row.gif"],
   },
 
   // BICEPS & FOREARMS
@@ -469,7 +469,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Keep elbows pinned at sides, curl bar up smoothly, lower with a 2-second negative.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Curl/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Curl/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/barbell-curl.gif"],
   },
   {
     slug: "ez-bar-curl",
@@ -479,7 +479,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "ez_bar",
     trackingType: "weight_reps",
     instructions: "Grip angled bends to reduce wrist strain, curl without hip swing.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/EZ-Bar_Curl/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/EZ-Bar_Curl/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/ez-barbell-curl.gif"],
   },
   {
     slug: "dumbbell-bicep-curl",
@@ -489,7 +489,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Alternate or curl simultaneously, supinating wrists fully at the top.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Bicep_Curl/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Bicep_Curl/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/dumbbell-seated-bicep-curl.gif"],
   },
   {
     slug: "incline-dumbbell-curl",
@@ -499,7 +499,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Set bench to 45 degrees so arms hang behind torso for a loaded long-head stretch.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Incline_Dumbbell_Curl/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Incline_Dumbbell_Curl/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/dumbbell-incline-curl.gif"],
   },
   {
     slug: "hammer-curl",
@@ -509,7 +509,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Maintain neutral palms-in grip throughout to target brachialis and forearms.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hammer_Curls/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hammer_Curls/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/dumbbell-hammer-curl.gif"],
   },
   {
     slug: "preacher-curl",
@@ -519,7 +519,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "ez_bar",
     trackingType: "weight_reps",
     instructions: "Lock upper arms flat on preacher pad, lower fully without hyperextending elbows, curl to contraction.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Preacher_Curl/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Preacher_Curl/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/barbell-preacher-curl.gif"],
   },
   {
     slug: "cable-bicep-curl",
@@ -529,7 +529,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Attach straight bar or rope to low pulley for continuous tension through full range.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Hammer_Curls_-_Rope_Attachment/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Hammer_Curls_-_Rope_Attachment/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/cable-lying-bicep-curl.gif"],
   },
   {
     slug: "wrist-curl",
@@ -539,7 +539,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Rest forearms across thighs palms up, curl wrists through full flexion and extension.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Palms-Up_Barbell_Wrist_Curl_Over_A_Bench/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Palms-Up_Barbell_Wrist_Curl_Over_A_Bench/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/forearms/dumbbell-reverse-wrist-curl.gif"],
   },
   {
     slug: "farmers-walk",
@@ -549,7 +549,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "distance_duration",
     instructions: "Grip heavy dumbbells/kettlebells firmly, stand tall with packed shoulders, walk steadily for distance.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Farmers_Walk/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Farmers_Walk/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/quads/farmers-walk.gif"],
   },
 
   // TRICEPS
@@ -561,7 +561,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Grip roughly shoulder-width, keep elbows tucked close to torso, lower to lower chest and press up.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Close-Grip_Barbell_Bench_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Close-Grip_Barbell_Bench_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/smith-close-grip-bench-press.gif"],
   },
   {
     slug: "tricep-rope-pushdown",
@@ -571,7 +571,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Pin elbows to ribs, extend downward and flare rope ends apart at full lockout.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Triceps_Pushdown_-_Rope_Attachment/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Triceps_Pushdown_-_Rope_Attachment/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/cable-pushdown-with-rope-attachment.gif"],
   },
   {
     slug: "tricep-bar-pushdown",
@@ -581,7 +581,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Keep shoulders down and elbows fixed, press bar down to thighs under control.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Triceps_Pushdown/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Triceps_Pushdown/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/cable-pushdown.gif"],
   },
   {
     slug: "overhead-cable-tricep-extension",
@@ -591,7 +591,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Face away from pulley with rope behind head, extend arms forward emphasizing the long-head stretch.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_One_Arm_Tricep_Extension/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_One_Arm_Tricep_Extension/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/cable-high-pulley-overhead-tricep-extension.gif"],
   },
   {
     slug: "skull-crusher",
@@ -601,7 +601,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "ez_bar",
     trackingType: "weight_reps",
     instructions: "Angle arms slightly back over head, bend elbows lowering bar behind forehead, extend smoothly.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/EZ-Bar_Skullcrusher/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/EZ-Bar_Skullcrusher/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/barbell-lying-triceps-extension-skull-crusher.gif"],
   },
   {
     slug: "tricep-dip",
@@ -611,7 +611,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "assisted_bodyweight",
     instructions: "Keep torso upright and elbows close to emphasize triceps throughout the dip.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dips_-_Triceps_Version/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dips_-_Triceps_Version/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/assisted-chest-dip-kneeling.gif"],
   },
   {
     slug: "diamond-push-up",
@@ -621,7 +621,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Place index fingers and thumbs together under chest, lower controlled and press to lockout.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Clock_Push-Up/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Clock_Push-Up/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/diamond-push-up.gif"],
   },
 
   // QUADS
@@ -633,7 +633,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Brace core, sit hips between knees keeping chest proud, descend to parallel or below, drive up cleanly.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Full_Squat/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Full_Squat/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-full-squat.gif"],
   },
   {
     slug: "barbell-front-squat",
@@ -643,7 +643,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Bar rests on front delts with high elbows, stay upright throughout descent and drive straight up.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Front_Barbell_Squat/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Front_Barbell_Squat/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-front-squat.gif"],
   },
   {
     slug: "leg-press",
@@ -653,7 +653,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Feet shoulder-width on sled, lower until knees reach ~90+ degrees without pelvis lifting off pad.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Leg_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Leg_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/sled-45-leg-press.gif"],
   },
   {
     slug: "hack-squat",
@@ -663,7 +663,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Keep back and hips firmly against pad, descend deep with controlled tempo and drive through mid-foot.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hack_Squat/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hack_Squat/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/sled-hack-squat.gif"],
   },
   {
     slug: "leg-extension",
@@ -673,7 +673,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Align knee joint with machine pivot, extend shins smoothly and squeeze quads hard at top.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Leg_Extensions/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Leg_Extensions/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/quads/lever-leg-extension.gif"],
   },
   {
     slug: "bulgarian-split-squat",
@@ -683,7 +683,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Rear foot elevated on bench, descend vertically keeping front knee tracking cleanly over toes.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Split_Squat_with_Dumbbells/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Split_Squat_with_Dumbbells/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/quads/dumbbell-single-leg-split-squat.gif"],
   },
   {
     slug: "goblet-squat",
@@ -693,7 +693,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "kettlebell",
     trackingType: "weight_reps",
     instructions: "Hold kettlebell close against sternum, sink deep between elbows, stand tall driving through feet.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Goblet_Squat/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Goblet_Squat/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/quads/dumbbell-goblet-squat.gif"],
   },
   {
     slug: "walking-lunge",
@@ -703,7 +703,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Step forward smoothly lowering back knee close to floor, drive through front heel into next stride.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Walking_Lunge/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Walking_Lunge/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/walking-lunge.gif"],
   },
   {
     slug: "smith-machine-squat",
@@ -713,7 +713,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "smith_machine",
     trackingType: "weight_reps",
     instructions: "Position feet slightly ahead of bar line for deeper quad flexion while keeping torso upright.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Smith_Machine_Squat/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Smith_Machine_Squat/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/smith-squat.gif"],
   },
 
   // HAMSTRINGS & GLUTES
@@ -725,7 +725,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Slight fixed knee bend, slide bar closely down thighs pushing hips back until deep hamstring stretch.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Romanian_Deadlift/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Romanian_Deadlift/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-romanian-deadlift.gif"],
   },
   {
     slug: "dumbbell-romanian-deadlift",
@@ -735,7 +735,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Keep dumbbells grazing outer legs as hips hinge straight back; drive hips forward to finish.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Stiff-Legged_Dumbbell_Deadlift/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Stiff-Legged_Dumbbell_Deadlift/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/dumbbell-romanian-deadlift.gif"],
   },
   {
     slug: "sumo-deadlift",
@@ -745,7 +745,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Take wide stance with toes angled out, wedge hips close to bar, drive knees out and lift vertically.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Sumo_Deadlift/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Sumo_Deadlift/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-sumo-deadlift.gif"],
   },
   {
     slug: "lying-leg-curl",
@@ -755,7 +755,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Press hips gently into pad, curl pad smoothly toward glutes, resist on the way back.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Lying_Leg_Curls/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Lying_Leg_Curls/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/hamstrings/lever-lying-leg-curl.gif"],
   },
   {
     slug: "seated-leg-curl",
@@ -765,7 +765,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Lock lap pad firmly over thighs, pull heels under seat smoothly for deep hamstring contraction.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Seated_Leg_Curl/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Seated_Leg_Curl/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/hamstrings/lever-seated-leg-curl.gif"],
   },
   {
     slug: "barbell-hip-thrust",
@@ -775,7 +775,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Upper back braced on bench, padded bar across hips, drive heels to lock out hips parallel to floor.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Hip_Thrust/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Hip_Thrust/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-glute-bridge.gif"],
   },
   {
     slug: "cable-glute-kickback",
@@ -785,7 +785,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Attach ankle cuff to low pulley, keep torso steady and extend leg back squeezing glute at peak.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Glute_Kickback/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Glute_Kickback/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/cable-kickback.gif"],
   },
   {
     slug: "glute-bridge",
@@ -795,7 +795,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Lie supine with feet flat, squeeze glutes to lift hips until shoulders-to-knees align straight.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Glute_Bridge/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Glute_Bridge/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/low-glute-bridge-on-floor.gif"],
   },
   {
     slug: "kettlebell-swing",
@@ -805,7 +805,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "kettlebell",
     trackingType: "weight_reps",
     instructions: "Explosive hip hinge snapping hips forward to float kettlebell to chest height with relaxed arms.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/One-Arm_Kettlebell_Swings/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/One-Arm_Kettlebell_Swings/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/kettlebell-swing.gif"],
   },
 
   // ADDUCTORS, ABDUCTORS & CALVES
@@ -817,7 +817,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Start in comfortable stretch, smoothly squeeze inner thighs together and pause.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Hip_Adduction/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Hip_Adduction/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/adductors/lever-seated-hip-adduction.gif"],
   },
   {
     slug: "hip-abduction-machine",
@@ -827,7 +827,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Drive outer knees wide against pads keeping pelvis steady against seat.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Thigh_Abductor/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Thigh_Abductor/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abductors/lever-seated-hip-abduction.gif"],
   },
   {
     slug: "banded-lateral-walk",
@@ -837,7 +837,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "band",
     trackingType: "bodyweight_reps",
     instructions: "Mini-band above knees or ankles, slight athletic squat, step laterally keeping tension on band.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Monster_Walk/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Monster_Walk/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/monster-walk.gif"],
   },
   {
     slug: "standing-calf-raise",
@@ -847,7 +847,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Drop heels into a deep stretch at bottom, pause briefly, drive tall onto balls of feet.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Calf_Raises/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Calf_Raises/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/calves/cable-standing-calf-raise.gif"],
   },
   {
     slug: "seated-calf-raise",
@@ -857,7 +857,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Targets soleus with knees bent; pause 1 second in the stretched bottom position each rep.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Seated_Calf_Raise/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Seated_Calf_Raise/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/calves/lever-seated-calf-raise.gif"],
   },
 
   // ABS & OBLIQUES
@@ -869,7 +869,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "duration",
     instructions: "Hold forearm plank with posterior pelvic tilt, squeezed glutes, and neutral neck.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Plank/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Plank/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/front-plank-with-twist.gif"],
   },
   {
     slug: "side-plank",
@@ -879,7 +879,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "duration",
     instructions: "Stack hips and shoulders vertically, hold straight body line without sagging.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Bridge/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Bridge/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/bodyweight-incline-side-plank.gif"],
   },
   {
     slug: "hanging-leg-raise",
@@ -889,7 +889,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Hang from pull-up bar, curl pelvis upward raising legs smoothly without momentum swinging.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hanging_Leg_Raise/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hanging_Leg_Raise/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/hanging-leg-raise.gif"],
   },
   {
     slug: "cable-crunch",
@@ -899,7 +899,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Kneel facing high pulley holding rope beside ears, flex spine downward bringing elbows toward knees.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Crunch/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Crunch/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/cable-kneeling-crunch.gif"],
   },
   {
     slug: "ab-wheel-rollout",
@@ -909,7 +909,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "other",
     trackingType: "bodyweight_reps",
     instructions: "Keep ribs down and glutes squeezed as you extend forward without arching lower back.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Ab_Roller/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Ab_Roller/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/wheel-rollerout.gif"],
   },
   {
     slug: "russian-twist",
@@ -919,7 +919,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "plate",
     trackingType: "weight_reps",
     instructions: "Lean back slightly with braced torso, rotate ribcage smoothly side to side holding a plate.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Russian_Twist/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Russian_Twist/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/weighted-russian-twist.gif"],
   },
   {
     slug: "cable-woodchopper",
@@ -929,7 +929,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Rotate hips and torso diagonally pulling handle across body with arms extended.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Cable_Wood_Chop/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Cable_Wood_Chop/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/cable-twist.gif"],
   },
   {
     slug: "pallof-press",
@@ -939,7 +939,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Stand sideways to pulley, press handle straight out from chest resisting rotation.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Pallof_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Pallof_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/band-horizontal-pallof-press.gif"],
   },
   {
     slug: "dead-bug",
@@ -949,7 +949,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Keep lower back pinned to floor while extending opposite arm and leg slowly.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dead_Bug/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dead_Bug/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/dead-bug.gif"],
   },
 
   // FULL BODY & CARDIO
@@ -961,7 +961,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Power clean bar from mid-shin/floor to front rack, stabilize core, press overhead cleanly.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Clean_and_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Clean_and_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/quads/barbell-clean-and-press.gif"],
   },
   {
     slug: "burpee",
@@ -971,7 +971,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Drop hands to floor, jump back to plank, push up, hop feet forward and jump explosively.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Deadlift/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Deadlift/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/cardio/burpee.gif"],
   },
   {
     slug: "banded-pull-apart",
@@ -981,7 +981,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "band",
     trackingType: "bodyweight_reps",
     instructions: "Hold resistance band straight ahead at shoulder height, sweep arms outward squeezing mid-back.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Band_Pull_Apart/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Band_Pull_Apart/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/RepDB/exercise-dataset@main/images/flat/band-pull-apart-start.webp", "https://cdn.jsdelivr.net/gh/RepDB/exercise-dataset@main/images/flat/band-pull-apart-peak.webp"],
   },
   {
     slug: "treadmill-run",
@@ -991,7 +991,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cardio_machine",
     trackingType: "distance_duration",
     instructions: "Track distance in meters and elapsed time in seconds at target pace or incline.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Running_Treadmill/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Running_Treadmill/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/cardio/run.gif"],
   },
   {
     slug: "outdoor-run",
@@ -1001,7 +1001,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "distance_duration",
     instructions: "Steady-state or interval running outdoors; log distance and total time.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Running_Treadmill/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Running_Treadmill/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/cardio/run.gif"],
   },
   {
     slug: "rowing-machine",
@@ -1011,7 +1011,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cardio_machine",
     trackingType: "distance_duration",
     instructions: "Drive legs first, lean slightly back, pull handle to ribs; recover arms, torso, then knees.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Rowing_Stationary/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Rowing_Stationary/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/RepDB/exercise-dataset@main/images/flat/rowing-machine-start.webp", "https://cdn.jsdelivr.net/gh/RepDB/exercise-dataset@main/images/flat/rowing-machine-peak.webp"],
   },
   {
     slug: "stationary-cycling",
@@ -1021,7 +1021,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cardio_machine",
     trackingType: "distance_duration",
     instructions: "Maintain smooth cadence and resistance zone for aerobic or interval conditioning.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Bicycling_Stationary/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Bicycling_Stationary/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/cardio/stationary-bike-run-v-3.gif"],
   },
   {
     slug: "assault-bike",
@@ -1031,7 +1031,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cardio_machine",
     trackingType: "duration",
     instructions: "Push and pull arms rhythmically while driving pedals for high-intensity conditioning.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Air_Bike/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Air_Bike/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/air-bike.gif"],
   },
   {
     slug: "stair-climber",
@@ -1041,7 +1041,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cardio_machine",
     trackingType: "duration",
     instructions: "Keep upright posture with light hand touch on rails to maximize leg and glute engagement.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Stairmaster/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Stairmaster/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/cardio/walking-on-stepmill.gif"],
   },
   {
     slug: "jump-rope",
@@ -1051,7 +1051,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "other",
     trackingType: "duration",
     instructions: "Stay light on balls of feet with relaxed elbows and quick wrist rotations.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Rope_Jumping/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Rope_Jumping/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/cardio/jump-rope.gif"],
   },
 
   // ADDITIONAL POPULAR HEVY LIFTS
@@ -1063,7 +1063,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "smith_machine",
     trackingType: "weight_reps",
     instructions: "Set flat bench under smith bar so bar lowers cleanly to lower sternum with controlled reps.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Smith_Machine_Bench_Press/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Smith_Machine_Bench_Press/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/smith-bench-press.gif"],
   },
   {
     slug: "dumbbell-pullover",
@@ -1073,7 +1073,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Lie across bench gripping one dumbbell overhead; arc behind head for lat stretch and pull back.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Bent-Arm_Dumbbell_Pullover/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Bent-Arm_Dumbbell_Pullover/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/dumbbell-pullover.gif"],
   },
   {
     slug: "cable-single-arm-row",
@@ -1083,7 +1083,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Anchor core against rotation while driving elbow straight back toward hip.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Single-Arm_Cable_Crossover/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Single-Arm_Cable_Crossover/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/cable-one-arm-bent-over-row.gif"],
   },
   {
     slug: "meadows-row",
@@ -1093,7 +1093,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Stand perpendicular to landmine sleeve, brace off knee, row thick bar end up and back.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/One-Arm_Dumbbell_Row/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/One-Arm_Dumbbell_Row/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/barbell-one-arm-bent-over-row.gif"],
   },
   {
     slug: "reverse-lunge",
@@ -1103,7 +1103,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "barbell",
     trackingType: "weight_reps",
     instructions: "Step straight back keeping front shin nearly vertical; drive upward through front foot.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Lunge/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Lunge/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-lunge.gif"],
   },
   {
     slug: "step-up",
@@ -1113,7 +1113,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Place full foot on box, drive strictly through top leg minimizing push-off from rear foot.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Step_Ups/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Step_Ups/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/dumbbell-step-up.gif"],
   },
   {
     slug: "nordic-hamstring-curl",
@@ -1123,7 +1123,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "bodyweight_reps",
     instructions: "Anchor ankles, lower torso forward as slowly as possible maintaining straight hip line.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Natural_Glute_Ham_Raise/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Natural_Glute_Ham_Raise/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/RepDB/exercise-dataset@main/images/flat/nordic-hamstring-curl-start.webp", "https://cdn.jsdelivr.net/gh/RepDB/exercise-dataset@main/images/flat/nordic-hamstring-curl-peak.webp"],
   },
   {
     slug: "concentration-curl",
@@ -1133,7 +1133,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Brace elbow against inner thigh, isolate biceps peak without body momentum.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Concentration_Curls/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Concentration_Curls/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/dumbbell-concentration-curl.gif"],
   },
   {
     slug: "bayesian-cable-curl",
@@ -1143,7 +1143,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "cable",
     trackingType: "weight_reps",
     instructions: "Face away from low cable with arm trailing behind body to overload the stretched position.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Preacher_Curl/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Preacher_Curl/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/cable-one-arm-curl.gif"],
   },
   {
     slug: "dumbbell-kickback",
@@ -1153,7 +1153,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Hinge torso with upper arms parallel to floor, extend forearm straight back squeezing tricep.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Tricep_Dumbbell_Kickback/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Tricep_Dumbbell_Kickback/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/dumbbell-kickback.gif"],
   },
   {
     slug: "single-arm-overhead-dumbbell-extension",
@@ -1163,7 +1163,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "dumbbell",
     trackingType: "weight_reps",
     instructions: "Hold dumbbell vertically overhead, lower smoothly behind head keeping elbows pointed forward.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Lying_Dumbbell_Tricep_Extension/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Lying_Dumbbell_Tricep_Extension/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/dumbbell-standing-one-arm-extension.gif"],
   },
   {
     slug: "machine-bicep-curl",
@@ -1173,7 +1173,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Align elbows with machine pivot axis and curl smoothly through full flexion.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Machine_Bicep_Curl/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Machine_Bicep_Curl/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/smith-machine-bicep-curl.gif"],
   },
   {
     slug: "machine-tricep-extension",
@@ -1183,7 +1183,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "machine",
     trackingType: "weight_reps",
     instructions: "Anchor elbows on pad, extend handles steadily keeping shoulders relaxed down.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Machine_Triceps_Extension/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Machine_Triceps_Extension/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/lever-triceps-extension.gif"],
   },
   {
     slug: "wall-sit",
@@ -1193,7 +1193,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "duration",
     instructions: "Slide back down wall until thighs are parallel to floor and hold steadily for time.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Full_Squat/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Full_Squat/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/march-sit-wall.gif"],
   },
   {
     slug: "dead-hang",
@@ -1203,7 +1203,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "bodyweight",
     trackingType: "duration",
     instructions: "Hang from bar with full grip engagement and slightly active shoulders for duration.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Pullups/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Pullups/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/RepDB/exercise-dataset@main/images/flat/dead-hang-main.webp"],
   },
   {
     slug: "smith-machine-hip-thrust",
@@ -1213,7 +1213,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "smith_machine",
     trackingType: "weight_reps",
     instructions: "Align padded bar across crease of hips, brace back on bench, drive hips to full lock.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Smith_Machine_Hip_Raise/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Smith_Machine_Hip_Raise/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/smith-hip-raise.gif"],
   },
   {
     slug: "kettlebell-goblet-lunge",
@@ -1223,6 +1223,6 @@ export const SEED_EXERCISES: SeedExercise[] = [
     equipment: "kettlebell",
     trackingType: "weight_reps",
     instructions: "Hold kettlebell in goblet position, step backward smoothly keeping torso vertical.",
-    imageUrls: ["https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Lunges/0.jpg", "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dumbbell_Lunges/1.jpg"],
+    imageUrls: ["https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/kettlebell-lunge-pass-through.gif"],
   },
 ];

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Dumbbell, Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Dumbbell, Loader2, Pause, Play } from "lucide-react";
 import type { MuscleGroup } from "@anvil/shared";
 import { cn } from "../ui/primitives";
 import { MuscleMap } from "./MuscleMap";
@@ -61,7 +61,7 @@ export function ExerciseThumbnail({
         alt={name}
         loading="lazy"
         onError={() => setFailed(true)}
-        className="w-full h-full object-cover"
+        className="w-full h-full object-contain p-0.5"
       />
     </div>
   );
@@ -78,26 +78,77 @@ export function ExerciseDemoPlayer({
   primaryMuscle: MuscleGroup;
   secondaryMuscles?: MuscleGroup[];
 }) {
-  const validCandidates = (imageUrls ?? []).filter((u) => typeof u === "string" && u.trim().length > 0);
+  const validCandidates = (imageUrls ?? []).filter(
+    (u) => typeof u === "string" && u.trim().length > 0
+  );
   const [failedUrls, setFailedUrls] = useState<Set<string>>(() => new Set());
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [canvasFrozen, setCanvasFrozen] = useState(false);
+
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const usable = validCandidates.filter((u) => !failedUrls.has(u));
+  const currentIdx = usable.length > 0 ? frame % usable.length : 0;
+  const activeUrl = usable[currentIdx] ?? "";
+  const isVideo = /\.(mp4|webm)(\?.*)?$/i.test(activeUrl);
+  const isGif = /\.gif(\?.*)?$/i.test(activeUrl);
+  const isMultiFrame = usable.length > 1;
+  const isRepDb = /RepDB\/exercise-dataset/i.test(activeUrl);
 
   useEffect(() => {
     setFailedUrls(new Set());
     setFrame(0);
     setPlaying(true);
+    setLoaded(false);
+    setCanvasFrozen(false);
   }, [name]);
 
   useEffect(() => {
-    if (!playing || usable.length < 2) return;
+    setLoaded(false);
+    setCanvasFrozen(false);
+  }, [activeUrl]);
+
+  // Multi-frame cycle for start/peak illustrated stills (e.g. RepDB)
+  useEffect(() => {
+    if (!playing || !isMultiFrame) return;
     const id = setInterval(() => {
       setFrame((prev) => (prev + 1) % usable.length);
     }, 1100);
     return () => clearInterval(id);
-  }, [playing, usable.length]);
+  }, [playing, isMultiFrame, usable.length]);
+
+  const handleTogglePlay = () => {
+    if (isGif && !isMultiFrame) {
+      const nextPlaying = !playing;
+      if (!nextPlaying) {
+        const img = imgRef.current;
+        const canvas = canvasRef.current;
+        if (img && canvas && img.naturalWidth > 0 && img.naturalHeight > 0) {
+          try {
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              setCanvasFrozen(true);
+            }
+          } catch {
+            setCanvasFrozen(false);
+          }
+        }
+      } else {
+        setCanvasFrozen(false);
+      }
+      setPlaying(nextPlaying);
+      return;
+    }
+
+    setPlaying((p) => !p);
+  };
 
   if (usable.length === 0) {
     return (
@@ -108,13 +159,15 @@ export function ExerciseDemoPlayer({
     );
   }
 
-  const currentIdx = frame % usable.length;
-  const activeUrl = usable[currentIdx];
-  const isVideo = /\.(mp4|webm)(\?.*)?$/i.test(activeUrl);
-
   return (
-    <div className="relative rounded-2xl overflow-hidden bg-[#000000] border border-white/[0.08]">
-      <div className="aspect-[16/10] sm:aspect-[4/3] max-h-72 w-full flex items-center justify-center bg-black">
+    <div className="relative rounded-2xl overflow-hidden bg-white border border-white/[0.08] shadow-sm">
+      <div className="relative aspect-[4/3] max-h-72 w-full flex items-center justify-center bg-white">
+        {!loaded && (
+          <div className="absolute inset-0 flex items-center justify-center bg-white">
+            <Loader2 className="w-6 h-6 text-[#0085FF] animate-spin" />
+          </div>
+        )}
+
         {isVideo ? (
           <video
             key={activeUrl}
@@ -123,6 +176,7 @@ export function ExerciseDemoPlayer({
             loop
             muted
             playsInline
+            onLoadedData={() => setLoaded(true)}
             onError={() =>
               setFailedUrls((prev) => {
                 const next = new Set(prev);
@@ -130,28 +184,76 @@ export function ExerciseDemoPlayer({
                 return next;
               })
             }
-            className="w-full h-full object-contain"
+            className={cn(
+              "w-full h-full object-contain transition-opacity duration-200",
+              loaded ? "opacity-100" : "opacity-0"
+            )}
           />
         ) : (
-          <img
-            key={activeUrl}
-            src={activeUrl}
-            alt={`${name} demonstration frame ${currentIdx + 1}`}
-            onError={() =>
-              setFailedUrls((prev) => {
-                const next = new Set(prev);
-                next.add(activeUrl);
-                return next;
-              })
-            }
-            className="w-full h-full object-contain transition-opacity duration-200"
-          />
+          <>
+            <img
+              ref={imgRef}
+              key={activeUrl}
+              src={activeUrl}
+              crossOrigin="anonymous"
+              alt={`${name} demonstration${isMultiFrame ? ` step ${currentIdx + 1}` : ""}`}
+              onLoad={() => setLoaded(true)}
+              onError={() =>
+                setFailedUrls((prev) => {
+                  const next = new Set(prev);
+                  next.add(activeUrl);
+                  return next;
+                })
+              }
+              className={cn(
+                "w-full h-full object-contain p-2 transition-opacity duration-200",
+                loaded && !canvasFrozen ? "opacity-100" : "opacity-0"
+              )}
+            />
+            {isGif && (
+              <canvas
+                ref={canvasRef}
+                aria-hidden={!canvasFrozen}
+                className={cn(
+                  "absolute inset-0 w-full h-full object-contain p-2 pointer-events-none",
+                  canvasFrozen ? "opacity-100" : "opacity-0"
+                )}
+              />
+            )}
+          </>
         )}
-      </div>
 
-      {usable.length > 1 && (
-        <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#161618]/95 border-t border-white/[0.06]">
-          <div className="flex items-center gap-1.5">
+        {/* Hevy-style circular top-right Pause / Play button */}
+        {(isGif || isMultiFrame) && loaded && (
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            aria-label={playing ? "Pause demonstration" : "Play demonstration"}
+            className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/35 hover:bg-black/50 backdrop-blur-sm text-white flex items-center justify-center transition-colors cursor-pointer shadow"
+          >
+            {playing ? (
+              <Pause className="w-4 h-4 fill-white" />
+            ) : (
+              <Play className="w-4 h-4 fill-white ml-0.5" />
+            )}
+          </button>
+        )}
+
+        {/* Subtle bottom-left RepDB attribution for free-tier compliance */}
+        {isRepDb && (
+          <a
+            href="https://repdb.co"
+            target="_blank"
+            rel="noreferrer"
+            className="absolute bottom-2 left-2.5 px-1.5 py-0.5 rounded bg-black/10 hover:bg-black/20 text-[9px] font-medium text-neutral-600"
+          >
+            Exercise data by RepDB
+          </a>
+        )}
+
+        {/* Multi-frame Start / Peak switcher pills */}
+        {isMultiFrame && (
+          <div className="absolute bottom-2.5 right-3 flex items-center gap-1">
             {usable.map((_, idx) => (
               <button
                 key={idx}
@@ -161,34 +263,18 @@ export function ExerciseDemoPlayer({
                   setPlaying(false);
                 }}
                 className={cn(
-                  "px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer",
+                  "px-2 py-0.5 rounded-full text-[10px] font-semibold transition-colors cursor-pointer shadow-sm",
                   idx === currentIdx
                     ? "bg-[#0085FF] text-white"
-                    : "bg-white/6 text-[#8E8E93] hover:text-white"
+                    : "bg-black/40 text-white/90 hover:bg-black/60"
                 )}
               >
-                Step {idx + 1}
+                {usable.length === 2 ? (idx === 0 ? "Start" : "Peak") : `Step ${idx + 1}`}
               </button>
             ))}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setPlaying((p) => !p)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-white/8 hover:bg-white/14 px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer"
-          >
-            {playing ? (
-              <>
-                <Pause className="w-3 h-3" /> Pause
-              </>
-            ) : (
-              <>
-                <Play className="w-3 h-3 fill-white" /> Play Demo
-              </>
-            )}
-          </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
