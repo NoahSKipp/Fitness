@@ -261,3 +261,14 @@ input[type="number"] {
     scroll-behavior: auto !important;
   }
 }
+
+/* Hide scrollbars on horizontal chip rows (Hevy-style) */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Champion rank emblem: slow pulse + shine sweep */
+@keyframes rank-pulse { 0%,100% { filter: drop-shadow(0 0 5px #c04bffaa); } 50% { filter: drop-shadow(0 0 12px #ff7be0dd); } }
+@keyframes rank-sweep { from { transform: translateX(0) skewX(-20deg); } to { transform: translateX(180px) skewX(-20deg); } }
+.rank-champion { animation: rank-pulse 2.8s ease-in-out infinite; }
+.rank-shine { animation: rank-sweep 3.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .rank-champion, .rank-shine { animation: none; } }

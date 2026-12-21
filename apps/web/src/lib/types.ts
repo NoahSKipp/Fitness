@@ -55,6 +55,8 @@ export interface User {
   onboarding_done?: boolean;
   add_burned_calories?: boolean;
   food_region?: string;
+  sex?: "male" | "female" | null;
+  profile_badges?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -483,6 +485,7 @@ export interface FriendsResponse {
 }
 
 export interface PublicProfile {
+  badges?: Array<{ lift: string; tier: string }>;
   user: SocialUser;
   profile_locked?: boolean;
   stats: {

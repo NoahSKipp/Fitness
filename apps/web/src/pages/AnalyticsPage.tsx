@@ -22,6 +22,7 @@ import { Award, Flame, TrendingUp } from "lucide-react";
 import { MUSCLE_GROUP_LABELS, formatWeight, type MuscleGroup } from "@anvil/shared";
 import { apiGet } from "../lib/api";
 import { useAuthStore } from "../stores/auth-store";
+import { RanksCard } from "../components/social/RanksCard";
 import { Badge, Card, PageHeader, SegmentedTabs, SelectNative, cn } from "../components/ui/primitives";
 
 interface WorkoutAnalyticsSummary {
@@ -163,6 +164,8 @@ export function AnalyticsPage() {
           />
         }
       />
+
+      <RanksCard />
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

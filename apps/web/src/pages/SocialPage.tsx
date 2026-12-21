@@ -36,6 +36,9 @@ import type {
   SocialUser,
 } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";
+import type { RankTier } from "@anvil/shared";
+import { RanksCard } from "../components/social/RanksCard";
+import { RankBadge } from "../components/ui/RankBadge";
 import {
   Badge,
   Button,
@@ -928,6 +931,7 @@ export function SocialPage() {
       {/* MY PROFILE TAB */}
       {tab === "profile" && (
         <div className="space-y-4">
+          <RanksCard />
           <Card className="p-5 space-y-4">
             <AvatarUploader
               name={profName}
@@ -1108,6 +1112,18 @@ export function SocialPage() {
                   )}
                   {viewedProfile.user.bio && (
                     <p className="text-xs text-[#a39a91] mt-1">{viewedProfile.user.bio}</p>
+                  )}
+                  {(viewedProfile.badges ?? []).length > 0 && (
+                    <div className="flex gap-1.5 mt-2">
+                      {viewedProfile.badges!.map((b) => (
+                        <RankBadge
+                          key={b.lift}
+                          tier={b.tier as RankTier}
+                          size={48}
+                          label={{ squat: "SQ", bench: "BP", deadlift: "DL", ohp: "OHP", row: "ROW" }[b.lift]}
+                        />
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>

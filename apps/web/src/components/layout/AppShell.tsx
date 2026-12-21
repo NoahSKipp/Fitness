@@ -264,11 +264,9 @@ export function AppShell({
       <main className="flex-1 lg:pl-64 min-h-screen flex flex-col">
         {/* Mobile Top Brand Header */}
         <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2 bg-[#100f0d]/95 backdrop-blur-md border-b border-white/[0.07] safe-pt">
-          {activeTab === "dashboard" ? (
-            <h1 className="text-xl font-bold tracking-tight text-white">Dashboard</h1>
-          ) : (
-            <span aria-hidden />
-          )}
+          <span className="text-xl font-bold tracking-tight text-white truncate">
+            {DESKTOP_NAV_ITEMS.find((n) => n.id === activeTab)?.label ?? ""}
+          </span>
 
           <div className="flex items-center gap-1">
             {headerAction}

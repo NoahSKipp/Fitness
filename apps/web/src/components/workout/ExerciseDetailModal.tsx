@@ -97,7 +97,7 @@ export function ExerciseDetailModal({
 
   const { data: history } = useQuery({
     queryKey: ["exercise-history", exerciseId],
-    queryFn: () => apiGet<ExerciseHistoryResponse>(`/api/v1/exercises/${exerciseId}/history?limit=40`),
+    queryFn: () => apiGet<ExerciseHistoryResponse>(`/api/v1/exercises/${exerciseId}/history?limit=200`),
     enabled: Boolean(exerciseId),
   });
 
@@ -120,6 +120,27 @@ export function ExerciseDetailModal({
     { id: "weight", label: "Heaviest weight", unitLabel: unit },
     { id: "epley", label: "One-rep max", unitLabel: unit },
     { id: "volume", label: "Session volume", unitLabel: unit },
+  ];
+  const sessions = history?.sessions ?? [];
+  const workSets = sessions.flatMap((s) =>
+    s.sets.filter((st) => st.is_completed && st.set_type !== "warmup")
+  );
+  const totalReps = workSets.reduce((a, st) => a + (st.reps ?? 0), 0);
+  const totalVolume = sessions.reduce((a, s) => a + s.session_volume_kg, 0);
+  const repSets = workSets.filter((st) => st.reps);
+  const STATS: Array<{ label: string; value: string }> = [
+    { label: "Sessions", value: String(sessions.length) },
+    { label: "Total sets", value: String(workSets.length) },
+    { label: "Total reps", value: totalReps.toLocaleString() },
+    { label: `Total volume (${unit})`, value: Math.round(formatWeight(totalVolume, unit)).toLocaleString() },
+    {
+      label: "Avg reps / set",
+      value: repSets.length ? (totalReps / repSets.length).toFixed(1) : "–",
+    },
+    {
+      label: "Last performed",
+      value: sessions[0] ? new Date(sessions[0].performed_at).toLocaleDateString() : "–",
+    },
   ];
   const PR_ROWS = [
     { key: "heaviest_weight", label: "Heaviest weight" },
@@ -225,7 +246,7 @@ export function ExerciseDetailModal({
                   </div>
                 )}
               </div>
-              <div className="flex gap-2 overflow-x-auto -mx-1 px-1">
+              <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1">
                 {METRICS.map((m) => (
                   <button
                     key={m.id}
@@ -242,6 +263,20 @@ export function ExerciseDetailModal({
                   </button>
                 ))}
               </div>
+
+              {sessions.length > 0 && (
+                <div>
+                  <h3 className="text-lg font-bold text-white mb-2">Stats</h3>
+                  <div className="grid grid-cols-3 gap-2">
+                    {STATS.map((st) => (
+                      <div key={st.label} className="rounded-xl bg-surface border border-white/[0.07] px-3 py-3">
+                        <div className="text-base font-bold text-white tabular-nums truncate">{st.value}</div>
+                        <div className="text-xs text-[#8a8178] mt-0.5">{st.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <h3 className="text-lg font-bold text-white mb-2">Personal records</h3>

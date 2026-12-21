@@ -306,9 +306,9 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center justify-between gap-3 min-h-9", className)}>
+    <div className={cn("flex items-center justify-between gap-3 min-h-9", !actions && !titleAddon && "max-lg:hidden", className)}>
       <div className="flex items-center gap-2 min-w-0">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate">
+        <h1 className="hidden lg:block text-3xl font-extrabold tracking-tight text-white truncate">
           {title}
         </h1>
         {titleAddon}

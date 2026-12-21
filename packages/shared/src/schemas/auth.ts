@@ -67,6 +67,8 @@ export const UpdateProfileSchema = z.object({
   onboarding_done: z.boolean().optional(),
   add_burned_calories: z.boolean().optional(),
   food_region: z.enum(FOOD_REGION_IDS).optional(),
+  sex: z.enum(["male", "female"]).nullable().optional(),
+  profile_badges: z.array(z.enum(["squat", "bench", "deadlift", "ohp", "row"])).max(3).optional(),
 });
 
 export const UserProfileSchema = z.object({
@@ -93,6 +95,8 @@ export const UserProfileSchema = z.object({
   onboarding_done: z.boolean(),
   add_burned_calories: z.boolean(),
   food_region: z.string(),
+  sex: z.string().nullable(),
+  profile_badges: z.array(z.string()),
   created_at: z.string(),
   updated_at: z.string(),
 });

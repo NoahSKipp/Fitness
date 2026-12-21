@@ -71,6 +71,13 @@
       "when": 1797860000000,
       "tag": "0009_regions_community_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798000000000,
+      "tag": "0010_strength_ranks",
+      "breakpoints": true
     }
   ]
 }

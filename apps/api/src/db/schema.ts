@@ -132,6 +132,8 @@ export const users = pgTable(
     onboardingDone: boolean("onboarding_done").notNull().default(false),
     addBurnedCalories: boolean("add_burned_calories").notNull().default(false),
     foodRegion: text("food_region").notNull().default("world"),
+    sex: text("sex"),
+    profileBadges: jsonb("profile_badges").$type<string[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

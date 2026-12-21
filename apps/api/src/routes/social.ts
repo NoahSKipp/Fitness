@@ -21,6 +21,7 @@ import {
 } from "../db/schema.js";
 import { getDb } from "../db/client.js";
 import { buildExerciseTimeline } from "../services/workout-telemetry.js";
+import { computeRanks } from "../services/ranks.js";
 import {
   excludeIds,
   getBlockedPeerIds,
@@ -1221,8 +1222,18 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
             return enrichPosts(postRows, me);
           })();
 
+      let badges: Array<{ lift: string; tier: string }> = [];
+      if (!profileLocked) {
+        const ranks = await computeRanks(db, targetId);
+        badges = ranks.selected.flatMap((lift) => {
+          const r = ranks.lifts.find((l) => l.lift === lift)?.rank;
+          return r?.tier ? [{ lift, tier: r.tier }] : [];
+        });
+      }
+
       return {
         user: serializePublicUser(target),
+        badges,
         profile_locked: profileLocked,
         stats: {
           total_workouts: profileLocked ? 0 : totalWorkouts,
