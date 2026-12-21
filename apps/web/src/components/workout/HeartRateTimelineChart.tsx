@@ -12,7 +12,7 @@ import type { ExerciseTimelineSegment, HeartRateSample } from "../../lib/types";
 import { cn } from "../ui/primitives";
 
 const SEGMENT_COLORS = [
-  "#ff6b2c",
+  "#9d8cf6",
   "#10B981",
   "#A855F7",
   "#F59E0B",
@@ -212,7 +212,7 @@ export function HeartRateTimelineChart({
               const leftPct = Math.max(0, Math.min(100, (seg.start_offset_s / totalDuration) * 100));
               const rawWidthPct = ((Math.max(15, seg.end_offset_s - seg.start_offset_s)) / totalDuration) * 100;
               const widthPct = Math.max(2, Math.min(100 - leftPct, rawWidthPct));
-              const color = colorMap.get(seg.exercise_name) ?? "#ff6b2c";
+              const color = colorMap.get(seg.exercise_name) ?? "#9d8cf6";
               return (
                 <div
                   key={`${seg.exercise_name}-${i}`}

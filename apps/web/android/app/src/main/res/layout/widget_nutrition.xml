@@ -105,7 +105,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="560 left"
-            android:textColor="#FF6B2C"
+            android:textColor="#9d8cf6"
             android:textSize="11sp" />
     </LinearLayout>
 

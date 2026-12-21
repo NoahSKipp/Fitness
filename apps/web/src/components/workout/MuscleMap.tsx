@@ -48,7 +48,7 @@ const MUSCLE_TO_SLUGS: Record<MuscleGroup, Slug[]> = {
 
 const NEUTRAL_BODY_PARTS: Slug[] = ["head", "neck", "hands", "feet", "knees", "ankles"];
 const HIDDEN_PARTS: Slug[] = ["hair"];
-const HEATMAP_TIERS = ["#6b3419", "#c4511f", "#ff6b2c"] as const;
+const HEATMAP_TIERS = ["#6b3419", "#c4511f", "#9d8cf6"] as const;
 
 function buildBodyData({
   primaryMuscle,
@@ -115,8 +115,8 @@ function buildBodyData({
     for (const slug of MUSCLE_TO_SLUGS[primaryMuscle] ?? []) {
       bySlug.set(slug, {
         slug,
-        color: "#ff6b2c",
-        styles: { fill: "#ff6b2c" },
+        color: "#9d8cf6",
+        styles: { fill: "#9d8cf6" },
       });
     }
   }

@@ -122,6 +122,7 @@ export function SettingsPage({
   const clearWorkoutLocal = useActiveWorkoutStore((s) => s.clearLocal);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const modeNow = useModeFlags().mode;
 
   const [activeSection, setActiveSection] = useState<SettingsSectionId | null>(
     initialSection ?? null
@@ -399,7 +400,7 @@ export function SettingsPage({
             id: "mode",
             label: "What I Track",
             icon: Dumbbell,
-            hint: APP_MODES.find((m) => m.id === (user?.app_mode ?? "full"))?.title,
+            hint: APP_MODES.find((m) => m.id === modeNow)?.title,
           },
           {
             id: "privacy",
@@ -791,7 +792,7 @@ export function SettingsPage({
             </p>
             <div className="space-y-2.5" role="radiogroup" aria-label="What I track">
               {APP_MODES.map((m) => {
-                const selected = (user?.app_mode ?? "full") === m.id;
+                const selected = modeNow === m.id;
                 return (
                   <button
                     key={m.id}

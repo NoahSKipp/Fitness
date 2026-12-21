@@ -4,13 +4,13 @@ import { Button, Input, Label, Modal } from "../ui/primitives";
 
 const PLATE_COLORS: Record<number, { bg: string; h: string; text: string }> = {
   25: { bg: "#EF4444", h: "h-24", text: "text-white" },
-  20: { bg: "#ff6b2c", h: "h-24", text: "text-white" },
+  20: { bg: "#9d8cf6", h: "h-24", text: "text-white" },
   15: { bg: "#F59E0B", h: "h-20", text: "text-black" },
   10: { bg: "#10B981", h: "h-16", text: "text-black" },
   5: { bg: "#F3F4F6", h: "h-12", text: "text-black" },
   2.5: { bg: "#a39a91", h: "h-10", text: "text-black" },
   1.25: { bg: "#64748B", h: "h-8", text: "text-white" },
-  45: { bg: "#ff6b2c", h: "h-24", text: "text-white" },
+  45: { bg: "#9d8cf6", h: "h-24", text: "text-white" },
   35: { bg: "#F59E0B", h: "h-20", text: "text-black" },
 };
 
@@ -96,7 +96,7 @@ export function PlateCalculatorModal({
               ) : (
                 flatPlates.map((plate, idx) => {
                   const style = PLATE_COLORS[plate] ?? {
-                    bg: "#ff6b2c",
+                    bg: "#9d8cf6",
                     h: "h-14",
                     text: "text-white",
                   };

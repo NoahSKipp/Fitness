@@ -23,10 +23,10 @@
   --color-ink-faint: #6f675f;
 
   /* Brand */
-  --color-accent: #ff6b2c;
-  --color-accent-hover: #ff8247;
-  --color-accent-soft: #ff9966;
-  --color-on-accent: #1a0a02;
+  --color-accent: #9d8cf6;
+  --color-accent-hover: #b2a5f9;
+  --color-accent-soft: #c4bafa;
+  --color-on-accent: #130d2b;
 
   /* Semantic */
   --color-success: #10b981;
@@ -190,7 +190,7 @@ input[type="number"] {
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
 }
 @keyframes set-flash {
-  0% { background-color: rgba(255, 107, 44, 0.28); }
+  0% { background-color: rgba(157, 140, 246, 0.28); }
   100% { background-color: rgba(16, 185, 129, 0.12); }
 }
 @keyframes pulse-subtle {

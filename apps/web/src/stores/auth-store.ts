@@ -38,6 +38,18 @@ interface AuthState {
   updatePreferences: (patch: Partial<User>) => Promise<User>;
 }
 
+const LOCAL_MODE_KEY = "anvil_app_mode";
+
+/** Servers older than v0.10 ignore app_mode; keep the choice on this device so it still works. */
+function readLocalMode(): User["app_mode"] | undefined {
+  try {
+    const v = localStorage.getItem(LOCAL_MODE_KEY);
+    return v === "full" || v === "workout" || v === "nutrition" ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 let lastHandledAuthCallbackUrl: string | null = null;
 
 function parseAuthCallbackUrl(rawUrl: string): { authToken: string | null; authError: string | null } {
@@ -243,7 +255,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   updatePreferences: async (patch) => {
     const data = await apiPatch<{ user: User }>("/api/v1/auth/me", patch);
-    set({ user: data.user });
-    return data.user;
+    if (patch.app_mode) {
+      try {
+        localStorage.setItem(LOCAL_MODE_KEY, patch.app_mode);
+      } catch {
+        // storage unavailable
+      }
+    }
+    const user: User = { ...data.user, app_mode: data.user.app_mode ?? patch.app_mode ?? readLocalMode() };
+    set({ user });
+    return user;
   },
 }));

@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -73,12 +75,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 private val OledBlack = Color(0xFF000000)
-private val Ember = Color(0xFFFF6B2C)
-private val EmberCard = Color(0xFF2A1A12)
-private val EmberSoft = Color(0xFFFF9966)
-private val AvatarBg = Color(0xFFFFE0CF)
-private val AvatarText = Color(0xFF1A0A02)
-private val OnEmber = Color(0xFF1A0A02)
+private val Ember = Color(0xFF9d8cf6)
+private val EmberCard = Color(0xFF1E1A33)
+private val EmberSoft = Color(0xFFc4bafa)
+private val AvatarBg = Color(0xFFE6E1FD)
+private val AvatarText = Color(0xFF130d2b)
+private val OnEmber = Color(0xFF130d2b)
 private val CardDark = Color(0xFF16181D)
 private val ProgressTrack = Color(0xFF1F2937)
 private val SuccessGreen = Color(0xFF10B981)
@@ -888,22 +890,30 @@ private fun ActiveWorkoutScreen(
                 }
             }
 
-            // Weight & Reps Stepper Pills
+            // Weight & Reps wheels: drag up/down (or tap the top/bottom value) to change
             if (set != null) {
+                val weightNow = set.weightKg ?: 0.0
+                val repsNow = set.reps ?: 0
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    StepperPill(
-                        label = "${formatWeightCompact(set.weightKg ?: 0.0, workout.weightUnit)}${workout.weightUnit}",
-                        onMinus = { WearWorkoutRepository.adjustCurrentSet(-weightStepKg, 0) },
-                        onPlus = { WearWorkoutRepository.adjustCurrentSet(weightStepKg, 0) }
+                    WheelPicker(
+                        above = if (weightNow - weightStepKg >= 0.0) "${formatWeightCompact(weightNow - weightStepKg, workout.weightUnit)} ${workout.weightUnit}" else "",
+                        current = "${formatWeightCompact(weightNow, workout.weightUnit)} ${workout.weightUnit}",
+                        below = "${formatWeightCompact(weightNow + weightStepKg, workout.weightUnit)} ${workout.weightUnit}",
+                        onDecrease = { WearWorkoutRepository.adjustCurrentSet(-weightStepKg, 0) },
+                        onIncrease = { WearWorkoutRepository.adjustCurrentSet(weightStepKg, 0) },
+                        modifier = Modifier.width(78.dp)
                     )
-                    StepperPill(
-                        label = "${set.reps ?: 0}r",
-                        onMinus = { WearWorkoutRepository.adjustCurrentSet(0.0, -1) },
-                        onPlus = { WearWorkoutRepository.adjustCurrentSet(0.0, 1) }
+                    WheelPicker(
+                        above = if (repsNow > 0) "×${repsNow - 1}" else "",
+                        current = "×$repsNow",
+                        below = "×${repsNow + 1}",
+                        onDecrease = { WearWorkoutRepository.adjustCurrentSet(0.0, -1) },
+                        onIncrease = { WearWorkoutRepository.adjustCurrentSet(0.0, 1) },
+                        modifier = Modifier.width(60.dp)
                     )
                 }
             }
@@ -935,7 +945,7 @@ private fun ActiveWorkoutScreen(
             ) {
                 Text(
                     text = "✓ Complete Set",
-                    color = Color.White,
+                    color = OnEmber,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -949,14 +959,12 @@ private fun ActiveWorkoutScreen(
         ) {
             Text(
                 text = "‹",
-                color = if (workout.selectedExerciseIndex > 0) Color.White else Color(0xFF4B5563),
+                color = Color.White,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .clickable(enabled = workout.selectedExerciseIndex > 0) {
-                        WearWorkoutRepository.selectExercise(-1)
-                    }
+                    .clickable { WearWorkoutRepository.stepSet(-1) }
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             )
             Text(
@@ -976,14 +984,12 @@ private fun ActiveWorkoutScreen(
             )
             Text(
                 text = "›",
-                color = if (workout.selectedExerciseIndex < workout.exercises.lastIndex) Color.White else Color(0xFF4B5563),
+                color = Color.White,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .clickable(enabled = workout.selectedExerciseIndex < workout.exercises.lastIndex) {
-                        WearWorkoutRepository.selectExercise(1)
-                    }
+                    .clickable { WearWorkoutRepository.stepSet(1) }
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             )
         }
@@ -1242,6 +1248,69 @@ private fun ConfirmWorkoutActionScreen(
                 fontWeight = FontWeight.Medium
             )
         }
+    }
+}
+
+@Composable
+private fun WheelPicker(
+    above: String,
+    current: String,
+    below: String,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var dragAcc by remember { mutableStateOf(0f) }
+    val stepPx = 38f
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(CardDark)
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragEnd = { dragAcc = 0f },
+                    onDragCancel = { dragAcc = 0f }
+                ) { change, dragAmount ->
+                    change.consume()
+                    dragAcc += dragAmount
+                    while (dragAcc <= -stepPx) {
+                        onIncrease()
+                        dragAcc += stepPx
+                    }
+                    while (dragAcc >= stepPx) {
+                        onDecrease()
+                        dragAcc -= stepPx
+                    }
+                }
+            }
+            .padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = above.ifEmpty { " " },
+            color = TextMuted,
+            fontSize = 9.sp,
+            maxLines = 1,
+            modifier = Modifier.clickable(onClick = onDecrease)
+        )
+        Text(
+            text = current,
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier
+                .padding(vertical = 1.dp)
+                .border(1.dp, Ember, RoundedCornerShape(8.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+        Text(
+            text = below,
+            color = TextMuted,
+            fontSize = 9.sp,
+            maxLines = 1,
+            modifier = Modifier.clickable(onClick = onIncrease)
+        )
     }
 }
 

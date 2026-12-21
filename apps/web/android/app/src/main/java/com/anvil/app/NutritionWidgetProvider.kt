@@ -83,7 +83,7 @@ class NutritionWidgetProvider : AppWidgetProvider() {
                     R.id.nut_cal_remaining,
                     if (isDe) "${nf.format(remaining)} übrig" else "${nf.format(remaining)} left"
                 )
-                views.setTextColor(R.id.nut_cal_remaining, Color.parseColor("#FF6B2C"))
+                views.setTextColor(R.id.nut_cal_remaining, Color.parseColor("#9d8cf6"))
             } else {
                 val over = -remaining
                 views.setTextViewText(

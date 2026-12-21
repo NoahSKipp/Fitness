@@ -21,7 +21,14 @@ export function modeFlags(mode: AppMode | undefined | null): ModeFlags {
 }
 
 export function useModeFlags(): ModeFlags {
-  return modeFlags(useAuthStore((s) => s.user?.app_mode));
+  const serverMode = useAuthStore((s) => s.user?.app_mode);
+  let local: AppMode | null = null;
+  try {
+    local = serverMode ? null : (localStorage.getItem("anvil_app_mode") as AppMode | null);
+  } catch {
+    local = null;
+  }
+  return modeFlags(serverMode ?? local);
 }
 
 /** Dashboard widgets that only make sense for one half of the app. */

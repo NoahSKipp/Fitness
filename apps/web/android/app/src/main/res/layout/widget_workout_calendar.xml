@@ -547,7 +547,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="21"
-                        android:textColor="#FF6B2C"
+                        android:textColor="#9d8cf6"
                         android:textSize="10.5sp" />
                 </FrameLayout>
                 <FrameLayout

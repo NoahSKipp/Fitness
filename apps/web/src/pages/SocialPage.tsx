@@ -1033,7 +1033,7 @@ export function SocialPage() {
                         fontSize: "12px",
                       }}
                     />
-                    <Bar dataKey="workouts" fill="#ff6b2c" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="workouts" fill="#9d8cf6" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

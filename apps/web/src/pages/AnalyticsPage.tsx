@@ -257,7 +257,7 @@ export function AnalyticsPage() {
                   <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
                   <YAxis stroke="#8a8178" fontSize={11} domain={["auto", "auto"]} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Line type="monotone" dataKey="epley" name={`Epley 1RM (${unit})`} stroke="#ff6b2c" strokeWidth={2} />
+                  <Line type="monotone" dataKey="epley" name={`Epley 1RM (${unit})`} stroke="#9d8cf6" strokeWidth={2} />
                   <Line type="monotone" dataKey="brzycki" name={`Brzycki 1RM (${unit})`} stroke="#06B6D4" strokeWidth={2} strokeDasharray="4 4" />
                   <Line type="monotone" dataKey="weight" name={`Heaviest (${unit})`} stroke="#10B981" strokeWidth={1.5} />
                 </LineChart>
@@ -280,7 +280,7 @@ export function AnalyticsPage() {
                   <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
                   <YAxis stroke="#8a8178" fontSize={11} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Area type="monotone" dataKey="volume" name={`Volume (${unit})`} stroke="#ff6b2c" fill="#ff6b2c" fillOpacity={0.18} />
+                  <Area type="monotone" dataKey="volume" name={`Volume (${unit})`} stroke="#9d8cf6" fill="#9d8cf6" fillOpacity={0.18} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -324,7 +324,7 @@ export function AnalyticsPage() {
                   <PolarGrid stroke="rgba(255,255,255,0.1)" />
                   <PolarAngleAxis dataKey="muscle" stroke="#a39a91" fontSize={10} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Radar name="Weekly Sets" dataKey="weekly_sets" stroke="#ff6b2c" fill="#ff6b2c" fillOpacity={0.35} />
+                  <Radar name="Weekly Sets" dataKey="weekly_sets" stroke="#9d8cf6" fill="#9d8cf6" fillOpacity={0.35} />
                 </RadarChart>
               </ResponsiveContainer>
             </div>
@@ -347,7 +347,7 @@ export function AnalyticsPage() {
               <Tooltip contentStyle={tooltipStyle} />
               <Bar yAxisId="cal" dataKey="calories" name="Calories (kcal)" fill="#F59E0B" fillOpacity={0.35} radius={[3, 3, 0, 0]} />
               <Line yAxisId="wt" type="monotone" dataKey="weight" name={`Body Weight (${unit})`} stroke="#10B981" strokeWidth={2} connectNulls dot={false} />
-              <Line yAxisId="wt" type="monotone" dataKey="oneRm" name={`1RM (${unit})`} stroke="#ff6b2c" strokeWidth={2} connectNulls dot={{ r: 3 }} />
+              <Line yAxisId="wt" type="monotone" dataKey="oneRm" name={`1RM (${unit})`} stroke="#9d8cf6" strokeWidth={2} connectNulls dot={{ r: 3 }} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>

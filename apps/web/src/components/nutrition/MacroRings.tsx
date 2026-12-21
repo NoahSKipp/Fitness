@@ -88,6 +88,15 @@ export function MacroRings({
   const food = Math.round(totals.calories_kcal);
   const remaining = goal - food;
   const isOver = remaining < 0;
+  // Status colour: still eating (accent) -> on target (green) -> slightly over (amber) -> over (red)
+  const status =
+    ratio > 1.15
+      ? { ring: "#F43F5E", text: "text-[#FB7185]" }
+      : ratio > 1.05
+      ? { ring: "#F59E0B", text: "text-[#FBBF24]" }
+      : ratio >= 0.9
+      ? { ring: "#34D399", text: "text-[#34D399]" }
+      : { ring: "#9d8cf6", text: "text-white" };
 
   return (
     <div className="space-y-4 font-nutrition">
@@ -110,7 +119,7 @@ export function MacroRings({
           <div
             className={cn(
               "font-mono text-sm font-bold tabular-nums",
-              isOver ? "text-[#FB7185]" : "text-[#34D399]"
+              status.ring === "#9d8cf6" ? "text-white" : status.text
             )}
           >
             {Math.abs(remaining).toLocaleString()}
@@ -135,7 +144,7 @@ export function MacroRings({
               cy="70"
               r={radius}
               fill="none"
-              stroke={isOver ? "#F43F5E" : "#ff6b2c"}
+              stroke={status.ring}
               strokeWidth="12"
               strokeLinecap="round"
               strokeDasharray={circumference}
@@ -147,7 +156,7 @@ export function MacroRings({
             <span
               className={cn(
                 "font-mono text-2xl font-bold tabular-nums leading-none",
-                isOver ? "text-[#FB7185]" : "text-white"
+                status.text
               )}
             >
               {Math.abs(remaining).toLocaleString()}

@@ -56,7 +56,7 @@ class PermissionsRationaleActivity : AppCompatActivity() {
         val closeBtn = Button(this).apply {
             text = "Close"
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#FF6B2C"))
+            setBackgroundColor(Color.parseColor("#9d8cf6"))
             gravity = Gravity.CENTER
             setOnClickListener { finish() }
         }

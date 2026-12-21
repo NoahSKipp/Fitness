@@ -365,6 +365,24 @@ object WearWorkoutRepository {
         _workout.value = w.copy(selectedExerciseIndex = nextIdx, selectedSetIndex = firstIncomplete)
     }
 
+    /** Step through sets; rolls over into the previous/next exercise at either end. */
+    fun stepSet(delta: Int) {
+        val w = _workout.value ?: return
+        if (w.exercises.isEmpty()) return
+        var ex = w.selectedExerciseIndex
+        var set = w.selectedSetIndex + delta
+        if (set < 0) {
+            if (ex == 0) return
+            ex -= 1
+            set = (w.exercises[ex].sets.size - 1).coerceAtLeast(0)
+        } else if (set > w.exercises[ex].sets.lastIndex) {
+            if (ex == w.exercises.lastIndex) return
+            ex += 1
+            set = 0
+        }
+        _workout.value = w.copy(selectedExerciseIndex = ex, selectedSetIndex = set)
+    }
+
     fun adjustCurrentSet(weightDeltaKg: Double, repsDelta: Int) {
         val w = _workout.value ?: return
         val ex = w.exercises.getOrNull(w.selectedExerciseIndex) ?: return

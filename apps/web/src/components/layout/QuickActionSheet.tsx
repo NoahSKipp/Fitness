@@ -199,14 +199,14 @@ export function QuickActionSheet({
               <button
                 type="button"
                 onClick={() => fire("quick_water_250", true)}
-                className="rounded-lg bg-[#2a1d15] hover:bg-accent/25 border border-white/[0.08] px-2.5 py-1.5 text-xs font-mono font-semibold text-accent-soft cursor-pointer active:scale-95 transition-transform"
+                className="rounded-lg bg-[#221c3d] hover:bg-accent/25 border border-white/[0.08] px-2.5 py-1.5 text-xs font-mono font-semibold text-accent-soft cursor-pointer active:scale-95 transition-transform"
               >
                 +{waterUnit === "oz" ? `${mlToOz(250)}oz` : "250"}
               </button>
               <button
                 type="button"
                 onClick={() => fire("quick_water_500", true)}
-                className="rounded-lg bg-[#2a1d15] hover:bg-accent/25 border border-white/[0.08] px-2.5 py-1.5 text-xs font-mono font-semibold text-accent-soft cursor-pointer active:scale-95 transition-transform"
+                className="rounded-lg bg-[#221c3d] hover:bg-accent/25 border border-white/[0.08] px-2.5 py-1.5 text-xs font-mono font-semibold text-accent-soft cursor-pointer active:scale-95 transition-transform"
               >
                 +{waterUnit === "oz" ? `${mlToOz(500)}oz` : "500"}
               </button>

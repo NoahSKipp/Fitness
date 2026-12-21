@@ -60,7 +60,7 @@
         android:paddingStart="10dp"
         android:paddingEnd="10dp"
         android:text="+ Workout"
-        android:textColor="#1A0A02"
+        android:textColor="#130d2b"
         android:textSize="11sp" />
 
     <TextView

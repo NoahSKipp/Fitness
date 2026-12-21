@@ -2,7 +2,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Calculator,
+  ChevronDown,
   ChevronLeft,
+  ChevronUp,
+  SlidersHorizontal,
   ChevronRight,
   Copy,
   Droplets,
@@ -40,6 +43,7 @@ import {
   Modal,
   PageHeader,
   SelectNative,
+  Toggle,
   cn,
   useToast,
 } from "../components/ui/primitives";
@@ -58,6 +62,37 @@ const SLOT_LABELS: Record<MealSlot, string> = {
   dinner: "Dinner",
   snacks: "Snacks",
 };
+
+type NutritionSectionId = "rings" | "water" | "body" | "meals";
+interface NutritionSection {
+  id: NutritionSectionId;
+  visible: boolean;
+}
+const NUTRITION_LAYOUT_KEY = "anvil_nutrition_layout_v1";
+const NUTRITION_SECTION_LABELS: Record<NutritionSectionId, string> = {
+  rings: "Calories & macros",
+  water: "Water",
+  body: "Body weight & measurements",
+  meals: "Meals",
+};
+const DEFAULT_NUTRITION_LAYOUT: NutritionSection[] = [
+  { id: "rings", visible: true },
+  { id: "water", visible: true },
+  { id: "body", visible: true },
+  { id: "meals", visible: true },
+];
+
+function loadNutritionLayout(): NutritionSection[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(NUTRITION_LAYOUT_KEY) ?? "null") as NutritionSection[] | null;
+    if (!Array.isArray(raw)) return DEFAULT_NUTRITION_LAYOUT;
+    const known = raw.filter((r) => r && r.id in NUTRITION_SECTION_LABELS);
+    const missing = DEFAULT_NUTRITION_LAYOUT.filter((d) => !known.some((k) => k.id === d.id));
+    return [...known.map((k) => ({ id: k.id, visible: Boolean(k.visible) })), ...missing];
+  } catch {
+    return DEFAULT_NUTRITION_LAYOUT;
+  }
+}
 
 export function NutritionPage({
   onOpenSettings,
@@ -87,6 +122,16 @@ export function NutritionPage({
   const [recipeModalOpen, setRecipeModalOpen] = useState(false);
   const [metricModalOpen, setMetricModalOpen] = useState(false);
   const [photosOpen, setPhotosOpen] = useState(false);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [layout, setLayoutState] = useState<NutritionSection[]>(loadNutritionLayout);
+  const setLayout = (next: NutritionSection[]) => {
+    setLayoutState(next);
+    try {
+      localStorage.setItem(NUTRITION_LAYOUT_KEY, JSON.stringify(next));
+    } catch {
+      // storage unavailable
+    }
+  };
   const [targetCalcOpen, setTargetCalcOpen] = useState(false);
   const [detailFood, setDetailFood] = useState<{ id: string; initial?: FoodItem | null; slot: MealSlot } | null>(null);
   const [editingEntry, setEditingEntry] = useState<NutritionLogEntry | null>(null);
@@ -238,138 +283,13 @@ export function NutritionPage({
   const waterDisplay = (ml: number) =>
     waterUnit === "oz" ? `${mlToOz(ml)} oz` : `${ml} ml`;
 
-  return (
-    <div className="space-y-4 font-nutrition">
-      <PageHeader
-        title="Nutrition"
-        actions={
-          <>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => setAiModal({ open: true, slot: "lunch" })}
-              className="px-2.5 sm:px-3"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>AI</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setBarcodeModal({ open: true, slot: "lunch" })}
-              className="px-2.5 sm:px-3"
-              title="Scan barcode"
-            >
-              <ScanBarcode className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Scan</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setRecipeModalOpen(true)}
-              className="px-2.5 sm:px-3"
-              title="Recipes"
-            >
-              <UtensilsCrossed className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Recipe</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setTargetCalcOpen(true)}
-              className="px-2.5 sm:px-3"
-              title="Nutrition target calculator"
-            >
-              <Calculator className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Targets</span>
-            </Button>
-          </>
-        }
-      />
+  const SECTION_RINGS = day ? (
+    <Card className="p-5">
+      <MacroRings totals={day.totals} target={day.target} burnedKcal={day.burned_calories_kcal} />
+    </Card>
+  ) : null;
 
-      {/* Date Bar + Training/Rest Target Switch */}
-      <Card className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-1">
-          <Button size="icon" variant="ghost" onClick={() => setDate(addDaysIsoDate(date, -1))}>
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="bg-transparent text-sm font-semibold text-white font-mono cursor-pointer focus:outline-none"
-          />
-          <Button size="icon" variant="ghost" onClick={() => setDate(addDaysIsoDate(date, 1))}>
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-          {date !== todayIsoDate() && (
-            <Button size="sm" variant="ghost" onClick={() => setDate(todayIsoDate())}>
-              Today
-            </Button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={copyingYesterday}
-            onClick={handleCopyYesterday}
-            title="Copy all meals logged yesterday into today"
-          >
-            <Copy className="w-3.5 h-3.5" />
-            {copyingYesterday ? "Copying..." : "Copy Yesterday"}
-          </Button>
-          {day && (day.target_mode === "same" ? (
-            <button
-              type="button"
-              onClick={() => setTargetCalcOpen(true)}
-              className="inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors bg-[#1d1a18] border-white/[0.08] text-[#d8d0c8] hover:border-accent/40 hover:text-white"
-            >
-              <span className="w-2 h-2 rounded-full bg-[#34D399]" />
-              Daily Target
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={toggleDayTypeMutation.isPending}
-              onClick={toggleDayType}
-              className={cn(
-                "inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-60",
-                day.day_type === "training"
-                  ? "bg-accent/15 border-accent/40 text-accent-soft"
-                  : "bg-[#1d1a18] border-white/[0.08] text-[#a39a91] hover:text-white"
-              )}
-              title="Tap to switch between Training and Rest Day targets"
-            >
-              <span
-                className={cn(
-                  "w-2 h-2 rounded-full",
-                  day.day_type === "training" ? "bg-accent" : "bg-[#8a8178]"
-                )}
-              />
-              {toggleDayTypeMutation.isPending
-                ? "Switching..."
-                : day.day_type === "training"
-                ? "Training Day"
-                : "Rest Day"}
-              <span className="text-xs opacity-65">
-                ({day.day_type_source === "auto_workout" ? "auto" : "tap"})
-              </span>
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      {/* Main Macro Rings Card */}
-      {day && (
-        <Card className="p-5">
-          <MacroRings totals={day.totals} target={day.target} burnedKcal={day.burned_calories_kcal} />
-        </Card>
-      )}
-
-      {/* Water & Body Metrics Row */}
-      <div className="grid sm:grid-cols-2 gap-4">
+  const SECTION_WATER = (
         <Card className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -427,6 +347,9 @@ export function NutritionPage({
           </div>
         </Card>
 
+  );
+
+  const SECTION_BODY = (
         <Card className="p-4 flex flex-col justify-between gap-3">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
@@ -470,9 +393,9 @@ export function NutritionPage({
             </div>
           )}
         </Card>
-      </div>
+  );
 
-      {/* Categorized Meal Slots */}
+  const SECTION_MEALS = (
       <div className="grid lg:grid-cols-2 gap-4">
         {MEAL_SLOTS.map((slot) => {
           const entries = day?.meals?.[slot] ?? [];
@@ -601,6 +524,159 @@ export function NutritionPage({
           );
         })}
       </div>
+  );
+
+  return (
+    <div className="space-y-4 font-nutrition">
+      <PageHeader
+        title="Nutrition"
+        actions={
+          <>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setCustomizeOpen(true)}
+              aria-label="Customize page"
+              title="Customize page"
+              className="px-2.5"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => setAiModal({ open: true, slot: "lunch" })}
+              className="px-2.5 sm:px-3"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>AI</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setBarcodeModal({ open: true, slot: "lunch" })}
+              className="px-2.5 sm:px-3"
+              title="Scan barcode"
+            >
+              <ScanBarcode className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Scan</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setRecipeModalOpen(true)}
+              className="px-2.5 sm:px-3"
+              title="Recipes"
+            >
+              <UtensilsCrossed className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Recipe</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setTargetCalcOpen(true)}
+              className="px-2.5 sm:px-3"
+              title="Nutrition target calculator"
+            >
+              <Calculator className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Targets</span>
+            </Button>
+          </>
+        }
+      />
+
+      {/* Date Bar + Training/Rest Target Switch */}
+      <Card className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-1">
+          <Button size="icon" variant="ghost" onClick={() => setDate(addDaysIsoDate(date, -1))}>
+            <ChevronLeft className="w-4 h-4" />
+          </Button>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => e.target.value && setDate(e.target.value)}
+            className="bg-transparent text-sm font-semibold text-white font-mono cursor-pointer focus:outline-none"
+          />
+          <Button size="icon" variant="ghost" onClick={() => setDate(addDaysIsoDate(date, 1))}>
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+          {date !== todayIsoDate() && (
+            <Button size="sm" variant="ghost" onClick={() => setDate(todayIsoDate())}>
+              Today
+            </Button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={copyingYesterday}
+            onClick={handleCopyYesterday}
+            title="Copy all meals logged yesterday into today"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            {copyingYesterday ? "Copying..." : "Copy Yesterday"}
+          </Button>
+          {day && (day.target_mode === "same" ? (
+            <button
+              type="button"
+              onClick={() => setTargetCalcOpen(true)}
+              className="inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors bg-[#1d1a18] border-white/[0.08] text-[#d8d0c8] hover:border-accent/40 hover:text-white"
+            >
+              <span className="w-2 h-2 rounded-full bg-[#34D399]" />
+              Daily Target
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={toggleDayTypeMutation.isPending}
+              onClick={toggleDayType}
+              className={cn(
+                "inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-60",
+                day.day_type === "training"
+                  ? "bg-accent/15 border-accent/40 text-accent-soft"
+                  : "bg-[#1d1a18] border-white/[0.08] text-[#a39a91] hover:text-white"
+              )}
+              title="Tap to switch between Training and Rest Day targets"
+            >
+              <span
+                className={cn(
+                  "w-2 h-2 rounded-full",
+                  day.day_type === "training" ? "bg-accent" : "bg-[#8a8178]"
+                )}
+              />
+              {toggleDayTypeMutation.isPending
+                ? "Switching..."
+                : day.day_type === "training"
+                ? "Training Day"
+                : "Rest Day"}
+              <span className="text-xs opacity-65">
+                ({day.day_type_source === "auto_workout" ? "auto" : "tap"})
+              </span>
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      {/* Sections: order and visibility are customizable (stored per device) */}
+      <div className="grid sm:grid-cols-2 gap-4">
+        {layout
+          .filter((s) => s.visible)
+          .map((s, _i, visibleList) => {
+            const half = (s.id === "water" || s.id === "body") &&
+              visibleList.some((o) => o.id !== s.id && (o.id === "water" || o.id === "body"));
+            return (
+              <div key={s.id} className={half ? "" : "sm:col-span-2"}>
+                {s.id === "rings" && SECTION_RINGS}
+                {s.id === "water" && SECTION_WATER}
+                {s.id === "body" && SECTION_BODY}
+                {s.id === "meals" && SECTION_MEALS}
+              </div>
+            );
+          })}
+      </div>
+
 
       {/* Edit Serving Quantity & Meal Slot Modal */}
       <Modal
@@ -675,6 +751,65 @@ export function NutritionPage({
 
       {/* Body Metrics Modal */}
       <ProgressPhotosModal open={photosOpen} onOpenChange={setPhotosOpen} />
+
+      <Modal
+        open={customizeOpen}
+        onOpenChange={setCustomizeOpen}
+        title="Customize Nutrition"
+        description="Show, hide and reorder sections. Saved on this device."
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-2">
+          {layout.map((sec, i) => (
+            <div
+              key={sec.id}
+              className="flex items-center gap-2 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2.5"
+            >
+              <span className={cn("flex-1 text-sm font-medium", sec.visible ? "text-white" : "text-[#6f675f]")}>
+                {NUTRITION_SECTION_LABELS[sec.id]}
+              </span>
+              <button
+                type="button"
+                aria-label="Move up"
+                disabled={i === 0}
+                onClick={() => {
+                  const next = [...layout];
+                  [next[i - 1], next[i]] = [next[i], next[i - 1]];
+                  setLayout(next);
+                }}
+                className="p-1.5 text-[#a39a91] disabled:opacity-30 cursor-pointer"
+              >
+                <ChevronUp className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Move down"
+                disabled={i === layout.length - 1}
+                onClick={() => {
+                  const next = [...layout];
+                  [next[i + 1], next[i]] = [next[i], next[i + 1]];
+                  setLayout(next);
+                }}
+                className="p-1.5 text-[#a39a91] disabled:opacity-30 cursor-pointer"
+              >
+                <ChevronDown className="w-4 h-4" />
+              </button>
+              <Toggle
+                checked={sec.visible}
+                onChange={(v) => setLayout(layout.map((l) => (l.id === sec.id ? { ...l, visible: v } : l)))}
+                ariaLabel={`Show ${NUTRITION_SECTION_LABELS[sec.id]}`}
+              />
+            </div>
+          ))}
+        </div>
+        <Button
+          variant="secondary"
+          className="w-full mt-4"
+          onClick={() => setLayout(DEFAULT_NUTRITION_LAYOUT)}
+        >
+          Reset to default
+        </Button>
+      </Modal>
 
       <Modal
         open={metricModalOpen}

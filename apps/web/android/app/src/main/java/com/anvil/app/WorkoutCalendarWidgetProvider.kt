@@ -99,9 +99,9 @@ class WorkoutCalendarWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(DOW_IDS[i], dow.uppercase(locale))
             }
 
-            val colorOnAccent = Color.parseColor("#1A0A02") // text on ember circles
+            val colorOnAccent = Color.parseColor("#130d2b") // text on ember circles
             val colorDay = Color.parseColor("#F6F3EF")
-            val colorToday = Color.parseColor("#FF6B2C")
+            val colorToday = Color.parseColor("#9d8cf6")
 
             for (cellIdx in 0 until 42) {
                 val cellId = CELL_IDS[cellIdx]
