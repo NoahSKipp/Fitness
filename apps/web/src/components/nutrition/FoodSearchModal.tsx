@@ -327,7 +327,7 @@ export function FoodSearchModal({
                   <Input
                     type="number"
                     inputMode="decimal"
-                    step="0.25"
+                    step="any"
                     min="0.1"
                     value={qty}
                     onChange={(e) => setQty(e.target.value)}

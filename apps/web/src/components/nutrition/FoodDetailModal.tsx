@@ -329,7 +329,7 @@ export function FoodDetailModal({
                   <Input
                     type="number"
                     inputMode="decimal"
-                    step="0.25"
+                    step="any"
                     value={qty}
                     onChange={(e) => setQty(e.target.value)}
                     className="font-mono"

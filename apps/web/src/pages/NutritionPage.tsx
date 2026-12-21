@@ -146,8 +146,13 @@ export function NutritionPage({
   const [detailFood, setDetailFood] = useState<{ id: string; initial?: FoodItem | null; slot: MealSlot } | null>(null);
   const [editingEntry, setEditingEntry] = useState<NutritionLogEntry | null>(null);
   const [editingQty, setEditingQty] = useState("1");
+  const [editingGrams, setEditingGrams] = useState("");
+  const [editingByGrams, setEditingByGrams] = useState(false);
   const [editingSlot, setEditingSlot] = useState<MealSlot>("lunch");
   const [copyingYesterday, setCopyingYesterday] = useState(false);
+  const canGrams = Boolean(
+    editingEntry && ["g", "ml"].includes(editingEntry.serving_unit.toLowerCase()) && editingEntry.serving_size > 0
+  );
 
   // Body metric form state
   const [mWeight, setMWeight] = useState("");
@@ -488,6 +493,8 @@ export function NutritionPage({
                             onClick={() => {
                               setEditingEntry(entry);
                               setEditingQty(String(entry.quantity));
+                              setEditingGrams(String(Math.round(entry.quantity * entry.serving_size * 10) / 10));
+                              setEditingByGrams(["g", "ml"].includes(entry.serving_unit.toLowerCase()) && entry.serving_size > 0);
                               setEditingSlot(entry.meal_slot);
                             }}
                             className="underline decoration-dotted hover:text-white cursor-pointer"
@@ -509,6 +516,8 @@ export function NutritionPage({
                           onClick={() => {
                             setEditingEntry(entry);
                             setEditingQty(String(entry.quantity));
+                              setEditingGrams(String(Math.round(entry.quantity * entry.serving_size * 10) / 10));
+                              setEditingByGrams(["g", "ml"].includes(entry.serving_unit.toLowerCase()) && entry.serving_size > 0);
                             setEditingSlot(entry.meal_slot);
                           }}
                           className="p-1 text-[#8a8178] hover:text-white cursor-pointer"
@@ -662,7 +671,10 @@ export function NutritionPage({
           onSubmit={async (e) => {
             e.preventDefault();
             if (!editingEntry) return;
-            const q = parseFloat(editingQty);
+            const gramsMode = canGrams && editingByGrams;
+            const q = gramsMode
+              ? (parseFloat(editingGrams) || 0) / Math.max(0.0001, editingEntry.serving_size)
+              : parseFloat(editingQty);
             if (!Number.isFinite(q) || q <= 0) {
               toast("Enter a valid positive quantity.", "error");
               return;
@@ -693,26 +705,64 @@ export function NutritionPage({
               ))}
             </SelectNative>
           </div>
-          <div>
-            <Label>Servings</Label>
-            <Input
-              autoFocus
-              type="number"
-              inputMode="decimal"
-              step="0.25"
-              min="0.1"
-              value={editingQty}
-              onChange={(e) => setEditingQty(e.target.value)}
-              className="font-mono tabular-nums"
-            />
-          </div>
-          <div className="grid grid-cols-4 gap-1.5">
-            {["0.5", "1", "1.5", "2"].map((p) => (
-              <Button key={p} type="button" size="sm" variant={editingQty === p ? "primary" : "secondary"} onClick={() => setEditingQty(p)}>
-                {p}
-              </Button>
-            ))}
-          </div>
+          {canGrams && (
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#0d0c0a] p-1 border border-white/[0.06]">
+              {[
+                { v: false, label: "Servings" },
+                { v: true, label: editingEntry?.serving_unit.toLowerCase() === "ml" ? "Millilitres" : "Grams" },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  onClick={() => setEditingByGrams(o.v)}
+                  className={cn(
+                    "h-8 rounded-lg text-xs font-semibold cursor-pointer",
+                    editingByGrams === o.v ? "bg-accent text-black" : "text-[#a39a91] hover:text-white"
+                  )}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {canGrams && editingByGrams ? (
+            <div>
+              <Label>{editingEntry?.serving_unit.toLowerCase() === "ml" ? "Millilitres" : "Grams"}</Label>
+              <Input
+                autoFocus
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min="0"
+                value={editingGrams}
+                onChange={(e) => setEditingGrams(e.target.value)}
+                className="font-mono tabular-nums"
+              />
+            </div>
+          ) : (
+            <>
+              <div>
+                <Label>Servings</Label>
+                <Input
+                  autoFocus
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  value={editingQty}
+                  onChange={(e) => setEditingQty(e.target.value)}
+                  className="font-mono tabular-nums"
+                />
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {["0.5", "1", "1.5", "2"].map((p) => (
+                  <Button key={p} type="button" size="sm" variant={editingQty === p ? "primary" : "secondary"} onClick={() => setEditingQty(p)}>
+                    {p}
+                  </Button>
+                ))}
+              </div>
+            </>
+          )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setEditingEntry(null)}>Cancel</Button>
             <Button type="submit">Update</Button>

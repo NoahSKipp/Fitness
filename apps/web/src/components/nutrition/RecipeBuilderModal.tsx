@@ -203,7 +203,7 @@ export function RecipeBuilderModal({
                 </button>
                 <Input
                   type="number"
-                  step="0.25"
+                  step="any"
                   min="0.1"
                   value={item.servings_count}
                   onChange={(e) => {
