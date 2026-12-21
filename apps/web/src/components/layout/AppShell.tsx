@@ -88,12 +88,14 @@ export function AppShell({
   activeTab,
   onTabChange,
   onOpenQuickActions,
+  onOpenUpdateSettings,
   headerAction,
   children,
 }: {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
   onOpenQuickActions: () => void;
+  onOpenUpdateSettings?: () => void;
   headerAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -306,7 +308,7 @@ export function AppShell({
           <div className="bg-[#0085FF]/15 border-b border-[#0085FF]/35 px-4 py-2 flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => onTabChange("settings")}
+              onClick={() => (onOpenUpdateSettings ? onOpenUpdateSettings() : onTabChange("settings"))}
               className="flex items-center gap-2 text-xs text-[#93C5FD] hover:text-white cursor-pointer text-left min-w-0"
             >
               <Download className="w-3.5 h-3.5 shrink-0 text-[#0085FF]" />

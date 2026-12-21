@@ -1,22 +1,40 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowLeft,
+  ArrowUpDown,
   Calculator,
   ChevronDown,
   ChevronRight,
   Copy,
+  Dumbbell,
   ExternalLink,
+  HeartPulse,
   KeyRound,
+  LayoutGrid,
   Lock,
   LogOut,
   Plus,
+  Ruler,
   Shield,
+  Smartphone,
   Sparkles,
   Trash2,
+  User as UserIcon,
+  Utensils,
+  Watch,
 } from "lucide-react";
 import { API_KEY_SCOPES, type AiProvider, type ApiKeyScope } from "@anvil/shared";
 import { apiDelete, apiGet, apiPost, apiPut } from "../lib/api";
+import { triggerAnvilBack, useBackHandler } from "../lib/back-navigation";
+import {
+  APP_VERSION,
+  getPublicBaseUrl,
+  isNativeAndroid,
+  resolveApiUrl,
+} from "../lib/platform";
 import type { AiSettings, ApiKeyItem, NutritionGoal } from "../lib/types";
+import { getConnectedWearNodes, isWearSyncSupported } from "../lib/wear-sync";
 import { useAuthStore } from "../stores/auth-store";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
 import {
@@ -41,26 +59,127 @@ import { AndroidWidgetsCard } from "../components/settings/AndroidWidgetsCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import { NutritionTargetCalculatorModal } from "../components/nutrition/NutritionTargetCalculatorModal";
-import { getPublicBaseUrl, resolveApiUrl } from "../lib/platform";
 
-export function SettingsPage() {
+export type SettingsSectionId =
+  | "profile"
+  | "privacy"
+  | "workouts"
+  | "units"
+  | "nutrition"
+  | "ai"
+  | "wear"
+  | "health"
+  | "widgets"
+  | "data"
+  | "api"
+  | "updates";
+
+interface MenuItem {
+  id: SettingsSectionId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  hint?: string;
+}
+
+interface MenuGroup {
+  title: string;
+  items: MenuItem[];
+}
+
+const SECTION_TITLES: Record<SettingsSectionId, string> = {
+  profile: "Profile",
+  privacy: "Privacy & Social",
+  workouts: "Workouts",
+  units: "Units",
+  nutrition: "Nutrition Targets",
+  ai: "AI Meal Parser",
+  wear: "Wear OS Companion",
+  health: "Health Connect",
+  widgets: "Home Screen Widgets",
+  data: "Export & Import Data",
+  api: "API Keys & Developer",
+  updates: "App Updates & Server",
+};
+
+const REST_PRESETS = [60, 90, 120, 180];
+
+export function SettingsPage({
+  initialSection,
+  onInitialSectionConsumed,
+}: {
+  initialSection?: SettingsSectionId | null;
+  onInitialSectionConsumed?: () => void;
+}) {
   const { user, updatePreferences, logout } = useAuthStore();
   const clearWorkoutLocal = useActiveWorkoutStore((s) => s.clearLocal);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  // Profile Preferences
+  const [activeSection, setActiveSection] = useState<SettingsSectionId | null>(
+    initialSection ?? null
+  );
+
+  useEffect(() => {
+    if (initialSection) {
+      setActiveSection(initialSection);
+      onInitialSectionConsumed?.();
+    }
+  }, [initialSection, onInitialSectionConsumed]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [activeSection]);
+
+  // Android / hardware back closes an open settings sub-page before leaving Settings
+  useBackHandler(activeSection !== null, () => {
+    setActiveSection(null);
+    return true;
+  });
+
+  // Profile Draft State
   const [displayName, setDisplayName] = useState(user?.display_name ?? "");
   const [username, setUsername] = useState(user?.username ?? "");
   const [bio, setBio] = useState(user?.bio ?? "");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.avatar_url ?? null);
-  const [isPrivate, setIsPrivate] = useState(Boolean(user?.is_private));
-  const [weightUnit, setWeightUnit] = useState(user?.weight_unit ?? "kg");
-  const [measUnit, setMeasUnit] = useState(user?.measurement_unit ?? "cm");
-  const [waterUnit, setWaterUnit] = useState(user?.water_unit ?? "ml");
-  const [rpeMode, setRpeMode] = useState(user?.rpe_mode ?? "rpe");
+
+  useEffect(() => {
+    if (user) {
+      setDisplayName(user.display_name ?? "");
+      setUsername(user.username ?? "");
+      setBio(user.bio ?? "");
+      setAvatarUrl(user.avatar_url ?? null);
+    }
+  }, [user]);
+
+  // Workout Draft State
   const [defaultRest, setDefaultRest] = useState(String(user?.default_rest_seconds ?? 90));
-  const [restSound, setRestSound] = useState(user?.rest_timer_sound ?? true);
+  useEffect(() => {
+    if (user?.default_rest_seconds != null) {
+      setDefaultRest(String(user.default_rest_seconds));
+    }
+  }, [user?.default_rest_seconds]);
+
+  // Subtle Wear OS status hint on menu row
+  const [wearSummary, setWearSummary] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!isWearSyncSupported()) return;
+    let cancelled = false;
+    void getConnectedWearNodes()
+      .then((nodes) => {
+        if (cancelled) return;
+        if (nodes.length === 0) {
+          setWearSummary("Not paired");
+        } else if (nodes.some((n) => n.hasAnvilApp)) {
+          setWearSummary("Ready");
+        } else {
+          setWearSummary("Install app");
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Nutrition Targets
   const targetMode: "same" | "split" = user?.nutrition_target_mode ?? "split";
@@ -79,22 +198,6 @@ export function SettingsPage() {
       setGoalsDraft(sorted);
     }
   }, [goalsData]);
-
-  const handleSetTargetMode = async (mode: "same" | "split") => {
-    if (mode === targetMode) return;
-    try {
-      await updatePreferences({ nutrition_target_mode: mode });
-      queryClient.invalidateQueries({ queryKey: ["nutrition"] });
-      toast(
-        mode === "same"
-          ? "Using the same daily nutrition target for all days"
-          : "Using separate training & rest day targets",
-        "success"
-      );
-    } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to update target mode", "error");
-    }
-  };
 
   // AI Settings (Server Admin + Personal Override)
   const { data: aiData } = useQuery({
@@ -138,22 +241,61 @@ export function SettingsPage() {
   ]);
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
 
-  const savePrefsMutation = useMutation({
+  const activeKeyCount = useMemo(
+    () => (keysData?.keys ?? []).filter((k) => !k.revoked_at).length,
+    [keysData]
+  );
+
+  // Instant preference update helper
+  const patchPreference = async (
+    patch: Parameters<typeof updatePreferences>[0],
+    successMessage: string
+  ) => {
+    try {
+      await updatePreferences(patch);
+      toast(successMessage, "success");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to save preference", "error");
+    }
+  };
+
+  const handleSetTargetMode = async (mode: "same" | "split") => {
+    if (mode === targetMode) return;
+    try {
+      await updatePreferences({ nutrition_target_mode: mode });
+      queryClient.invalidateQueries({ queryKey: ["nutrition"] });
+      toast(
+        mode === "same"
+          ? "Using the same daily nutrition target for all days"
+          : "Using separate training & rest day targets",
+        "success"
+      );
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to update target mode", "error");
+    }
+  };
+
+  const saveProfileMutation = useMutation({
     mutationFn: () =>
       updatePreferences({
         display_name: displayName.trim() || user?.display_name,
         username: username.trim() || undefined,
         bio: bio.trim() || null,
         avatar_url: avatarUrl,
-        is_private: isPrivate,
-        weight_unit: weightUnit,
-        measurement_unit: measUnit,
-        water_unit: waterUnit,
-        rpe_mode: rpeMode,
-        default_rest_seconds: Number(defaultRest) || 90,
-        rest_timer_sound: restSound,
       }),
-    onSuccess: () => toast("Preferences saved!", "success"),
+    onSuccess: () => toast("Profile saved!", "success"),
+    onError: (err: Error) => toast(err.message, "error"),
+  });
+
+  const saveRestTimerMutation = useMutation({
+    mutationFn: (seconds: number) =>
+      updatePreferences({
+        default_rest_seconds: Math.max(5, Math.min(900, Math.round(seconds) || 90)),
+      }),
+    onSuccess: (updated) => {
+      setDefaultRest(String(updated.default_rest_seconds));
+      toast(`Default rest timer set to ${updated.default_rest_seconds}s`, "success");
+    },
     onError: (err: Error) => toast(err.message, "error"),
   });
 
@@ -234,566 +376,933 @@ export function SettingsPage() {
     );
   };
 
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Settings"
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={async () => {
-              clearWorkoutLocal();
-              await logout();
-            }}
-          >
-            <LogOut className="w-3.5 h-3.5" /> Sign Out
-          </Button>
-        }
-      />
+  const menuGroups: MenuGroup[] = useMemo(
+    () => [
+      {
+        title: "Account",
+        items: [
+          {
+            id: "profile",
+            label: "Profile",
+            icon: UserIcon,
+            hint: user?.username ? `@${user.username}` : user?.display_name,
+          },
+          {
+            id: "privacy",
+            label: "Privacy & Social",
+            icon: Shield,
+            hint: user?.is_private ? "Private" : "Public",
+          },
+        ],
+      },
+      {
+        title: "Preferences",
+        items: [
+          {
+            id: "workouts",
+            label: "Workouts",
+            icon: Dumbbell,
+            hint: `${user?.default_rest_seconds ?? 90}s · ${(user?.rpe_mode ?? "rpe").toUpperCase()}`,
+          },
+          {
+            id: "units",
+            label: "Units",
+            icon: Ruler,
+            hint: `${user?.weight_unit ?? "kg"} · ${user?.measurement_unit ?? "cm"} · ${user?.water_unit ?? "ml"}`,
+          },
+          {
+            id: "nutrition",
+            label: "Nutrition Targets",
+            icon: Utensils,
+            hint: targetMode === "same" ? "All Days" : "Split",
+          },
+          {
+            id: "ai",
+            label: "AI Meal Parser",
+            icon: Sparkles,
+            hint: aiData?.effective_configured ? aiData.effective_provider : "Not set",
+          },
+        ],
+      },
+      {
+        title: "Devices & Integrations",
+        items: [
+          {
+            id: "wear",
+            label: "Wear OS Companion",
+            icon: Watch,
+            hint: isWearSyncSupported() ? wearSummary : "Android",
+          },
+          {
+            id: "health",
+            label: "Health Connect",
+            icon: HeartPulse,
+            hint: isNativeAndroid() ? "Sync" : "Android",
+          },
+          {
+            id: "widgets",
+            label: "Home Screen Widgets",
+            icon: LayoutGrid,
+            hint: "3 widgets",
+          },
+        ],
+      },
+      {
+        title: "Data & App",
+        items: [
+          {
+            id: "data",
+            label: "Export & Import Data",
+            icon: ArrowUpDown,
+          },
+          {
+            id: "api",
+            label: "API Keys & Developer",
+            icon: KeyRound,
+            hint: activeKeyCount > 0 ? `${activeKeyCount} active` : undefined,
+          },
+          {
+            id: "updates",
+            label: "App Updates & Server",
+            icon: Smartphone,
+            hint: `v${APP_VERSION}`,
+          },
+        ],
+      },
+    ],
+    [user, targetMode, aiData, wearSummary, activeKeyCount]
+  );
 
-      {/* Preferences */}
-      <Card className="p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-white">Profile & Preferences</h2>
-          {user?.is_admin && <Badge tone="blue"><Shield className="w-3 h-3" /> Server Admin</Badge>}
-        </div>
+  // Desktop always shows a panel; mobile starts on root menu when activeSection === null
+  const desktopSection: SettingsSectionId = activeSection ?? "profile";
 
-        <AvatarUploader
-          name={displayName || user?.display_name}
-          value={avatarUrl}
-          onChange={(url) => setAvatarUrl(url)}
-          size="md"
-        />
+  const renderSignOut = async () => {
+    clearWorkoutLocal();
+    await logout();
+  };
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          <div>
-            <Label>Display Name</Label>
-            <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-          </div>
-          <div>
-            <Label>Username (@handle)</Label>
-            <Input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="athlete_name"
-            />
-          </div>
-          <div>
-            <Label>Weight Unit</Label>
-            <SelectNative value={weightUnit} onChange={(e) => setWeightUnit(e.target.value as "kg" | "lb")}>
-              <option value="kg">Kilograms (kg)</option>
-              <option value="lb">Pounds (lb)</option>
-            </SelectNative>
-          </div>
-          <div>
-            <Label>Effort Scale</Label>
-            <SelectNative value={rpeMode} onChange={(e) => setRpeMode(e.target.value as "rpe" | "rir")}>
-              <option value="rpe">RPE (6–10)</option>
-              <option value="rir">RIR (0–4)</option>
-            </SelectNative>
-          </div>
-          <div>
-            <Label>Measurements</Label>
-            <SelectNative value={measUnit} onChange={(e) => setMeasUnit(e.target.value as "cm" | "in")}>
-              <option value="cm">Centimeters (cm)</option>
-              <option value="in">Inches (in)</option>
-            </SelectNative>
-          </div>
-          <div>
-            <Label>Hydration Unit</Label>
-            <SelectNative value={waterUnit} onChange={(e) => setWaterUnit(e.target.value as "ml" | "oz")}>
-              <option value="ml">Milliliters (ml)</option>
-              <option value="oz">Fluid Ounces (oz)</option>
-            </SelectNative>
-          </div>
-          <div>
-            <Label>Default Rest Timer (sec)</Label>
-            <Input type="number" value={defaultRest} onChange={(e) => setDefaultRest(e.target.value)} />
-          </div>
-          <div className="sm:col-span-2">
-            <Label>Profile Bio</Label>
-            <Textarea
-              rows={2}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Training goals, split, or favorite lift..."
-            />
-          </div>
-        </div>
-        <div className="space-y-3 pt-2 border-t border-white/[0.06]">
-          <label className="flex items-center justify-between gap-3 cursor-pointer">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#0085FF]/15 text-[#60A5FA] flex items-center justify-center shrink-0">
-                <Lock className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-white">Private Profile</div>
-                <div className="text-[11px] text-[#6B7280]">
-                  Default new workouts to private and hide your profile & posts from non-friends.
-                </div>
-              </div>
-            </div>
-            <HevySwitch
-              checked={isPrivate}
-              onChange={setIsPrivate}
-              ariaLabel="Private profile"
-            />
-          </label>
-
-          <div className="flex items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-xs text-[#D1D5DB] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={restSound}
-                onChange={(e) => setRestSound(e.target.checked)}
-                className="accent-[#0085FF]"
-              />
-              Play chime when rest timer finishes
-            </label>
-            <Button size="sm" onClick={() => savePrefsMutation.mutate()} disabled={savePrefsMutation.isPending}>
-              Save Preferences
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      {/* Nutrition Targets */}
-      <Card className="p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-white">Daily Nutrition Targets</h2>
-            <p className="text-xs text-[#9CA3AF]">
-              {targetMode === "same"
-                ? "Using one unified calorie and macro target every day."
-                : "Training day targets apply automatically on days you complete a workout."}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setTargetCalcOpen(true)}
-            >
-              <Calculator className="w-3.5 h-3.5" /> Auto-Calculate
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => saveGoalsMutation.mutate()}
-              disabled={saveGoalsMutation.isPending}
-            >
-              Save Targets
-            </Button>
-          </div>
-        </div>
-
-        {/* Mode Switcher */}
-        <SegmentedTabs
-          items={[
-            { id: "same", label: "All Days Same" },
-            { id: "split", label: "Training / Rest Split" },
-          ]}
-          value={targetMode}
-          onChange={(mode) => void handleSetTargetMode(mode)}
-          className="max-w-sm"
-        />
-
-        <div className={cn("grid gap-3", targetMode === "same" ? "grid-cols-1" : "md:grid-cols-3")}>
-          {goalsDraft
-            .filter((g) => (targetMode === "same" ? g.day_type === "default" : true))
-            .map((g) => {
-              const realIdx = goalsDraft.findIndex((row) => row.day_type === g.day_type);
-              return (
-                <div key={g.day_type} className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase text-white">
-                      {targetMode === "same" ? "Daily Target (All Days)" : `${g.day_type} Day`}
-                    </span>
-                    <Badge tone={g.day_type === "training" ? "blue" : g.day_type === "rest" ? "emerald" : "neutral"}>
-                      {Math.round(g.calories_kcal)} kcal
-                    </Badge>
-                  </div>
-                  <div className={cn("grid gap-2", targetMode === "same" ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2")}>
-                    {(
-                      [
-                        ["calories_kcal", "Calories"],
-                        ["protein_g", "Protein (g)"],
-                        ["carbs_g", "Carbs (g)"],
-                        ["fat_g", "Fat (g)"],
-                        ["fiber_g", "Fiber (g)"],
-                        ["sugar_g", "Sugar (g)"],
-                        ["sodium_mg", "Sodium (mg)"],
-                        ["water_ml", "Water (ml)"],
-                      ] as const
-                    ).map(([field, label]) => (
-                      <div key={field}>
-                        <Label className="text-[10px] mb-0.5">{label}</Label>
-                        <Input
-                          type="number"
-                          value={g[field]}
-                          onChange={(e) => {
-                            const val = Number(e.target.value) || 0;
-                            setGoalsDraft((prev) =>
-                              prev.map((row, i) => (i === realIdx ? { ...row, [field]: val } : row))
-                            );
-                          }}
-                          className="h-8 text-xs font-mono px-2"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-        </div>
-      </Card>
-
-      {/* AI Provider Settings */}
-      <Card className="p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#60A5FA]" />
-            <h2 className="text-base font-semibold text-white">AI Meal Parser Provider</h2>
-          </div>
-          <Badge tone={aiData?.effective_configured ? "emerald" : "amber"}>
-            {aiData?.effective_configured
-              ? `${
-                  aiData.effective_source === "user"
-                    ? "Personal"
-                    : aiData.effective_source === "server_admin"
-                    ? "Server Admin"
-                    : "Server Env"
-                }: ${aiData.effective_provider} (${aiData.effective_model})`
-              : "Not Configured"}
-          </Badge>
-        </div>
-
-        {/* Admin: Server-Wide AI Config */}
-        {aiData?.is_admin && (
-          <div className="rounded-xl bg-[#0C0C0E] border border-[#0085FF]/35 p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#0085FF]" />
-                <div>
-                  <div className="text-sm font-semibold text-white">Server-Wide AI Provider (Admin)</div>
-                  <div className="text-[11px] text-[#9CA3AF]">
-                    Shared automatically with all users on this server. API keys are encrypted and never exposed to non-admins.
-                  </div>
-                </div>
-              </div>
-              {aiData.server_source === "admin_db" && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={saveServerAiMutation.isPending}
-                  onClick={() => saveServerAiMutation.mutate({ clear: true })}
-                >
-                  Clear Override
-                </Button>
-              )}
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-3">
-              <div>
-                <Label>Provider</Label>
-                <SelectNative value={srvProvider} onChange={(e) => setSrvProvider(e.target.value as AiProvider)}>
-                  <option value="gemini">Google Gemini API</option>
-                  <option value="openai_compatible">OpenAI-Compatible (OpenAI / OpenRouter / Groq)</option>
-                  <option value="ollama">Local Ollama (Vision / Text)</option>
-                </SelectNative>
-              </div>
-              <div>
-                <Label>Model Name (optional)</Label>
-                <Input
-                  value={srvModel}
-                  onChange={(e) => setSrvModel(e.target.value)}
-                  placeholder={
-                    srvProvider === "gemini"
-                      ? "gemini-2.5-flash"
-                      : srvProvider === "ollama"
-                      ? "llava:latest"
-                      : "gpt-4o-mini"
-                  }
-                />
-              </div>
-              <div>
-                <Label>Base URL (Ollama / custom endpoints)</Label>
-                <Input
-                  value={srvBaseUrl}
-                  onChange={(e) => setSrvBaseUrl(e.target.value)}
-                  placeholder={
-                    srvProvider === "ollama"
-                      ? "http://host.docker.internal:11434"
-                      : "https://api.openai.com/v1"
-                  }
-                />
-              </div>
-              <div>
-                <Label>
-                  Server API Key{" "}
-                  {aiData.server_api_key_preview
-                    ? `(Saved: ${aiData.server_api_key_preview})`
-                    : "(encrypted at rest)"}
-                </Label>
-                <Input
-                  type="password"
-                  value={srvApiKey}
-                  onChange={(e) => setSrvApiKey(e.target.value)}
-                  placeholder={srvProvider === "ollama" ? "Optional for Ollama" : "Paste shared API key"}
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <Button
-                size="sm"
-                onClick={() => saveServerAiMutation.mutate(undefined)}
-                disabled={saveServerAiMutation.isPending}
-              >
-                {saveServerAiMutation.isPending ? "Saving..." : "Save Server AI Config"}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Non-admin status callout */}
-        {!aiData?.is_admin && (
-          <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 text-xs">
-            {aiData?.server_configured ? (
-              <div className="flex items-center justify-between gap-2">
-                <div className="space-y-0.5">
-                  <div className="font-semibold text-[#34D399]">Configured by Server Admin</div>
-                  <div className="text-[#9CA3AF]">
-                    AI meal logging uses <span className="text-white font-mono">{aiData.server_provider}</span> ({aiData.server_model}) automatically — no personal API key required.
-                  </div>
-                </div>
-                {aiData.has_personal_override && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => saveAiMutation.mutate({ reset: true })}
-                  >
-                    Use Server Default
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <div className="text-[#9CA3AF]">
-                No server-wide AI provider is configured yet. Ask your server admin to enable one, or configure your own personal key below.
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Collapsible Personal Override */}
-        <div className="border-t border-white/[0.06] pt-3">
-          <button
-            type="button"
-            onClick={() => setShowPersonalOverride((v) => !v)}
-            className="flex items-center gap-1.5 text-xs font-semibold text-[#9CA3AF] hover:text-white cursor-pointer"
-          >
-            {showPersonalOverride ? (
-              <ChevronDown className="w-3.5 h-3.5" />
-            ) : (
-              <ChevronRight className="w-3.5 h-3.5" />
-            )}
-            Use Personal API Key Override (Optional)
-          </button>
-
-          {showPersonalOverride && (
-            <div className="mt-3 space-y-3">
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <Label>Provider</Label>
-                  <SelectNative value={aiProvider} onChange={(e) => setAiProvider(e.target.value as AiProvider)}>
-                    <option value="gemini">Google Gemini API</option>
-                    <option value="openai_compatible">OpenAI-Compatible (OpenAI / OpenRouter / Groq)</option>
-                    <option value="ollama">Local Ollama (Vision / Text)</option>
-                  </SelectNative>
-                </div>
-                <div>
-                  <Label>Model Name (optional override)</Label>
-                  <Input
-                    value={aiModel}
-                    onChange={(e) => setAiModel(e.target.value)}
-                    placeholder={
-                      aiProvider === "gemini"
-                        ? "gemini-2.5-flash"
-                        : aiProvider === "ollama"
-                        ? "llava:latest"
-                        : "gpt-4o-mini"
-                    }
-                  />
-                </div>
-                <div>
-                  <Label>Base URL</Label>
-                  <Input
-                    value={aiBaseUrl}
-                    onChange={(e) => setAiBaseUrl(e.target.value)}
-                    placeholder={
-                      aiProvider === "ollama"
-                        ? "http://host.docker.internal:11434"
-                        : "https://api.openai.com/v1"
-                    }
-                  />
-                </div>
-                <div>
-                  <Label>
-                    Personal API Key{" "}
-                    {aiData?.has_api_key ? `(Saved: ${aiData.api_key_preview})` : "(encrypted at rest)"}
-                  </Label>
-                  <Input
-                    type="password"
-                    value={aiApiKey}
-                    onChange={(e) => setAiApiKey(e.target.value)}
-                    placeholder={aiProvider === "ollama" ? "Optional for local Ollama" : "Paste personal API key"}
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2">
-                {aiData?.has_personal_override && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={saveAiMutation.isPending}
-                    onClick={() => saveAiMutation.mutate({ reset: true })}
-                  >
-                    Use Server Default
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => saveAiMutation.mutate(undefined)}
-                  disabled={saveAiMutation.isPending}
-                >
-                  Save Personal Override
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-      </Card>
-
-      <HealthConnectCard />
-
-      <WearOsCard />
-
-      <AndroidWidgetsCard />
-
-      <HevyImportExportCard />
-
-      <AppUpdateCard />
-
-      {/* Scoped API Keys & OpenAPI Developer Portal */}
-      <Card className="p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <KeyRound className="w-4 h-4 text-[#10B981]" />
-            <div>
-              <h2 className="text-base font-semibold text-white">Scoped API Keys & AI Coach Access</h2>
-              <p className="text-xs text-[#9CA3AF]">
-                Grant external AI agents, MCP servers, or n8n workflows scoped access to your data.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <a
-              href={resolveApiUrl("/api/docs")}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C1C1E] border border-white/10 px-3 py-1.5 text-xs font-medium text-[#60A5FA] hover:bg-[#262629]"
-            >
-              API Docs <ExternalLink className="w-3 h-3" />
-            </a>
-            <a
-              href={resolveApiUrl("/api/openapi.json")}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C0C0E] border border-white/10 px-3 py-1.5 text-xs font-mono text-[#9CA3AF] hover:text-white"
-            >
-              OpenAPI 3.1
-            </a>
-          </div>
-        </div>
-
-        {/* Create Key Form */}
-        <form
-          className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-4 space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!newKeyName.trim() || selectedScopes.length === 0) return;
-            createKeyMutation.mutate();
-          }}
-        >
-          <div className="flex gap-2">
-            <Input
-              placeholder="Key name (e.g. AI Coach / n8n Sync)"
-              value={newKeyName}
-              onChange={(e) => setNewKeyName(e.target.value)}
-              required
-            />
-            <Button type="submit" size="md" disabled={createKeyMutation.isPending || selectedScopes.length === 0}>
-              <Plus className="w-4 h-4" /> Create
-            </Button>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {API_KEY_SCOPES.map((scope) => {
-              const active = selectedScopes.includes(scope);
+  const renderMenu = () => (
+    <div className="space-y-5">
+      {menuGroups.map((group) => (
+        <section key={group.title} className="space-y-2">
+          <h2 className="px-1 sm:px-0 text-[15px] font-semibold tracking-tight text-white">
+            {group.title}
+          </h2>
+          <div className="-mx-4 sm:mx-0 bg-[#161618] divide-y divide-white/[0.07] border-y border-white/[0.07] sm:rounded-2xl sm:border sm:border-white/[0.07] overflow-hidden">
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const isDesktopSelected = desktopSection === item.id;
               return (
                 <button
-                  key={scope}
+                  key={item.id}
                   type="button"
-                  onClick={() => toggleScope(scope)}
-                  className={`rounded-md px-2.5 py-1 text-[11px] font-mono border cursor-pointer transition-colors ${
-                    active
-                      ? "bg-[#10B981]/20 border-[#10B981]/40 text-[#34D399]"
-                      : "bg-[#161618] border-white/[0.08] text-[#6B7280] hover:text-white"
-                  }`}
+                  onClick={() => setActiveSection(item.id)}
+                  className={cn(
+                    "w-full flex items-center gap-4 px-4 min-h-[56px] py-3.5 text-left transition-colors cursor-pointer hover:bg-white/[0.04] active:bg-white/[0.07]",
+                    isDesktopSelected && "lg:bg-[#0085FF]/12"
+                  )}
                 >
-                  {scope}
+                  <Icon
+                    className={cn(
+                      "w-[21px] h-[21px] shrink-0 stroke-[1.75] transition-colors",
+                      isDesktopSelected ? "text-[#E5E5EA] lg:text-[#0085FF]" : "text-[#E5E5EA]"
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      "flex-1 text-[15px] font-normal truncate",
+                      isDesktopSelected ? "text-[#F5F5F7] lg:text-white lg:font-medium" : "text-[#F5F5F7]"
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                  {item.hint && (
+                    <span className="text-xs text-[#8E8E93] truncate max-w-[120px] shrink-0">
+                      {item.hint}
+                    </span>
+                  )}
+                  <ChevronRight className="w-4 h-4 text-[#6E6E73] shrink-0" />
                 </button>
               );
             })}
           </div>
-        </form>
+        </section>
+      ))}
 
-        {/* Keys List */}
-        <div className="divide-y divide-white/[0.06]">
-          {(keysData?.keys ?? []).map((k) => (
-            <div key={k.id} className="py-3 flex items-center justify-between gap-3">
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-white">{k.name}</span>
-                  <span className="font-mono text-[11px] text-[#6B7280]">{k.key_prefix}••••</span>
-                  {k.revoked_at && <Badge tone="rose">Revoked</Badge>}
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {k.scopes.map((s) => (
-                    <Badge key={s} tone="neutral">
-                      {s}
-                    </Badge>
-                  ))}
-                </div>
+      {/* Sign Out */}
+      <div className="pt-1">
+        <div className="-mx-4 sm:mx-0 bg-[#161618] border-y border-white/[0.07] sm:rounded-2xl sm:border sm:border-white/[0.07] overflow-hidden">
+          <button
+            type="button"
+            onClick={() => void renderSignOut()}
+            className="w-full flex items-center gap-4 px-4 min-h-[54px] py-3 text-left transition-colors cursor-pointer hover:bg-[#EF4444]/10 active:bg-[#EF4444]/15"
+          >
+            <LogOut className="w-[21px] h-[21px] text-[#F87171] shrink-0 stroke-[1.75]" />
+            <span className="flex-1 text-[15px] font-medium text-[#F87171]">Sign Out</span>
+          </button>
+        </div>
+        <div className="text-center text-[11px] font-mono text-[#6E6E73] pt-4 pb-1">
+          Anvil v{APP_VERSION}
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderSectionContent = (section: SettingsSectionId) => {
+    switch (section) {
+      case "profile":
+        return (
+          <Card className="p-5 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-white">Profile</h2>
+                <p className="text-xs text-[#8E8E93]">
+                  How you appear on your workouts, profile, and social feed.
+                </p>
               </div>
-              {!k.revoked_at && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  title="Revoke key"
-                  onClick={async () => {
-                    await apiDelete(`/api/v1/api-keys/${k.id}`);
-                    queryClient.invalidateQueries({ queryKey: ["api-keys"] });
-                    toast("API key revoked", "info");
-                  }}
-                >
-                  <Trash2 className="w-4 h-4 text-[#FB7185]" />
-                </Button>
+              {user?.is_admin && (
+                <Badge tone="blue">
+                  <Shield className="w-3 h-3" /> Server Admin
+                </Badge>
               )}
             </div>
-          ))}
-        </div>
-      </Card>
+
+            <AvatarUploader
+              name={displayName || user?.display_name}
+              value={avatarUrl}
+              onChange={(url) => setAvatarUrl(url)}
+              size="md"
+            />
+
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div>
+                <Label>Display Name</Label>
+                <Input
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Username (@handle)</Label>
+                <Input
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="athlete_name"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <Label>Profile Bio</Label>
+                <Textarea
+                  rows={3}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Training goals, split, or favorite lift..."
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
+              <span className="text-[11px] text-[#6E6E73] truncate">{user?.email}</span>
+              <Button
+                size="sm"
+                onClick={() => saveProfileMutation.mutate()}
+                disabled={saveProfileMutation.isPending}
+              >
+                {saveProfileMutation.isPending ? "Saving..." : "Save Profile"}
+              </Button>
+            </div>
+          </Card>
+        );
+
+      case "privacy":
+        return (
+          <Card className="overflow-hidden divide-y divide-white/[0.07]">
+            <div className="p-5 flex items-center justify-between gap-4">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#0085FF]/15 text-[#60A5FA] flex items-center justify-center shrink-0 mt-0.5">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-white">Private Profile</div>
+                  <p className="text-xs text-[#8E8E93] mt-0.5 leading-relaxed">
+                    Default all newly logged workouts to private and hide your profile and feed posts from non-friends.
+                  </p>
+                </div>
+              </div>
+              <HevySwitch
+                checked={Boolean(user?.is_private)}
+                onChange={(checked) =>
+                  void patchPreference(
+                    { is_private: checked },
+                    checked ? "Profile set to private" : "Profile set to public"
+                  )
+                }
+                ariaLabel="Private profile"
+              />
+            </div>
+
+            <div className="p-5 bg-[#0C0C0E]/60 text-xs text-[#9CA3AF] space-y-2 leading-relaxed">
+              <div className="font-semibold text-[#E5E7EB]">How privacy works on Anvil</div>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>You can still toggle visibility individually when finishing any workout.</li>
+                <li>Private workouts never appear in the public feed and stay visible only to you.</li>
+                <li>Accepted friends can still view your shared workouts if you choose to post them.</li>
+              </ul>
+            </div>
+          </Card>
+        );
+
+      case "workouts":
+        return (
+          <Card className="overflow-hidden divide-y divide-white/[0.07]">
+            <div className="p-5 space-y-3">
+              <div>
+                <h2 className="text-sm font-semibold text-white">Effort Scale</h2>
+                <p className="text-xs text-[#8E8E93] mt-0.5">
+                  Choose whether sets track RPE (Rate of Perceived Exertion) or RIR (Reps in Reserve).
+                </p>
+              </div>
+              <SegmentedTabs
+                items={[
+                  { id: "rpe", label: "RPE (6–10)" },
+                  { id: "rir", label: "RIR (0–4)" },
+                ]}
+                value={user?.rpe_mode ?? "rpe"}
+                onChange={(mode) => {
+                  if (mode === (user?.rpe_mode ?? "rpe")) return;
+                  void patchPreference(
+                    { rpe_mode: mode },
+                    `Effort scale set to ${mode.toUpperCase()}`
+                  );
+                }}
+              />
+            </div>
+
+            <div className="p-5 space-y-3">
+              <div>
+                <h2 className="text-sm font-semibold text-white">Default Rest Timer</h2>
+                <p className="text-xs text-[#8E8E93] mt-0.5">
+                  Used for exercises without a custom rest timer set in the routine.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {REST_PRESETS.map((sec) => {
+                  const active = Number(defaultRest) === sec;
+                  return (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => {
+                        setDefaultRest(String(sec));
+                        saveRestTimerMutation.mutate(sec);
+                      }}
+                      className={cn(
+                        "rounded-lg px-3 py-1.5 text-xs font-mono border cursor-pointer transition-colors",
+                        active
+                          ? "bg-[#0085FF]/15 border-[#0085FF]/40 text-[#60A5FA]"
+                          : "bg-[#1C1C1E] border-white/[0.08] text-[#9CA3AF] hover:text-white"
+                      )}
+                    >
+                      {sec}s
+                    </button>
+                  );
+                })}
+              </div>
+              <form
+                className="flex gap-2 max-w-xs"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  saveRestTimerMutation.mutate(Number(defaultRest) || 90);
+                }}
+              >
+                <Input
+                  type="number"
+                  min={5}
+                  max={900}
+                  value={defaultRest}
+                  onChange={(e) => setDefaultRest(e.target.value)}
+                  className="font-mono"
+                />
+                <Button
+                  type="submit"
+                  size="md"
+                  variant="secondary"
+                  disabled={saveRestTimerMutation.isPending}
+                >
+                  Save
+                </Button>
+              </form>
+            </div>
+
+            <div className="p-5 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-white">Rest Timer Sound</div>
+                <p className="text-xs text-[#8E8E93] mt-0.5">
+                  Play an audio chime when your rest timer reaches zero.
+                </p>
+              </div>
+              <HevySwitch
+                checked={user?.rest_timer_sound ?? true}
+                onChange={(checked) =>
+                  void patchPreference(
+                    { rest_timer_sound: checked },
+                    checked ? "Rest timer chime enabled" : "Rest timer chime muted"
+                  )
+                }
+                ariaLabel="Rest timer sound"
+              />
+            </div>
+          </Card>
+        );
+
+      case "units":
+        return (
+          <Card className="overflow-hidden divide-y divide-white/[0.07]">
+            <div className="p-5 space-y-2.5">
+              <div>
+                <h2 className="text-sm font-semibold text-white">Weight</h2>
+                <p className="text-xs text-[#8E8E93]">
+                  Applies to workouts, plates, volume totals, and body weight.
+                </p>
+              </div>
+              <SegmentedTabs
+                items={[
+                  { id: "kg", label: "Kilograms (kg)" },
+                  { id: "lb", label: "Pounds (lb)" },
+                ]}
+                value={user?.weight_unit ?? "kg"}
+                onChange={(u) => {
+                  if (u === (user?.weight_unit ?? "kg")) return;
+                  void patchPreference({ weight_unit: u }, `Weight unit set to ${u}`);
+                }}
+              />
+            </div>
+
+            <div className="p-5 space-y-2.5">
+              <div>
+                <h2 className="text-sm font-semibold text-white">Body Measurements</h2>
+                <p className="text-xs text-[#8E8E93]">
+                  Used for circumference and body progress tracking.
+                </p>
+              </div>
+              <SegmentedTabs
+                items={[
+                  { id: "cm", label: "Centimeters (cm)" },
+                  { id: "in", label: "Inches (in)" },
+                ]}
+                value={user?.measurement_unit ?? "cm"}
+                onChange={(u) => {
+                  if (u === (user?.measurement_unit ?? "cm")) return;
+                  void patchPreference({ measurement_unit: u }, `Measurements set to ${u}`);
+                }}
+              />
+            </div>
+
+            <div className="p-5 space-y-2.5">
+              <div>
+                <h2 className="text-sm font-semibold text-white">Hydration</h2>
+                <p className="text-xs text-[#8E8E93]">
+                  Displayed on daily water tracking and quick-log buttons.
+                </p>
+              </div>
+              <SegmentedTabs
+                items={[
+                  { id: "ml", label: "Milliliters (ml)" },
+                  { id: "oz", label: "Fluid Ounces (oz)" },
+                ]}
+                value={user?.water_unit ?? "ml"}
+                onChange={(u) => {
+                  if (u === (user?.water_unit ?? "ml")) return;
+                  void patchPreference({ water_unit: u }, `Hydration unit set to ${u}`);
+                }}
+              />
+            </div>
+          </Card>
+        );
+
+      case "nutrition":
+        return (
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-white">Daily Nutrition Targets</h2>
+                <p className="text-xs text-[#9CA3AF]">
+                  {targetMode === "same"
+                    ? "Using one unified calorie and macro target every day."
+                    : "Training day targets apply automatically on days you complete a workout."}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setTargetCalcOpen(true)}
+                >
+                  <Calculator className="w-3.5 h-3.5" /> Auto-Calculate
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => saveGoalsMutation.mutate()}
+                  disabled={saveGoalsMutation.isPending}
+                >
+                  Save Targets
+                </Button>
+              </div>
+            </div>
+
+            <SegmentedTabs
+              items={[
+                { id: "same", label: "All Days Same" },
+                { id: "split", label: "Training / Rest Split" },
+              ]}
+              value={targetMode}
+              onChange={(mode) => void handleSetTargetMode(mode)}
+              className="max-w-sm"
+            />
+
+            <div className={cn("grid gap-3", targetMode === "same" ? "grid-cols-1" : "md:grid-cols-3")}>
+              {goalsDraft
+                .filter((g) => (targetMode === "same" ? g.day_type === "default" : true))
+                .map((g) => {
+                  const realIdx = goalsDraft.findIndex((row) => row.day_type === g.day_type);
+                  return (
+                    <div key={g.day_type} className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold uppercase text-white">
+                          {targetMode === "same" ? "Daily Target (All Days)" : `${g.day_type} Day`}
+                        </span>
+                        <Badge tone={g.day_type === "training" ? "blue" : g.day_type === "rest" ? "emerald" : "neutral"}>
+                          {Math.round(g.calories_kcal)} kcal
+                        </Badge>
+                      </div>
+                      <div className={cn("grid gap-2", targetMode === "same" ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2")}>
+                        {(
+                          [
+                            ["calories_kcal", "Calories"],
+                            ["protein_g", "Protein (g)"],
+                            ["carbs_g", "Carbs (g)"],
+                            ["fat_g", "Fat (g)"],
+                            ["fiber_g", "Fiber (g)"],
+                            ["sugar_g", "Sugar (g)"],
+                            ["sodium_mg", "Sodium (mg)"],
+                            ["water_ml", "Water (ml)"],
+                          ] as const
+                        ).map(([field, label]) => (
+                          <div key={field}>
+                            <Label className="text-[10px] mb-0.5">{label}</Label>
+                            <Input
+                              type="number"
+                              value={g[field]}
+                              onChange={(e) => {
+                                const val = Number(e.target.value) || 0;
+                                setGoalsDraft((prev) =>
+                                  prev.map((row, i) => (i === realIdx ? { ...row, [field]: val } : row))
+                                );
+                              }}
+                              className="h-8 text-xs font-mono px-2"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </Card>
+        );
+
+      case "ai":
+        return (
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#60A5FA]" />
+                <h2 className="text-base font-semibold text-white">AI Meal Parser Provider</h2>
+              </div>
+              <Badge tone={aiData?.effective_configured ? "emerald" : "amber"}>
+                {aiData?.effective_configured
+                  ? `${
+                      aiData.effective_source === "user"
+                        ? "Personal"
+                        : aiData.effective_source === "server_admin"
+                        ? "Server Admin"
+                        : "Server Env"
+                    }: ${aiData.effective_provider} (${aiData.effective_model})`
+                  : "Not Configured"}
+              </Badge>
+            </div>
+
+            {aiData?.is_admin && (
+              <div className="rounded-xl bg-[#0C0C0E] border border-[#0085FF]/35 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-[#0085FF]" />
+                    <div>
+                      <div className="text-sm font-semibold text-white">Server-Wide AI Provider (Admin)</div>
+                      <div className="text-[11px] text-[#9CA3AF]">
+                        Shared automatically with all users on this server. API keys are encrypted and never exposed to non-admins.
+                      </div>
+                    </div>
+                  </div>
+                  {aiData.server_source === "admin_db" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={saveServerAiMutation.isPending}
+                      onClick={() => saveServerAiMutation.mutate({ clear: true })}
+                    >
+                      Clear Override
+                    </Button>
+                  )}
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label>Provider</Label>
+                    <SelectNative value={srvProvider} onChange={(e) => setSrvProvider(e.target.value as AiProvider)}>
+                      <option value="gemini">Google Gemini API</option>
+                      <option value="openai_compatible">OpenAI-Compatible (OpenAI / OpenRouter / Groq)</option>
+                      <option value="ollama">Local Ollama (Vision / Text)</option>
+                    </SelectNative>
+                  </div>
+                  <div>
+                    <Label>Model Name (optional)</Label>
+                    <Input
+                      value={srvModel}
+                      onChange={(e) => setSrvModel(e.target.value)}
+                      placeholder={
+                        srvProvider === "gemini"
+                          ? "gemini-2.5-flash"
+                          : srvProvider === "ollama"
+                          ? "llava:latest"
+                          : "gpt-4o-mini"
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label>Base URL (Ollama / custom endpoints)</Label>
+                    <Input
+                      value={srvBaseUrl}
+                      onChange={(e) => setSrvBaseUrl(e.target.value)}
+                      placeholder={
+                        srvProvider === "ollama"
+                          ? "http://host.docker.internal:11434"
+                          : "https://api.openai.com/v1"
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label>
+                      Server API Key{" "}
+                      {aiData.server_api_key_preview
+                        ? `(Saved: ${aiData.server_api_key_preview})`
+                        : "(encrypted at rest)"}
+                    </Label>
+                    <Input
+                      type="password"
+                      value={srvApiKey}
+                      onChange={(e) => setSrvApiKey(e.target.value)}
+                      placeholder={srvProvider === "ollama" ? "Optional for Ollama" : "Paste shared API key"}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    onClick={() => saveServerAiMutation.mutate(undefined)}
+                    disabled={saveServerAiMutation.isPending}
+                  >
+                    {saveServerAiMutation.isPending ? "Saving..." : "Save Server AI Config"}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {!aiData?.is_admin && (
+              <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 text-xs">
+                {aiData?.server_configured ? (
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <div className="font-semibold text-[#34D399]">Configured by Server Admin</div>
+                      <div className="text-[#9CA3AF]">
+                        AI meal logging uses <span className="text-white font-mono">{aiData.server_provider}</span> ({aiData.server_model}) automatically — no personal API key required.
+                      </div>
+                    </div>
+                    {aiData.has_personal_override && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => saveAiMutation.mutate({ reset: true })}
+                      >
+                        Use Server Default
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-[#9CA3AF]">
+                    No server-wide AI provider is configured yet. Ask your server admin to enable one, or configure your own personal key below.
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="border-t border-white/[0.06] pt-3">
+              <button
+                type="button"
+                onClick={() => setShowPersonalOverride((v) => !v)}
+                className="flex items-center gap-1.5 text-xs font-semibold text-[#9CA3AF] hover:text-white cursor-pointer"
+              >
+                {showPersonalOverride ? (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronRight className="w-3.5 h-3.5" />
+                )}
+                Use Personal API Key Override (Optional)
+              </button>
+
+              {showPersonalOverride && (
+                <div className="mt-3 space-y-3">
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <Label>Provider</Label>
+                      <SelectNative value={aiProvider} onChange={(e) => setAiProvider(e.target.value as AiProvider)}>
+                        <option value="gemini">Google Gemini API</option>
+                        <option value="openai_compatible">OpenAI-Compatible (OpenAI / OpenRouter / Groq)</option>
+                        <option value="ollama">Local Ollama (Vision / Text)</option>
+                      </SelectNative>
+                    </div>
+                    <div>
+                      <Label>Model Name (optional override)</Label>
+                      <Input
+                        value={aiModel}
+                        onChange={(e) => setAiModel(e.target.value)}
+                        placeholder={
+                          aiProvider === "gemini"
+                            ? "gemini-2.5-flash"
+                            : aiProvider === "ollama"
+                            ? "llava:latest"
+                            : "gpt-4o-mini"
+                        }
+                      />
+                    </div>
+                    <div>
+                      <Label>Base URL</Label>
+                      <Input
+                        value={aiBaseUrl}
+                        onChange={(e) => setAiBaseUrl(e.target.value)}
+                        placeholder={
+                          aiProvider === "ollama"
+                            ? "http://host.docker.internal:11434"
+                            : "https://api.openai.com/v1"
+                        }
+                      />
+                    </div>
+                    <div>
+                      <Label>
+                        Personal API Key{" "}
+                        {aiData?.has_api_key ? `(Saved: ${aiData.api_key_preview})` : "(encrypted at rest)"}
+                      </Label>
+                      <Input
+                        type="password"
+                        value={aiApiKey}
+                        onChange={(e) => setAiApiKey(e.target.value)}
+                        placeholder={aiProvider === "ollama" ? "Optional for local Ollama" : "Paste personal API key"}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    {aiData?.has_personal_override && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={saveAiMutation.isPending}
+                        onClick={() => saveAiMutation.mutate({ reset: true })}
+                      >
+                        Use Server Default
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => saveAiMutation.mutate(undefined)}
+                      disabled={saveAiMutation.isPending}
+                    >
+                      Save Personal Override
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </Card>
+        );
+
+      case "wear":
+        return <WearOsCard />;
+
+      case "health":
+        return <HealthConnectCard />;
+
+      case "widgets":
+        return <AndroidWidgetsCard />;
+
+      case "data":
+        return <HevyImportExportCard />;
+
+      case "api":
+        return (
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[#10B981]" />
+                <div>
+                  <h2 className="text-base font-semibold text-white">Scoped API Keys & AI Coach Access</h2>
+                  <p className="text-xs text-[#9CA3AF]">
+                    Grant external AI agents, MCP servers, or n8n workflows scoped access to your data.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={resolveApiUrl("/api/docs")}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C1C1E] border border-white/10 px-3 py-1.5 text-xs font-medium text-[#60A5FA] hover:bg-[#262629]"
+                >
+                  API Docs <ExternalLink className="w-3 h-3" />
+                </a>
+                <a
+                  href={resolveApiUrl("/api/openapi.json")}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C0C0E] border border-white/10 px-3 py-1.5 text-xs font-mono text-[#9CA3AF] hover:text-white"
+                >
+                  OpenAPI 3.1
+                </a>
+              </div>
+            </div>
+
+            <form
+              className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-4 space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newKeyName.trim() || selectedScopes.length === 0) return;
+                createKeyMutation.mutate();
+              }}
+            >
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Key name (e.g. AI Coach / n8n Sync)"
+                  value={newKeyName}
+                  onChange={(e) => setNewKeyName(e.target.value)}
+                  required
+                />
+                <Button type="submit" size="md" disabled={createKeyMutation.isPending || selectedScopes.length === 0}>
+                  <Plus className="w-4 h-4" /> Create
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {API_KEY_SCOPES.map((scope) => {
+                  const active = selectedScopes.includes(scope);
+                  return (
+                    <button
+                      key={scope}
+                      type="button"
+                      onClick={() => toggleScope(scope)}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-mono border cursor-pointer transition-colors ${
+                        active
+                          ? "bg-[#10B981]/20 border-[#10B981]/40 text-[#34D399]"
+                          : "bg-[#161618] border-white/[0.08] text-[#6B7280] hover:text-white"
+                      }`}
+                    >
+                      {scope}
+                    </button>
+                  );
+                })}
+              </div>
+            </form>
+
+            <div className="divide-y divide-white/[0.06]">
+              {(keysData?.keys ?? []).map((k) => (
+                <div key={k.id} className="py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-white">{k.name}</span>
+                      <span className="font-mono text-[11px] text-[#6B7280]">{k.key_prefix}••••</span>
+                      {k.revoked_at && <Badge tone="rose">Revoked</Badge>}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {k.scopes.map((s) => (
+                        <Badge key={s} tone="neutral">
+                          {s}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                  {!k.revoked_at && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      title="Revoke key"
+                      onClick={async () => {
+                        await apiDelete(`/api/v1/api-keys/${k.id}`);
+                        queryClient.invalidateQueries({ queryKey: ["api-keys"] });
+                        toast("API key revoked", "info");
+                      }}
+                    >
+                      <Trash2 className="w-4 h-4 text-[#FB7185]" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
+        );
+
+      case "updates":
+        return <AppUpdateCard />;
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Mobile Hevy-Style Centered Back Header */}
+      <div className="lg:hidden -mx-4 -mt-3.5 px-3 h-12 bg-[#121214] border-b border-white/[0.07] flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => {
+            if (activeSection !== null) {
+              setActiveSection(null);
+            } else {
+              triggerAnvilBack();
+            }
+          }}
+          aria-label={activeSection ? "Back to Settings" : "Back"}
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-[#F5F5F7] hover:bg-white/[0.08] cursor-pointer shrink-0"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <h1 className="text-[16px] font-semibold text-white truncate px-2">
+          {activeSection ? SECTION_TITLES[activeSection] : "Settings"}
+        </h1>
+        <div className="w-9 shrink-0" />
+      </div>
+
+      {/* Desktop Header */}
+      <div className="hidden lg:block">
+        <PageHeader title="Settings" />
+      </div>
+
+      {/* Mobile: Root Menu OR Drill-Down Sub-Page */}
+      <div className="lg:hidden">
+        {activeSection === null ? renderMenu() : renderSectionContent(activeSection)}
+      </div>
+
+      {/* Desktop: Two-Column Menu + Detail Panel */}
+      <div className="hidden lg:grid lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-6 lg:items-start">
+        {renderMenu()}
+        <div className="min-w-0">{renderSectionContent(desktopSection)}</div>
+      </div>
 
       {/* One-time API Key Reveal Modal */}
       <Modal
@@ -824,7 +1333,7 @@ export function SettingsPage() {
   ${getPublicBaseUrl()}/api/v1/workouts/analytics/summary?days=30`}
           </pre>
           <Button className="w-full" onClick={() => setRevealedKey(null)}>
-            I've Saved It
+            I&apos;ve Saved It
           </Button>
         </div>
       </Modal>

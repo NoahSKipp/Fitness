@@ -31,7 +31,7 @@ import { NutritionPage } from "./pages/NutritionPage";
 import { WorkoutPage } from "./pages/WorkoutPage";
 import { SocialPage } from "./pages/SocialPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
-import { SettingsPage } from "./pages/SettingsPage";
+import { SettingsPage, type SettingsSectionId } from "./pages/SettingsPage";
 import { ActiveWorkoutSheet } from "./components/workout/ActiveWorkoutSheet";
 import { ExerciseDetailModal } from "./components/workout/ExerciseDetailModal";
 import { FoodSearchModal } from "./components/nutrition/FoodSearchModal";
@@ -80,6 +80,7 @@ function AnvilApp() {
 
   // Signals into child pages
   const [openRoutineBuilderSignal, setOpenRoutineBuilderSignal] = useState(0);
+  const [settingsInitialSection, setSettingsInitialSection] = useState<SettingsSectionId | null>(null);
 
   const navigateTab = useCallback((next: NavTab) => {
     setActiveTab((prev) => {
@@ -88,6 +89,14 @@ function AnvilApp() {
       return next;
     });
   }, []);
+
+  const openSettingsSection = useCallback(
+    (section: SettingsSectionId) => {
+      setSettingsInitialSection(section);
+      navigateTab("settings");
+    },
+    [navigateTab]
+  );
 
   // Root Android back-button handler (LIFO stack pops modals/sheets/customize mode first)
   useBackHandler(Boolean(user), () => {
@@ -481,6 +490,7 @@ function AnvilApp() {
         activeTab={activeTab}
         onTabChange={navigateTab}
         onOpenQuickActions={() => setQuickActionOpen(true)}
+        onOpenUpdateSettings={() => openSettingsSection("updates")}
         headerAction={
           activeTab === "dashboard" ? (
             <button
@@ -510,7 +520,7 @@ function AnvilApp() {
           />
         )}
         {activeTab === "nutrition" && (
-          <NutritionPage onOpenSettings={() => navigateTab("settings")} />
+          <NutritionPage onOpenSettings={() => openSettingsSection("nutrition")} />
         )}
         {activeTab === "workout" && (
           <WorkoutPage
@@ -521,7 +531,12 @@ function AnvilApp() {
         )}
         {activeTab === "social" && <SocialPage />}
         {activeTab === "analytics" && <AnalyticsPage />}
-        {activeTab === "settings" && <SettingsPage />}
+        {activeTab === "settings" && (
+          <SettingsPage
+            initialSection={settingsInitialSection}
+            onInitialSectionConsumed={() => setSettingsInitialSection(null)}
+          />
+        )}
       </AppShell>
 
       <QuickActionSheet
@@ -545,7 +560,7 @@ function AnvilApp() {
         onOpenChange={setAiMealOpen}
         mealSlot="lunch"
         loggedDate={today}
-        onOpenSettings={() => navigateTab("settings")}
+        onOpenSettings={() => openSettingsSection("ai")}
       />
 
       <BarcodeScannerModal
