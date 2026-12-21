@@ -321,7 +321,7 @@ export function NutritionPage({
             <button
               type="button"
               onClick={() => setTargetCalcOpen(true)}
-              className="inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors bg-[#181E2B] border-white/[0.08] text-[#D1D5DB] hover:border-[#1780EA]/40 hover:text-white"
+              className="inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors bg-[#1C1C1E] border-white/[0.08] text-[#D1D5DB] hover:border-[#0085FF]/40 hover:text-white"
             >
               <span className="w-2 h-2 rounded-full bg-[#34D399]" />
               Daily Target
@@ -334,15 +334,15 @@ export function NutritionPage({
               className={cn(
                 "inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-60",
                 day.day_type === "training"
-                  ? "bg-[#1780EA]/15 border-[#1780EA]/40 text-[#60A5FA]"
-                  : "bg-[#181E2B] border-white/[0.08] text-[#9CA3AF] hover:text-white"
+                  ? "bg-[#0085FF]/15 border-[#0085FF]/40 text-[#60A5FA]"
+                  : "bg-[#1C1C1E] border-white/[0.08] text-[#9CA3AF] hover:text-white"
               )}
               title="Tap to switch between Training and Rest Day targets"
             >
               <span
                 className={cn(
                   "w-2 h-2 rounded-full",
-                  day.day_type === "training" ? "bg-[#1780EA]" : "bg-[#6B7280]"
+                  day.day_type === "training" ? "bg-[#0085FF]" : "bg-[#6B7280]"
                 )}
               />
               {toggleDayTypeMutation.isPending

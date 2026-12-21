@@ -164,7 +164,7 @@ export function HevyImportExportCard() {
             "rounded-xl border-2 border-dashed p-8 text-center cursor-pointer transition-colors",
             dragging
               ? "border-[#3B82F6] bg-[#3B82F6]/10"
-              : "border-white/15 bg-[#0B0E14] hover:border-[#3B82F6]/50"
+              : "border-white/15 bg-[#0C0C0E] hover:border-[#3B82F6]/50"
           )}
         >
           <Upload className="w-7 h-7 text-[#60A5FA] mx-auto mb-2" />
@@ -213,25 +213,25 @@ export function HevyImportExportCard() {
         {preview && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-              <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
                 <div className="text-[10px] uppercase text-[#6B7280]">New Workouts</div>
                 <div className="font-mono text-lg font-bold text-[#34D399] tabular-nums">
                   {preview.workouts_imported}
                 </div>
               </div>
-              <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
                 <div className="text-[10px] uppercase text-[#6B7280]">Duplicates</div>
                 <div className="font-mono text-lg font-bold text-[#FBBF24] tabular-nums">
                   {preview.workouts_skipped_duplicate}
                 </div>
               </div>
-              <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
                 <div className="text-[10px] uppercase text-[#6B7280]">Sets</div>
                 <div className="font-mono text-lg font-bold text-white tabular-nums">
                   {preview.sets_imported}
                 </div>
               </div>
-              <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
                 <div className="text-[10px] uppercase text-[#6B7280]">New Exercises</div>
                 <div className="font-mono text-lg font-bold text-[#60A5FA] tabular-nums">
                   {preview.exercises_created}
@@ -244,7 +244,7 @@ export function HevyImportExportCard() {
                 <div className="text-xs font-semibold text-[#9CA3AF]">
                   Auto-Created Custom Exercises
                 </div>
-                <div className="max-h-36 overflow-y-auto rounded-lg bg-[#0B0E14] border border-white/[0.06] divide-y divide-white/[0.05]">
+                <div className="max-h-36 overflow-y-auto rounded-lg bg-[#0C0C0E] border border-white/[0.06] divide-y divide-white/[0.05]">
                   {preview.created_exercises.map((ex) => (
                     <div key={ex.name} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
                       <span className="text-white truncate">{ex.name}</span>
@@ -262,7 +262,7 @@ export function HevyImportExportCard() {
               <div className="text-xs font-semibold text-[#9CA3AF]">
                 Workouts Detected ({preview.workouts_found})
               </div>
-              <div className="max-h-40 overflow-y-auto rounded-lg bg-[#0B0E14] border border-white/[0.06] divide-y divide-white/[0.05]">
+              <div className="max-h-40 overflow-y-auto rounded-lg bg-[#0C0C0E] border border-white/[0.06] divide-y divide-white/[0.05]">
                 {preview.preview_workouts.slice(0, 20).map((w, idx) => (
                   <div key={idx} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
@@ -320,23 +320,23 @@ export function HevyImportExportCard() {
               Successfully synced your workout history and recalculated PRs.
             </div>
             <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
                 <span className="text-[#6B7280] block">Workouts Imported</span>
                 <span className="font-mono text-base font-bold text-white">{result.workouts_imported}</span>
               </div>
-              <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
                 <span className="text-[#6B7280] block">Duplicates Skipped</span>
                 <span className="font-mono text-base font-bold text-[#FBBF24]">{result.workouts_skipped_duplicate}</span>
               </div>
-              <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
                 <span className="text-[#6B7280] block">Sets Imported</span>
                 <span className="font-mono text-base font-bold text-white">{result.sets_imported}</span>
               </div>
-              <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
                 <span className="text-[#6B7280] block">PRs Recalculated</span>
                 <span className="font-mono text-base font-bold text-[#34D399]">{result.prs_calculated}</span>
               </div>
-              <div className="col-span-2 rounded-lg bg-[#0B0E14] border border-white/[0.06] p-3">
+              <div className="col-span-2 rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-3">
                 <span className="text-[#6B7280] block">Custom Exercises Created</span>
                 <span className="font-mono text-base font-bold text-[#60A5FA]">{result.exercises_created}</span>
               </div>

@@ -83,8 +83,8 @@ public class MainActivity extends BridgeActivity {
 
     @SuppressWarnings("deprecation")
     private void configureEdgeToEdgeInsets() {
-        int bgTop = Color.parseColor("#090B10");
-        int bgBottom = Color.parseColor("#0D1119");
+        int bgTop = Color.parseColor("#121214");
+        int bgBottom = Color.parseColor("#121214");
         Window window = getWindow();
         if (window != null) {
             window.setStatusBarColor(bgTop);

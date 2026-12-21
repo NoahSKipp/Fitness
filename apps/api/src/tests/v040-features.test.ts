@@ -93,7 +93,7 @@ describe("Anvil v0.4.0 Features", () => {
   it("reports version 0.4.x on /health, allows PUT/PATCH/DELETE CORS preflight, and supports PUT/POST day-type", async () => {
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
-    expect(res.json().version).toMatch(/^0\.4\.\d+$/);
+    expect(res.json().version).toMatch(/^\d+\.\d+\.\d+$/);
 
     for (const method of ["PUT", "PATCH", "DELETE"]) {
       const preflight = await app.inject({

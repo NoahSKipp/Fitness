@@ -64,7 +64,7 @@ export function UserAvatar({
         src={avatarUrl}
         alt={name ?? "Athlete"}
         className={cn(
-          "rounded-full object-cover border border-white/15 bg-[#1A2230] shrink-0",
+          "rounded-full object-cover border border-white/15 bg-[#2C2C2E] shrink-0",
           dims,
           className
         )}
@@ -74,7 +74,7 @@ export function UserAvatar({
   return (
     <div
       className={cn(
-        "rounded-full bg-[#1A2230] border border-white/10 flex items-center justify-center font-bold text-[#60A5FA] shrink-0",
+        "rounded-full bg-[#2C2C2E] border border-white/10 flex items-center justify-center font-bold text-[#E5E5EA] shrink-0",
         dims,
         className
       )}
@@ -166,23 +166,23 @@ export function AppShell({
         onClick={() => onTabChange(id)}
         className={cn(
           "relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer",
-          active ? "text-[#60A5FA]" : "text-[#6B7280]"
+          active ? "text-[#0085FF]" : "text-[#8E8E93]"
         )}
       >
         {active && (
-          <span className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-[#1780EA]" />
+          <span className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-[#0085FF]" />
         )}
-        <Icon className={cn("w-5 h-5", active && "text-[#1780EA]")} />
+        <Icon className={cn("w-5 h-5", active && "text-[#0085FF]")} />
         <span>{label}</span>
       </button>
     );
   };
 
   return (
-    <div className="min-h-screen bg-[#090B10] text-[#F3F4F6] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#000000] text-[#F5F5F7] flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/[0.07] bg-[#0D1119]">
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-white/[0.06]">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/[0.07] bg-[#121214]">
+        <div className="flex items-center gap-3 px-5 py-5 border-b border-white/[0.07]">
           <BrandLogo className="w-9 h-9" />
           <BrandWordmark size="md" />
         </div>
@@ -191,7 +191,7 @@ export function AppShell({
           <button
             type="button"
             onClick={onOpenQuickActions}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1780EA] hover:bg-[#268CF5] text-white font-semibold text-sm h-10 shadow-lg shadow-[#1780EA]/25 transition-all active:scale-[0.98] cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#0085FF] hover:bg-[#1A94FF] text-white font-semibold text-sm h-10 shadow-lg shadow-[#0085FF]/20 transition-all active:scale-[0.98] cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             Quick Log
@@ -209,11 +209,11 @@ export function AppShell({
                 className={cn(
                   "w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all cursor-pointer",
                   active
-                    ? "bg-[#1780EA]/15 text-[#60A5FA] shadow-inner"
-                    : "text-[#9CA3AF] hover:text-white hover:bg-white/[0.05]"
+                    ? "bg-[#0085FF]/15 text-[#0085FF]"
+                    : "text-[#8E8E93] hover:text-white hover:bg-white/[0.05]"
                 )}
               >
-                <Icon className={cn("w-4 h-4", active ? "text-[#1780EA]" : "text-[#6B7280]")} />
+                <Icon className={cn("w-4 h-4", active ? "text-[#0085FF]" : "text-[#71717A]")} />
                 {item.label}
               </button>
             );
@@ -224,7 +224,7 @@ export function AppShell({
           <div className="px-3 pb-3">
             <button
               onClick={openSheet}
-              className="w-full flex items-center justify-between rounded-xl bg-[#1780EA] px-3.5 py-3 text-left text-white hover:bg-[#268CF5] transition-colors cursor-pointer shadow-lg shadow-[#1780EA]/25"
+              className="w-full flex items-center justify-between rounded-xl bg-[#0085FF] px-3.5 py-3 text-left text-white hover:bg-[#1A94FF] transition-colors cursor-pointer shadow-lg shadow-[#0085FF]/25"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-[11px] font-medium text-blue-100">
@@ -232,7 +232,7 @@ export function AppShell({
                 </div>
                 <div className="truncate text-sm font-semibold">{workout.title}</div>
               </div>
-              <span className="font-mono text-xs font-semibold tabular-nums bg-black/20 rounded-md px-2 py-1">
+              <span className="font-mono text-xs font-semibold tabular-nums bg-black/25 rounded-md px-2 py-1">
                 {formatDuration(elapsed)}
               </span>
             </button>
@@ -242,14 +242,14 @@ export function AppShell({
         <button
           type="button"
           onClick={() => onTabChange("social")}
-          className="border-t border-white/[0.06] px-4 py-3.5 flex items-center gap-3 text-left hover:bg-white/[0.04] transition-colors cursor-pointer"
+          className="border-t border-white/[0.07] px-4 py-3.5 flex items-center gap-3 text-left hover:bg-white/[0.04] transition-colors cursor-pointer"
         >
           <UserAvatar name={user?.display_name} avatarUrl={user?.avatar_url} size="sm" />
           <div className="min-w-0">
             <div className="truncate text-xs font-semibold text-white">
               {user?.display_name ?? "Athlete"}
             </div>
-            <div className="truncate text-[11px] text-[#6B7280]">
+            <div className="truncate text-[11px] text-[#8E8E93]">
               {user?.username ? `@${user.username}` : user?.email}
             </div>
           </div>
@@ -259,7 +259,7 @@ export function AppShell({
       {/* Main Content */}
       <main className="flex-1 lg:pl-64 min-h-screen flex flex-col">
         {/* Mobile Top Brand Header */}
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2 bg-[#090B10]/92 backdrop-blur-md border-b border-white/[0.06] safe-pt">
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2 bg-[#121214]/95 backdrop-blur-md border-b border-white/[0.07] safe-pt">
           <button
             type="button"
             onClick={() => onTabChange("dashboard")}
@@ -278,8 +278,8 @@ export function AppShell({
               className={cn(
                 "w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer",
                 activeTab === "analytics"
-                  ? "bg-[#1780EA]/20 text-[#60A5FA]"
-                  : "text-[#9CA3AF] hover:text-white hover:bg-white/[0.06]"
+                  ? "bg-[#0085FF]/20 text-[#0085FF]"
+                  : "text-[#8E8E93] hover:text-white hover:bg-white/[0.06]"
               )}
             >
               <BarChart3 className="w-[18px] h-[18px]" />
@@ -291,25 +291,25 @@ export function AppShell({
               className={cn(
                 "flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 border transition-colors cursor-pointer ml-0.5",
                 activeTab === "settings"
-                  ? "border-[#1780EA] bg-[#1780EA]/15"
-                  : "border-white/10 bg-[#11151E] hover:border-white/20"
+                  ? "border-[#0085FF] bg-[#0085FF]/15"
+                  : "border-white/10 bg-[#1C1C1E] hover:border-white/20"
               )}
             >
               <UserAvatar name={user?.display_name} avatarUrl={user?.avatar_url} size="xs" />
-              <Settings className="w-3.5 h-3.5 text-[#9CA3AF]" />
+              <Settings className="w-3.5 h-3.5 text-[#8E8E93]" />
             </button>
           </div>
         </header>
 
         {/* Dismissible In-App Update Banner */}
         {availableTag && (
-          <div className="bg-[#1780EA]/15 border-b border-[#1780EA]/35 px-4 py-2 flex items-center justify-between gap-3">
+          <div className="bg-[#0085FF]/15 border-b border-[#0085FF]/35 px-4 py-2 flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => onTabChange("settings")}
               className="flex items-center gap-2 text-xs text-[#93C5FD] hover:text-white cursor-pointer text-left min-w-0"
             >
-              <Download className="w-3.5 h-3.5 shrink-0 text-[#60A5FA]" />
+              <Download className="w-3.5 h-3.5 shrink-0 text-[#0085FF]" />
               <span className="truncate">
                 Update <strong className="font-mono text-white">{availableTag}</strong> is available — tap to update in Settings
               </span>
@@ -318,7 +318,7 @@ export function AppShell({
               type="button"
               aria-label="Dismiss update banner"
               onClick={dismissBanner}
-              className="p-1 text-[#9CA3AF] hover:text-white cursor-pointer shrink-0"
+              className="p-1 text-[#8E8E93] hover:text-white cursor-pointer shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -340,7 +340,7 @@ export function AppShell({
         <div className="lg:hidden fixed bottom-[76px] inset-x-3 z-40">
           <button
             onClick={openSheet}
-            className="w-full flex items-center justify-between rounded-xl bg-[#1780EA] px-4 py-3 text-white shadow-2xl shadow-[#1780EA]/40 active:scale-[0.99] transition-transform cursor-pointer"
+            className="w-full flex items-center justify-between rounded-xl bg-[#0085FF] hover:bg-[#1A94FF] px-4 py-3 text-white shadow-2xl shadow-[#0085FF]/35 active:scale-[0.99] transition-all cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-2 h-2 rounded-full bg-[#34D399] animate-pulse shrink-0" />
@@ -362,7 +362,7 @@ export function AppShell({
       )}
 
       {/* Mobile Bottom Tab Bar with Raised Center + FAB */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/[0.07] bg-[#0D1119]/95 backdrop-blur-md safe-pb">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/[0.07] bg-[#121214]/95 backdrop-blur-md safe-pb">
         <div className="grid grid-cols-5 h-16 items-stretch">
           {renderMobileNavBtn("dashboard", "Home", LayoutDashboard)}
           {renderMobileNavBtn("nutrition", "Nutrition", Utensils)}
@@ -372,7 +372,7 @@ export function AppShell({
               type="button"
               onClick={onOpenQuickActions}
               aria-label="Quick actions"
-              className="-mt-6 w-14 h-14 rounded-full bg-[#1780EA] hover:bg-[#268CF5] text-white border-4 border-[#090B10] shadow-xl shadow-[#1780EA]/45 flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+              className="-mt-6 w-14 h-14 rounded-full bg-[#0085FF] hover:bg-[#1A94FF] text-white border-4 border-[#000000] shadow-xl shadow-[#0085FF]/40 flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
             >
               <Plus className="w-7 h-7 stroke-[2.75]" />
             </button>

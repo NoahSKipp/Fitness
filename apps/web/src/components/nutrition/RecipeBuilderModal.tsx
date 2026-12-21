@@ -140,7 +140,7 @@ export function RecipeBuilderModal({
           </div>
 
           {/* Live Per-Serving Summary */}
-          <div className="grid grid-cols-4 gap-2 text-center rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3">
+          <div className="grid grid-cols-4 gap-2 text-center rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
             <div>
               <div className="text-[10px] uppercase text-[#6B7280]">Per Serving</div>
               <div className="font-mono text-sm font-bold text-white tabular-nums">
@@ -173,7 +173,7 @@ export function RecipeBuilderModal({
             {ingredients.map((item, idx) => (
               <div
                 key={`${item.food.id}-${idx}`}
-                className="flex items-center justify-between gap-2 rounded-lg bg-[#0B0E14] border border-white/[0.06] px-2.5 py-2"
+                className="flex items-center justify-between gap-2 rounded-lg bg-[#0C0C0E] border border-white/[0.06] px-2.5 py-2"
               >
                 <button
                   type="button"
@@ -187,7 +187,7 @@ export function RecipeBuilderModal({
                       className="w-8 h-8 rounded-md bg-white object-contain p-0.5 shrink-0"
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-md bg-[#1A2230] flex items-center justify-center text-[#60A5FA] shrink-0">
+                    <div className="w-8 h-8 rounded-md bg-[#1C1C1E] flex items-center justify-center text-[#60A5FA] shrink-0">
                       <Utensils className="w-3.5 h-3.5" />
                     </div>
                   )}
@@ -247,11 +247,11 @@ export function RecipeBuilderModal({
                 <ScanBarcode className="w-4 h-4 text-[#22D3EE]" /> Scan
               </Button>
             </div>
-            <div className="max-h-44 overflow-y-auto rounded-lg border border-white/[0.06] bg-[#0B0E14] divide-y divide-white/[0.05]">
+            <div className="max-h-44 overflow-y-auto rounded-lg border border-white/[0.06] bg-[#0C0C0E] divide-y divide-white/[0.05]">
               {(foodsData?.foods ?? []).slice(0, 15).map((f) => (
                 <div
                   key={f.id}
-                  className="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-[#1A2230]"
+                  className="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-[#1C1C1E]"
                 >
                   <button
                     type="button"
@@ -265,7 +265,7 @@ export function RecipeBuilderModal({
                         className="w-7 h-7 rounded bg-white object-contain p-0.5 shrink-0"
                       />
                     ) : (
-                      <div className="w-7 h-7 rounded bg-[#1A2230] flex items-center justify-center text-[#6B7280] shrink-0">
+                      <div className="w-7 h-7 rounded bg-[#1C1C1E] flex items-center justify-center text-[#6B7280] shrink-0">
                         <Utensils className="w-3 h-3" />
                       </div>
                     )}
@@ -274,7 +274,7 @@ export function RecipeBuilderModal({
                   <button
                     type="button"
                     onClick={() => addIngredient(f, 1)}
-                    className="flex items-center gap-1 text-[#60A5FA] hover:text-white shrink-0 cursor-pointer px-2 py-1 rounded bg-[#1780EA]/10"
+                    className="flex items-center gap-1 text-[#60A5FA] hover:text-white shrink-0 cursor-pointer px-2 py-1 rounded bg-[#0085FF]/10"
                   >
                     <Plus className="w-3 h-3" /> {Math.round(f.calories_kcal)}
                   </button>

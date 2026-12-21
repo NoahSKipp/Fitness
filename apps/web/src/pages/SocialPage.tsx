@@ -40,6 +40,7 @@ import {
   Button,
   Card,
   EmptyState,
+  HevySwitch,
   Input,
   Label,
   Modal,
@@ -218,7 +219,7 @@ function WorkoutPostCard({
                 "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border cursor-pointer transition-colors",
                 post.visibility === "private"
                   ? "bg-amber-500/15 border-amber-500/30 text-amber-300 hover:bg-amber-500/25"
-                  : "bg-[#1780EA]/15 border-[#1780EA]/30 text-[#60A5FA] hover:bg-[#1780EA]/25"
+                  : "bg-[#0085FF]/15 border-[#0085FF]/30 text-[#60A5FA] hover:bg-[#0085FF]/25"
               )}
             >
               {post.visibility === "private" ? (
@@ -266,7 +267,7 @@ function WorkoutPostCard({
 
       {/* Photo */}
       {post.photo_url && (
-        <div className="rounded-xl overflow-hidden border border-white/[0.08] bg-[#090B10]">
+        <div className="rounded-xl overflow-hidden border border-white/[0.08] bg-[#000000]">
           <img
             src={post.photo_url}
             alt={post.title}
@@ -278,7 +279,7 @@ function WorkoutPostCard({
 
       {/* Linked Workout Summary */}
       {post.workout && (
-        <div className="rounded-xl bg-[#0D1119] border border-white/[0.07] p-3.5 space-y-3">
+        <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.07] p-3.5 space-y-3">
           <div className={cn("grid gap-2 text-center", post.workout.avg_heart_rate_bpm ? "grid-cols-4" : "grid-cols-3")}>
             <div>
               <div className="text-[10px] uppercase text-[#6B7280]">Time</div>
@@ -413,7 +414,7 @@ function WorkoutPostCard({
           {displayedComments.map((c) => (
             <div
               key={c.id}
-              className="flex items-start justify-between gap-2 rounded-lg bg-[#0B0E14] px-3 py-2 text-xs"
+              className="flex items-start justify-between gap-2 rounded-lg bg-[#0C0C0E] px-3 py-2 text-xs"
             >
               <div className="flex items-start gap-2 min-w-0">
                 <UserAvatar
@@ -635,8 +636,8 @@ export function SocialPage() {
                 className={cn(
                   "rounded-full px-3 py-1 text-xs font-medium border transition-colors cursor-pointer",
                   feedScope === s.id
-                    ? "bg-[#1780EA]/20 border-[#1780EA]/45 text-[#93C5FD]"
-                    : "bg-[#11151E] border-white/[0.07] text-[#9CA3AF] hover:text-white"
+                    ? "bg-[#0085FF]/20 border-[#0085FF]/45 text-[#93C5FD]"
+                    : "bg-[#161618] border-white/[0.07] text-[#9CA3AF] hover:text-white"
                 )}
               >
                 {s.label}
@@ -693,7 +694,7 @@ export function SocialPage() {
                 (searchResults?.users ?? []).map((u) => (
                   <div
                     key={u.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14] border border-white/[0.06] px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-3 py-2.5"
                   >
                     <button
                       type="button"
@@ -720,14 +721,14 @@ export function SocialPage() {
           )}
 
           {(friendsData?.incoming_requests ?? []).length > 0 && (
-            <Card className="p-4 space-y-2.5 border-[#1780EA]/35">
+            <Card className="p-4 space-y-2.5 border-[#0085FF]/35">
               <div className="text-xs font-semibold uppercase tracking-wider text-[#60A5FA]">
                 Incoming Requests ({friendsData!.incoming_requests.length})
               </div>
               {friendsData!.incoming_requests.map((req) => (
                 <div
                   key={req.friendship_id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0C0C0E] px-3 py-2.5"
                 >
                   <button
                     type="button"
@@ -777,7 +778,7 @@ export function SocialPage() {
               friendsData!.friends.map((f) => (
                 <div
                   key={f.friendship_id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14] border border-white/[0.06] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-3 py-2.5"
                 >
                   <button
                     type="button"
@@ -818,7 +819,7 @@ export function SocialPage() {
               {friendsData!.outgoing_requests.map((req) => (
                 <div
                   key={req.friendship_id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0C0C0E] px-3 py-2.5"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <UserAvatar
@@ -853,7 +854,7 @@ export function SocialPage() {
               {friendsData!.discover.map((u) => (
                 <div
                   key={u.id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14] border border-white/[0.06] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-3 py-2.5"
                 >
                   <button
                     type="button"
@@ -914,9 +915,9 @@ export function SocialPage() {
               />
             </div>
 
-            <label className="flex items-center justify-between gap-3 rounded-xl bg-[#0D1119] border border-white/[0.06] p-3 cursor-pointer">
+            <label className="flex items-center justify-between gap-3 rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3 cursor-pointer">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[#1780EA]/15 text-[#60A5FA] flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-[#0085FF]/15 text-[#60A5FA] flex items-center justify-center shrink-0">
                   <Lock className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -926,23 +927,11 @@ export function SocialPage() {
                   </div>
                 </div>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={profPrivate}
-                onClick={() => setProfPrivate((v) => !v)}
-                className={cn(
-                  "relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors cursor-pointer",
-                  profPrivate ? "bg-[#1780EA]" : "bg-[#222B3D]"
-                )}
-              >
-                <span
-                  className={cn(
-                    "pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform",
-                    profPrivate ? "translate-x-5" : "translate-x-0"
-                  )}
-                />
-              </button>
+              <HevySwitch
+                checked={profPrivate}
+                onChange={setProfPrivate}
+                ariaLabel="Private profile"
+              />
             </label>
 
             <div className="flex justify-end">
@@ -989,13 +978,13 @@ export function SocialPage() {
                     <YAxis stroke="#6B7280" fontSize={11} allowDecimals={false} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#11151E",
+                        backgroundColor: "#161618",
                         border: "1px solid rgba(255,255,255,0.12)",
                         borderRadius: "8px",
                         fontSize: "12px",
                       }}
                     />
-                    <Bar dataKey="workouts" fill="#1780EA" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="workouts" fill="#0085FF" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -1097,7 +1086,7 @@ export function SocialPage() {
             </div>
 
             {viewedProfile.profile_locked ? (
-              <div className="rounded-2xl bg-[#0D1119] border border-white/[0.07] p-8 text-center space-y-2">
+              <div className="rounded-2xl bg-[#0C0C0E] border border-white/[0.07] p-8 text-center space-y-2">
                 <div className="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-300 flex items-center justify-center mx-auto">
                   <Lock className="w-5 h-5" />
                 </div>
@@ -1109,25 +1098,25 @@ export function SocialPage() {
             ) : (
               <>
                 <div className="grid grid-cols-4 gap-2 text-center">
-                  <div className="rounded-xl bg-[#0D1119] border border-white/[0.06] p-2.5">
+                  <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-2.5">
                     <div className="text-[10px] text-[#6B7280]">Workouts</div>
                     <div className="font-mono text-sm font-bold text-white tabular-nums">
                       {viewedProfile.stats.total_workouts}
                     </div>
                   </div>
-                  <div className="rounded-xl bg-[#0D1119] border border-white/[0.06] p-2.5">
+                  <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-2.5">
                     <div className="text-[10px] text-[#6B7280]">Volume</div>
                     <div className="font-mono text-sm font-bold text-white tabular-nums">
                       {Math.round(formatWeight(viewedProfile.stats.total_volume_kg, weightUnit)).toLocaleString()}
                     </div>
                   </div>
-                  <div className="rounded-xl bg-[#0D1119] border border-white/[0.06] p-2.5">
+                  <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-2.5">
                     <div className="text-[10px] text-[#6B7280]">Friends</div>
                     <div className="font-mono text-sm font-bold text-white tabular-nums">
                       {viewedProfile.stats.friends_count}
                     </div>
                   </div>
-                  <div className="rounded-xl bg-[#0D1119] border border-white/[0.06] p-2.5">
+                  <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-2.5">
                     <div className="text-[10px] text-[#6B7280]">This Week</div>
                     <div className="font-mono text-sm font-bold text-[#34D399] tabular-nums">
                       {viewedProfile.stats.weekly_workouts}

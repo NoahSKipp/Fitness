@@ -130,10 +130,10 @@ export function AuthPage() {
 
         {/* Server URL Card (shown in Android APK) */}
         {native && (
-          <Card className="p-4 space-y-3 bg-[#0B0E14] border-[#1780EA]/30">
+          <Card className="p-4 space-y-3 bg-[#0C0C0E] border-[#0085FF]/30">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                <Server className="w-4 h-4 text-[#1780EA]" />
+                <Server className="w-4 h-4 text-[#0085FF]" />
                 Server URL
               </div>
               {connectedUrl && (
@@ -171,12 +171,12 @@ export function AuthPage() {
           </Card>
         )}
 
-        <Card className="p-6 space-y-5 bg-[#0B0E14] border-white/10">
+        <Card className="p-6 space-y-5 bg-[#0C0C0E] border-white/10">
           {authentikEnabled && (
             <div className="space-y-4">
               <Button
                 type="button"
-                className="w-full bg-[#1780EA] hover:bg-[#1E8BFF] text-white font-semibold"
+                className="w-full bg-[#0085FF] hover:bg-[#1E8BFF] text-white font-semibold"
                 onClick={handleAuthentikLogin}
               >
                 <ShieldCheck className="w-4 h-4" />
@@ -200,7 +200,7 @@ export function AuthPage() {
                   clearExternalError();
                 }}
                 className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                  mode === "login" ? "bg-[#1780EA] text-white" : "text-[#9CA3AF] hover:text-white"
+                  mode === "login" ? "bg-[#0085FF] text-white" : "text-[#9CA3AF] hover:text-white"
                 }`}
               >
                 Sign In
@@ -213,7 +213,7 @@ export function AuthPage() {
                   clearExternalError();
                 }}
                 className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                  mode === "register" ? "bg-[#1780EA] text-white" : "text-[#9CA3AF] hover:text-white"
+                  mode === "register" ? "bg-[#0085FF] text-white" : "text-[#9CA3AF] hover:text-white"
                 }`}
               >
                 Create Account

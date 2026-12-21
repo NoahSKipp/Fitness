@@ -135,7 +135,7 @@ export function HealthConnectCard() {
       </div>
 
       {!native ? (
-        <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3.5 flex items-start gap-3 text-xs text-[#9CA3AF]">
+        <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 flex items-start gap-3 text-xs text-[#9CA3AF]">
           <Smartphone className="w-4 h-4 text-[#60A5FA] shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div>
@@ -173,7 +173,7 @@ export function HealthConnectCard() {
             </Button>
           </div>
 
-          <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3.5 space-y-2">
+          <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 space-y-2">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
               Auto-Write to Health Connect
             </div>
@@ -189,7 +189,7 @@ export function HealthConnectCard() {
                     type="checkbox"
                     checked={prefs[key]}
                     onChange={() => togglePref(key)}
-                    className="accent-[#1780EA]"
+                    className="accent-[#0085FF]"
                   />
                   <span>{label}</span>
                 </label>
@@ -208,19 +208,19 @@ export function HealthConnectCard() {
 
       {summary?.today && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-2.5">
+          <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-2.5">
             <div className="text-[10px] text-[#6B7280] uppercase">Steps</div>
             <div className="font-mono text-sm font-bold text-white tabular-nums">
               {summary.today.steps.toLocaleString()}
             </div>
           </div>
-          <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-2.5">
+          <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-2.5">
             <div className="text-[10px] text-[#6B7280] uppercase">Active kcal</div>
             <div className="font-mono text-sm font-bold text-white tabular-nums">
               {summary.today.active_calories_kcal.toLocaleString()}
             </div>
           </div>
-          <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-2.5">
+          <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-2.5">
             <div className="text-[10px] text-[#6B7280] uppercase">Sleep</div>
             <div className="font-mono text-sm font-bold text-white tabular-nums">
               {summary.today.sleep_minutes > 0
@@ -228,7 +228,7 @@ export function HealthConnectCard() {
                 : "—"}
             </div>
           </div>
-          <div className="rounded-lg bg-[#0B0E14] border border-white/[0.06] p-2.5">
+          <div className="rounded-lg bg-[#0C0C0E] border border-white/[0.06] p-2.5">
             <div className="text-[10px] text-[#6B7280] uppercase">Resting HR</div>
             <div className="font-mono text-sm font-bold text-white tabular-nums">
               {summary.today.resting_heart_rate_bpm

@@ -190,7 +190,7 @@ export function AiMealParserModal({
     >
       <div className="space-y-4 font-nutrition">
         {aiStatus && (
-          <div className="flex items-center justify-between gap-2 rounded-lg bg-[#0B0E14] border border-white/[0.06] px-3 py-1.5 text-[11px]">
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-[#0C0C0E] border border-white/[0.06] px-3 py-1.5 text-[11px]">
             <span className="text-[#9CA3AF]">AI Backend</span>
             {aiStatus.effective_configured ? (
               <Badge tone="emerald">
@@ -223,7 +223,7 @@ export function AiMealParserModal({
                   "rounded-xl py-2.5 text-xs font-semibold border cursor-pointer transition-colors",
                   mode === "text"
                     ? "bg-[#2563EB]/20 border-[#3B82F6]/50 text-[#93C5FD]"
-                    : "bg-[#0B0E14] border-white/[0.08] text-[#9CA3AF] hover:text-white"
+                    : "bg-[#0C0C0E] border-white/[0.08] text-[#9CA3AF] hover:text-white"
                 )}
               >
                 Text / Voice Dictation
@@ -235,7 +235,7 @@ export function AiMealParserModal({
                   "rounded-xl py-2.5 text-xs font-semibold border cursor-pointer transition-colors flex items-center justify-center gap-1.5",
                   mode === "image"
                     ? "bg-[#2563EB]/20 border-[#3B82F6]/50 text-[#93C5FD]"
-                    : "bg-[#0B0E14] border-white/[0.08] text-[#9CA3AF] hover:text-white"
+                    : "bg-[#0C0C0E] border-white/[0.08] text-[#9CA3AF] hover:text-white"
                 )}
               >
                 <Camera className="w-3.5 h-3.5" /> Snap / Upload Photo
@@ -287,7 +287,7 @@ export function AiMealParserModal({
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
-                    className="w-full rounded-xl border-2 border-dashed border-white/15 bg-[#0B0E14] py-10 flex flex-col items-center gap-2 text-[#9CA3AF] hover:text-white hover:border-[#3B82F6]/40 cursor-pointer transition-colors"
+                    className="w-full rounded-xl border-2 border-dashed border-white/15 bg-[#0C0C0E] py-10 flex flex-col items-center gap-2 text-[#9CA3AF] hover:text-white hover:border-[#3B82F6]/40 cursor-pointer transition-colors"
                   >
                     <Camera className="w-8 h-8 text-[#60A5FA]" />
                     <span className="text-sm font-medium">Tap to take photo or choose image</span>
@@ -364,7 +364,7 @@ export function AiMealParserModal({
                 <div
                   key={idx}
                   className={cn(
-                    "rounded-xl bg-[#0B0E14] border p-3 space-y-2.5",
+                    "rounded-xl bg-[#0C0C0E] border p-3 space-y-2.5",
                     item.selected ? "border-white/12" : "border-white/5 opacity-50"
                   )}
                 >

@@ -84,7 +84,7 @@ export function PlateCalculatorModal({
         </div>
 
         {/* Visual Barbell Sleeve */}
-        <div className="rounded-xl bg-[#0B0E14] border border-white/[0.08] px-4 py-6">
+        <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.08] px-4 py-6">
           <div className="flex items-center justify-center min-h-[112px]">
             {/* Left collar/bar */}
             <div className="h-3 w-10 bg-gradient-to-b from-[#9CA3AF] to-[#4B5563] rounded-l-sm" />
@@ -92,11 +92,11 @@ export function PlateCalculatorModal({
             {/* Plates (heaviest inside) */}
             <div className="flex items-center gap-1">
               {flatPlates.length === 0 ? (
-                <span className="text-xs text-[#6B7280] px-3">Empty bar</span>
+                <span className="text-xs text-[#8E8E93] px-3">Empty bar</span>
               ) : (
                 flatPlates.map((plate, idx) => {
                   const style = PLATE_COLORS[plate] ?? {
-                    bg: "#60A5FA",
+                    bg: "#0085FF",
                     h: "h-14",
                     text: "text-white",
                   };
@@ -115,13 +115,13 @@ export function PlateCalculatorModal({
             {/* Sleeve end */}
             <div className="h-3 w-12 bg-gradient-to-b from-[#9CA3AF] to-[#4B5563] rounded-r-sm ml-0.5" />
           </div>
-          <div className="text-center text-xs text-[#9CA3AF] mt-3 tabular-nums">
+          <div className="text-center text-xs text-[#8E8E93] mt-3 tabular-nums">
             Showing <span className="text-white font-semibold">one side</span> ({result.perSideTotal} {unit} per side + {barWeight} {unit} bar)
           </div>
         </div>
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#9CA3AF]">
+          <div className="flex items-center justify-between text-xs text-[#8E8E93]">
             <span>Achievable Total</span>
             <span className="font-mono text-sm font-semibold text-white tabular-nums">
               {result.achievableWeight} {unit}
@@ -136,9 +136,9 @@ export function PlateCalculatorModal({
             {result.perSide.map((p) => (
               <div
                 key={p.plate}
-                className="flex items-center gap-1.5 rounded-lg bg-[#1A2230] border border-white/8 px-3 py-1.5 text-xs font-mono tabular-nums"
+                className="flex items-center gap-1.5 rounded-lg bg-[#1C1C1E] border border-white/8 px-3 py-1.5 text-xs font-mono tabular-nums"
               >
-                <span className="text-[#60A5FA] font-bold">{p.count}×</span>
+                <span className="text-[#0085FF] font-bold">{p.count}×</span>
                 <span className="text-white">
                   {p.plate} {unit}
                 </span>

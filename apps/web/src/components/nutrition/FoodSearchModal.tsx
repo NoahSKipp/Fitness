@@ -194,7 +194,7 @@ export function FoodSearchModal({
       fullScreenMobile
     >
       <div className="space-y-4 font-nutrition">
-        <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#0B0E14] p-1 border border-white/[0.06]">
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#0C0C0E] p-1 border border-white/[0.06]">
           {[
             { id: "search", label: "Search" },
             { id: "recipes", label: "Recipes" },
@@ -219,10 +219,10 @@ export function FoodSearchModal({
         </div>
 
         {selectedFood ? (
-          <div className="rounded-xl bg-[#0B0E14] border border-[#3B82F6]/30 p-4 space-y-4">
+          <div className="rounded-xl bg-[#0C0C0E] border border-[#3B82F6]/30 p-4 space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-12 h-12 rounded-xl bg-[#121721] border border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#161618] border border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
                   {selectedFood.image_url && !failedImgs[selectedFood.id] ? (
                     <img
                       src={selectedFood.image_url}
@@ -257,7 +257,7 @@ export function FoodSearchModal({
             </div>
 
             {supportsGrams && (
-              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#121721] p-1 border border-white/[0.06]">
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#161618] p-1 border border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => setMeasureMode("servings")}
@@ -352,7 +352,7 @@ export function FoodSearchModal({
                 { label: "Carbs", val: (selectedFood.carbs_g * mult).toFixed(1), unit: "g", color: "text-[#FBBF24]" },
                 { label: "Fat", val: (selectedFood.fat_g * mult).toFixed(1), unit: "g", color: "text-[#FB7185]" },
               ].map((m) => (
-                <div key={m.label} className="rounded-lg bg-[#121721] p-2.5 border border-white/[0.06]">
+                <div key={m.label} className="rounded-lg bg-[#161618] p-2.5 border border-white/[0.06]">
                   <div className="text-[10px] text-[#6B7280] uppercase">{m.label}</div>
                   <div className={cn("font-mono text-sm font-bold tabular-nums mt-0.5", m.color ?? "text-white")}>
                     {m.val}
@@ -424,7 +424,7 @@ export function FoodSearchModal({
               </SelectNative>
             </div>
 
-            <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-white/[0.06] bg-[#0B0E14] divide-y divide-white/[0.06]">
+            <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-white/[0.06] bg-[#0C0C0E] divide-y divide-white/[0.06]">
               {isFetching && displayedFoods.length === 0 ? (
                 <div className="p-6 text-center text-xs text-[#9CA3AF]">Searching databases...</div>
               ) : displayedFoods.length === 0 ? (
@@ -437,7 +437,7 @@ export function FoodSearchModal({
                 displayedFoods.map((f) => (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-[#1A2230] transition-colors"
+                    className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-[#1C1C1E] transition-colors"
                   >
                     <button
                       type="button"
@@ -449,7 +449,7 @@ export function FoodSearchModal({
                       }}
                       className="flex items-center gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
                     >
-                      <div className="w-10 h-10 rounded-lg bg-[#121721] border border-white/[0.06] overflow-hidden flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-[#161618] border border-white/[0.06] overflow-hidden flex items-center justify-center shrink-0">
                         {f.image_url && !failedImgs[f.id] ? (
                           <img
                             src={f.image_url}
@@ -537,7 +537,7 @@ export function FoodSearchModal({
               (recipesData?.recipes ?? []).map((r) => (
                 <div
                   key={r.id}
-                  className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#0B0E14] border border-white/[0.06] px-4 py-3 hover:bg-[#1A2230]"
+                  className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-4 py-3 hover:bg-[#1C1C1E]"
                 >
                   <button
                     type="button"

@@ -162,7 +162,7 @@ export function NutritionTargetCalculatorModal({
     >
       <div className="space-y-4 font-nutrition">
         {/* Target Mode Toggle */}
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#0B0E14] p-1 border border-white/[0.08]">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#0C0C0E] p-1 border border-white/[0.08]">
           {([
             { id: "same", label: "All Days Same" },
             { id: "split", label: "Training / Rest Split" },
@@ -173,7 +173,7 @@ export function NutritionTargetCalculatorModal({
               onClick={() => setTargetMode(m.id)}
               className={cn(
                 "py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors",
-                targetMode === m.id ? "bg-[#1780EA] text-white" : "text-[#9CA3AF] hover:text-white"
+                targetMode === m.id ? "bg-[#0085FF] text-white" : "text-[#9CA3AF] hover:text-white"
               )}
             >
               {m.label}
@@ -185,7 +185,7 @@ export function NutritionTargetCalculatorModal({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
             <Label>Sex</Label>
-            <div className="grid grid-cols-2 gap-1 h-10 bg-[#0B0E14] border border-white/10 rounded-lg p-1">
+            <div className="grid grid-cols-2 gap-1 h-10 bg-[#0C0C0E] border border-white/10 rounded-lg p-1">
               {(["male", "female"] as const).map((s) => (
                 <button
                   key={s}
@@ -193,7 +193,7 @@ export function NutritionTargetCalculatorModal({
                   onClick={() => setSex(s)}
                   className={cn(
                     "rounded text-[11px] font-semibold capitalize cursor-pointer",
-                    sex === s ? "bg-[#1780EA] text-white" : "text-[#9CA3AF]"
+                    sex === s ? "bg-[#0085FF] text-white" : "text-[#9CA3AF]"
                   )}
                 >
                   {s === "male" ? "M" : "F"}
@@ -227,8 +227,8 @@ export function NutritionTargetCalculatorModal({
                 className={cn(
                   "rounded-xl border p-2 text-left cursor-pointer transition-colors",
                   activity === opt.id
-                    ? "bg-[#1780EA]/20 border-[#1780EA]/60 text-white"
-                    : "bg-[#0B0E14] border-white/[0.08] text-[#9CA3AF] hover:text-white"
+                    ? "bg-[#0085FF]/20 border-[#0085FF]/60 text-white"
+                    : "bg-[#0C0C0E] border-white/[0.08] text-[#9CA3AF] hover:text-white"
                 )}
               >
                 <div className="text-xs font-semibold leading-tight">{opt.label}</div>
@@ -242,7 +242,7 @@ export function NutritionTargetCalculatorModal({
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
             <Label>Goal</Label>
-            <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0B0E14] p-1 border border-white/[0.08]">
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0C0C0E] p-1 border border-white/[0.08]">
               {([
                 { id: "fat_loss", label: "Fat Loss" },
                 { id: "maintenance", label: "Maintain" },
@@ -254,7 +254,7 @@ export function NutritionTargetCalculatorModal({
                   onClick={() => setGoal(g.id)}
                   className={cn(
                     "py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors",
-                    goal === g.id ? "bg-[#1780EA] text-white" : "text-[#9CA3AF]"
+                    goal === g.id ? "bg-[#0085FF] text-white" : "text-[#9CA3AF]"
                   )}
                 >
                   {g.label}
@@ -266,7 +266,7 @@ export function NutritionTargetCalculatorModal({
           {goal !== "maintenance" && (
             <div>
               <Label>Pace</Label>
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0B0E14] p-1 border border-white/[0.08]">
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0C0C0E] p-1 border border-white/[0.08]">
                 {(["mild", "moderate", "aggressive"] as const).map((r) => (
                   <button
                     key={r}
@@ -286,7 +286,7 @@ export function NutritionTargetCalculatorModal({
         </div>
 
         {/* Macro Ratio Controls */}
-        <div className="grid sm:grid-cols-2 gap-3 rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3.5">
+        <div className="grid sm:grid-cols-2 gap-3 rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5">
           <div>
             <div className="flex justify-between text-xs mb-1">
               <span className="text-[#9CA3AF]">Protein</span>
@@ -334,7 +334,7 @@ export function NutritionTargetCalculatorModal({
         </div>
 
         {/* Live Result Preview */}
-        <div className="rounded-2xl bg-[#0B0E14] border border-[#1780EA]/35 p-4 space-y-3">
+        <div className="rounded-2xl bg-[#0C0C0E] border border-[#0085FF]/35 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs text-[#9CA3AF]">
               <Flame className="w-3.5 h-3.5 text-[#F59E0B]" />
@@ -353,7 +353,7 @@ export function NutritionTargetCalculatorModal({
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-[#121721] p-2.5 border border-white/[0.06]">
+            <div className="rounded-xl bg-[#161618] p-2.5 border border-white/[0.06]">
               <div className="text-[10px] text-[#34D399] font-semibold uppercase">
                 Protein ({result.macro_pct.protein}%)
               </div>
@@ -361,7 +361,7 @@ export function NutritionTargetCalculatorModal({
                 {result.default_goal.protein_g}g
               </div>
             </div>
-            <div className="rounded-xl bg-[#121721] p-2.5 border border-white/[0.06]">
+            <div className="rounded-xl bg-[#161618] p-2.5 border border-white/[0.06]">
               <div className="text-[10px] text-[#FBBF24] font-semibold uppercase">
                 Carbs ({result.macro_pct.carbs}%)
               </div>
@@ -369,7 +369,7 @@ export function NutritionTargetCalculatorModal({
                 {result.default_goal.carbs_g}g
               </div>
             </div>
-            <div className="rounded-xl bg-[#121721] p-2.5 border border-white/[0.06]">
+            <div className="rounded-xl bg-[#161618] p-2.5 border border-white/[0.06]">
               <div className="text-[10px] text-[#FB7185] font-semibold uppercase">
                 Fat ({result.macro_pct.fat}%)
               </div>
@@ -381,7 +381,7 @@ export function NutritionTargetCalculatorModal({
 
           {targetMode === "split" && (
             <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
-              <div className="rounded-lg bg-[#1780EA]/10 border border-[#1780EA]/25 px-3 py-2 flex justify-between">
+              <div className="rounded-lg bg-[#0085FF]/10 border border-[#0085FF]/25 px-3 py-2 flex justify-between">
                 <span className="text-[#93C5FD] font-semibold">Training Day</span>
                 <span className="font-mono text-white font-bold">
                   {result.training_goal.calories_kcal} kcal

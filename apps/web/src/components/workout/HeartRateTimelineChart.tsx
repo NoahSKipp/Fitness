@@ -12,7 +12,7 @@ import type { ExerciseTimelineSegment, HeartRateSample } from "../../lib/types";
 import { cn } from "../ui/primitives";
 
 const SEGMENT_COLORS = [
-  "#1780EA",
+  "#0085FF",
   "#10B981",
   "#A855F7",
   "#F59E0B",
@@ -104,7 +104,7 @@ export function HeartRateTimelineChart({
   return (
     <div
       className={cn(
-        "rounded-2xl bg-[#0D1119] border border-white/[0.06] overflow-hidden",
+        "rounded-2xl bg-[#0C0C0E] border border-white/[0.06] overflow-hidden",
         compact ? "p-2.5" : "p-3.5",
         className
       )}
@@ -175,7 +175,7 @@ export function HeartRateTimelineChart({
                   if (!active || !payload?.length) return null;
                   const p = payload[0].payload as ChartPoint;
                   return (
-                    <div className="rounded-xl bg-[#181E2B] border border-white/[0.12] px-2.5 py-1.5 shadow-xl text-xs">
+                    <div className="rounded-xl bg-[#1C1C1E] border border-white/[0.12] px-2.5 py-1.5 shadow-xl text-xs">
                       <div className="flex items-center gap-1.5 font-mono font-bold text-rose-300">
                         <Heart className="w-3 h-3 fill-rose-400 text-rose-400" />
                         {p.bpm} BPM
@@ -212,7 +212,7 @@ export function HeartRateTimelineChart({
               const leftPct = Math.max(0, Math.min(100, (seg.start_offset_s / totalDuration) * 100));
               const rawWidthPct = ((Math.max(15, seg.end_offset_s - seg.start_offset_s)) / totalDuration) * 100;
               const widthPct = Math.max(2, Math.min(100 - leftPct, rawWidthPct));
-              const color = colorMap.get(seg.exercise_name) ?? "#1780EA";
+              const color = colorMap.get(seg.exercise_name) ?? "#0085FF";
               return (
                 <div
                   key={`${seg.exercise_name}-${i}`}

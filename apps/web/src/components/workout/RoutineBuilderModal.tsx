@@ -27,11 +27,12 @@ import { apiPost, apiPut } from "../../lib/api";
 import type { Exercise, Routine, RoutineExercise, RoutineFolder, RoutineSet } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";
 import { Button, Input, Label, Modal, SelectNative, Textarea, cn, useToast } from "../ui/primitives";
+import { ExerciseDetailModal } from "./ExerciseDetailModal";
 import { ExercisePickerModal } from "./ExercisePickerModal";
 
 const SET_TYPE_CYCLE: SetType[] = ["normal", "warmup", "failure", "dropset"];
 const SET_TYPE_BADGE: Record<SetType, { label: string; cls: string }> = {
-  normal: { label: "", cls: "bg-[#1A2230] text-[#E5E7EB]" },
+  normal: { label: "", cls: "bg-[#1C1C1E] text-[#E5E7EB]" },
   warmup: { label: "W", cls: "bg-[#F59E0B]/20 text-[#FBBF24]" },
   failure: { label: "F", cls: "bg-[#F43F5E]/20 text-[#FB7185]" },
   dropset: { label: "D", cls: "bg-[#06B6D4]/20 text-[#22D3EE]" },
@@ -81,7 +82,7 @@ function SortableExerciseCard({
         borderLeftColor: ssColor,
         borderLeftWidth: ssColor ? 4 : 1,
       }}
-      className="rounded-xl bg-[#0B0E14] border border-white/[0.08] p-3.5 space-y-3"
+      className="rounded-xl bg-[#0C0C0E] border border-white/[0.08] p-3.5 space-y-3"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -340,6 +341,7 @@ export function RoutineBuilderModal({
   const [notes, setNotes] = useState("");
   const [exercises, setExercises] = useState<DraftExercise[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [detailExerciseId, setDetailExerciseId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
@@ -374,11 +376,11 @@ export function RoutineBuilderModal({
     }
   };
 
-  const handleAddExercise = (ex: Exercise) => {
-    setExercises((prev) => [
-      ...prev,
-      {
-        clientId: `draft-new-${Date.now()}-${prev.length}`,
+  const handleAddExercises = (list: Exercise[]) => {
+    setExercises((prev) => {
+      const base = Date.now();
+      const added: DraftExercise[] = list.map((ex, i) => ({
+        clientId: `draft-new-${base}-${prev.length + i}`,
         exercise_id: ex.id,
         exercise_slug: ex.slug,
         exercise_name: ex.name,
@@ -386,7 +388,7 @@ export function RoutineBuilderModal({
         secondary_muscles: ex.secondary_muscles,
         equipment: ex.equipment,
         tracking_type: ex.tracking_type,
-        order_index: prev.length,
+        order_index: prev.length + i,
         superset_id: null,
         rest_seconds: user?.default_rest_seconds ?? 90,
         notes: null,
@@ -397,8 +399,9 @@ export function RoutineBuilderModal({
           target_reps: 10,
           target_rpe: null,
         })),
-      },
-    ]);
+      }));
+      return [...prev, ...added];
+    });
   };
 
   const handleSave = async () => {
@@ -548,7 +551,14 @@ export function RoutineBuilderModal({
       <ExercisePickerModal
         open={pickerOpen}
         onOpenChange={setPickerOpen}
-        onSelect={handleAddExercise}
+        multiSelect
+        onSelectMultiple={handleAddExercises}
+        onInspectExercise={(ex) => setDetailExerciseId(ex.id)}
+      />
+
+      <ExerciseDetailModal
+        exerciseId={detailExerciseId}
+        onClose={() => setDetailExerciseId(null)}
       />
     </>
   );

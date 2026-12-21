@@ -139,7 +139,7 @@ export function AnalyticsPage() {
   }));
 
   const tooltipStyle = {
-    backgroundColor: "#121721",
+    backgroundColor: "#161618",
     border: "1px solid rgba(255,255,255,0.12)",
     borderRadius: "8px",
     fontSize: "12px",
@@ -214,7 +214,7 @@ export function AnalyticsPage() {
               title={`${d.date}: ${d.workout_count} workout(s), ${Math.round(formatWeight(d.volume_kg, unit))} ${unit}`}
               className={cn(
                 "w-4 h-4 rounded-[3px] border",
-                d.workout_count === 0 && "bg-[#0B0E14] border-white/[0.06]",
+                d.workout_count === 0 && "bg-[#0C0C0E] border-white/[0.06]",
                 d.workout_count === 1 && "bg-[#10B981]/50 border-[#10B981]/60",
                 d.workout_count >= 2 && "bg-[#10B981] border-[#34D399]"
               )}

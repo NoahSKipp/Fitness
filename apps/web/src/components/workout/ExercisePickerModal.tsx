@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search } from "lucide-react";
+import { Check, ChevronLeft, Info, Search, X } from "lucide-react";
 import {
   EQUIPMENT_LABELS,
   EQUIPMENT_TYPES,
@@ -13,24 +13,57 @@ import {
 } from "@anvil/shared";
 import { apiGet, apiPost } from "../../lib/api";
 import type { Exercise } from "../../lib/types";
-import { Badge, Button, Input, Label, Modal, SelectNative, Textarea, useToast } from "../ui/primitives";
+import { Button, Input, Label, Modal, SelectNative, Textarea, cn, useToast } from "../ui/primitives";
 import { ExerciseThumbnail } from "./ExerciseMedia";
+
+const RECENT_KEY = "anvil_recent_exercise_ids";
+const MAX_RECENTS = 15;
+
+function readRecentIds(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function pushRecentIds(ids: string[]) {
+  if (ids.length === 0) return;
+  try {
+    const existing = readRecentIds();
+    const merged = [...ids, ...existing.filter((id) => !ids.includes(id))].slice(0, MAX_RECENTS);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(merged));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export function ExercisePickerModal({
   open,
   onOpenChange,
   onSelect,
+  onSelectMultiple,
+  onInspectExercise,
+  multiSelect = false,
   title = "Add Exercise",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelect: (exercise: Exercise) => void;
+  onSelect?: (exercise: Exercise) => void;
+  onSelectMultiple?: (exercises: Exercise[]) => void;
+  onInspectExercise?: (exercise: Exercise) => void;
+  multiSelect?: boolean;
   title?: string;
 }) {
   const [search, setSearch] = useState("");
   const [muscle, setMuscle] = useState<string>("");
   const [equipment, setEquipment] = useState<string>("");
   const [creating, setCreating] = useState(false);
+  const [selectedMap, setSelectedMap] = useState<Map<string, Exercise>>(() => new Map());
+  const [recentIds, setRecentIds] = useState<string[]>(() => readRecentIds());
 
   const [newName, setNewName] = useState("");
   const [newMuscle, setNewMuscle] = useState<MuscleGroup>("chest");
@@ -40,6 +73,14 @@ export function ExercisePickerModal({
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (open) {
+      setSelectedMap(new Map());
+      setRecentIds(readRecentIds());
+      setCreating(false);
+    }
+  }, [open]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["exercises", search, muscle, equipment],
@@ -52,6 +93,23 @@ export function ExercisePickerModal({
     },
     enabled: open,
   });
+
+  const commitSelection = (list: Exercise[]) => {
+    if (list.length === 0) return;
+    pushRecentIds(list.map((e) => e.id));
+    setRecentIds(readRecentIds());
+    if (multiSelect && onSelectMultiple) {
+      onSelectMultiple(list);
+    } else if (onSelectMultiple && list.length > 1) {
+      onSelectMultiple(list);
+    } else if (onSelect) {
+      list.forEach((ex) => onSelect(ex));
+    } else if (onSelectMultiple) {
+      onSelectMultiple(list);
+    }
+    setSelectedMap(new Map());
+    onOpenChange(false);
+  };
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -68,151 +126,361 @@ export function ExercisePickerModal({
       setCreating(false);
       setNewName("");
       setNewNotes("");
-      onSelect(res.exercise);
-      onOpenChange(false);
+      commitSelection([res.exercise]);
     },
     onError: (err: Error) => toast(err.message, "error"),
   });
 
   const exercises = data?.exercises ?? [];
+  const hasFilters = Boolean(search.trim() || muscle || equipment);
+
+  const { recentExercises, otherExercises } = useMemo(() => {
+    if (hasFilters || recentIds.length === 0) {
+      return { recentExercises: [] as Exercise[], otherExercises: exercises };
+    }
+    const byId = new Map(exercises.map((e) => [e.id, e]));
+    const recents: Exercise[] = [];
+    const seen = new Set<string>();
+    for (const id of recentIds) {
+      const ex = byId.get(id);
+      if (ex && !seen.has(id)) {
+        recents.push(ex);
+        seen.add(id);
+      }
+    }
+    const rest = exercises.filter((e) => !seen.has(e.id));
+    return { recentExercises: recents, otherExercises: rest };
+  }, [exercises, hasFilters, recentIds]);
+
+  const toggleExercise = (ex: Exercise) => {
+    if (!multiSelect) {
+      commitSelection([ex]);
+      return;
+    }
+    setSelectedMap((prev) => {
+      const next = new Map(prev);
+      if (next.has(ex.id)) {
+        next.delete(ex.id);
+      } else {
+        next.set(ex.id, ex);
+      }
+      return next;
+    });
+  };
+
+  const renderRow = (ex: Exercise) => {
+    const selected = selectedMap.has(ex.id);
+    return (
+      <div
+        key={ex.id}
+        role="button"
+        tabIndex={0}
+        onClick={() => toggleExercise(ex)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggleExercise(ex);
+          }
+        }}
+        className={cn(
+          "relative w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer select-none",
+          selected
+            ? "bg-[#0085FF]/15 before:content-[''] before:absolute before:left-0 before:inset-y-1.5 before:w-[3px] before:rounded-r-full before:bg-[#0085FF]"
+            : "hover:bg-[#161618] active:bg-[#1C1C1E]"
+        )}
+      >
+        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+          <div className="relative shrink-0">
+            <ExerciseThumbnail
+              name={ex.name}
+              imageUrls={ex.image_urls}
+              className={cn(
+                "w-11 h-11",
+                selected && "ring-2 ring-[#0085FF] ring-offset-1 ring-offset-[#000000]"
+              )}
+            />
+            {selected && (
+              <span className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-[#0085FF] border-2 border-[#000000] flex items-center justify-center shadow">
+                <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
+              </span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[15px] font-medium text-white leading-snug">
+              {ex.name}
+            </div>
+            <div className="flex items-center gap-1.5 mt-0.5 text-[13px] text-[#8E8E93] truncate">
+              <span className="capitalize">{MUSCLE_GROUP_LABELS[ex.primary_muscle]}</span>
+              <span className="text-[#48484A]">·</span>
+              <span className="capitalize">{EQUIPMENT_LABELS[ex.equipment]}</span>
+              {ex.is_custom && (
+                <>
+                  <span className="text-[#48484A]">·</span>
+                  <span className="text-[#0085FF] text-xs font-medium">Custom</span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {onInspectExercise && (
+          <button
+            type="button"
+            aria-label={`View ${ex.name} details`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onInspectExercise(ex);
+            }}
+            className="w-8 h-8 rounded-full border border-white/[0.14] text-[#8E8E93] hover:text-white hover:border-white/30 hover:bg-white/[0.06] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          >
+            <Info className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const selectedCount = selectedMap.size;
 
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
       title={creating ? "Create Custom Exercise" : title}
-      maxWidth="max-w-3xl"
+      maxWidth="max-w-2xl"
       fullScreenMobile
-      contentClassName={creating ? undefined : "sm:h-[88vh]"}
-      bodyClassName={creating ? undefined : "flex flex-col overflow-hidden p-0"}
+      hideHeader
+      contentClassName="sm:h-[88vh] bg-[#000000]"
+      bodyClassName="flex flex-col overflow-hidden p-0 bg-[#000000]"
     >
       {creating ? (
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!newName.trim()) return;
-            createMutation.mutate();
-          }}
-        >
-          <div>
-            <Label>Exercise Name</Label>
-            <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Incline Cable Chest Press" required />
+        <div className="h-full flex flex-col min-h-0 bg-[#000000]">
+          <div className="flex items-center justify-between px-4 h-14 bg-[#121214] border-b border-white/[0.07] shrink-0">
+            <button
+              type="button"
+              onClick={() => setCreating(false)}
+              className="inline-flex items-center gap-1 text-[15px] font-medium text-[#0085FF] hover:text-[#1A94FF] cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" /> Back
+            </button>
+            <h2 className="text-[16px] font-semibold text-white">Create Exercise</h2>
+            <span className="w-12" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+
+          <form
+            className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newName.trim()) return;
+              createMutation.mutate();
+            }}
+          >
             <div>
-              <Label>Primary Muscle</Label>
-              <SelectNative value={newMuscle} onChange={(e) => setNewMuscle(e.target.value as MuscleGroup)}>
-                {MUSCLE_GROUPS.map((m) => (
-                  <option key={m} value={m}>{MUSCLE_GROUP_LABELS[m]}</option>
-                ))}
-              </SelectNative>
+              <Label>Exercise Name</Label>
+              <Input
+                autoFocus
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. Incline Cable Chest Press"
+                required
+              />
             </div>
-            <div>
-              <Label>Equipment</Label>
-              <SelectNative value={newEquip} onChange={(e) => setNewEquip(e.target.value as EquipmentType)}>
-                {EQUIPMENT_TYPES.map((eq) => (
-                  <option key={eq} value={eq}>{EQUIPMENT_LABELS[eq]}</option>
-                ))}
-              </SelectNative>
-            </div>
-          </div>
-          <div>
-            <Label>Tracking Type</Label>
-            <SelectNative value={newTrack} onChange={(e) => setNewTrack(e.target.value as TrackingType)}>
-              {TRACKING_TYPES.map((t) => (
-                <option key={t} value={t}>{t.replace(/_/g, " ")}</option>
-              ))}
-            </SelectNative>
-          </div>
-          <div>
-            <Label>Instructions / Notes (optional)</Label>
-            <Textarea rows={3} value={newNotes} onChange={(e) => setNewNotes(e.target.value)} placeholder="Form cues..." />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setCreating(false)}>Cancel</Button>
-            <Button type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Saving..." : "Create & Select"}
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <div className="h-full flex flex-col min-h-0">
-          <div className="px-4 sm:px-5 pt-3 pb-3 border-b border-white/[0.06] bg-[#11151E] space-y-2.5 shrink-0">
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
-                <Input
-                  autoFocus
-                  placeholder="Search 119+ exercises..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9"
-                />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Primary Muscle</Label>
+                <SelectNative
+                  value={newMuscle}
+                  onChange={(e) => setNewMuscle(e.target.value as MuscleGroup)}
+                >
+                  {MUSCLE_GROUPS.map((m) => (
+                    <option key={m} value={m}>
+                      {MUSCLE_GROUP_LABELS[m]}
+                    </option>
+                  ))}
+                </SelectNative>
               </div>
-              <Button variant="secondary" onClick={() => setCreating(true)}>
-                <Plus className="w-4 h-4" /> Custom
+              <div>
+                <Label>Equipment</Label>
+                <SelectNative
+                  value={newEquip}
+                  onChange={(e) => setNewEquip(e.target.value as EquipmentType)}
+                >
+                  {EQUIPMENT_TYPES.map((eq) => (
+                    <option key={eq} value={eq}>
+                      {EQUIPMENT_LABELS[eq]}
+                    </option>
+                  ))}
+                </SelectNative>
+              </div>
+            </div>
+            <div>
+              <Label>Tracking Type</Label>
+              <SelectNative
+                value={newTrack}
+                onChange={(e) => setNewTrack(e.target.value as TrackingType)}
+              >
+                {TRACKING_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t.replace(/_/g, " ")}
+                  </option>
+                ))}
+              </SelectNative>
+            </div>
+            <div>
+              <Label>Instructions / Notes (optional)</Label>
+              <Textarea
+                rows={3}
+                value={newNotes}
+                onChange={(e) => setNewNotes(e.target.value)}
+                placeholder="Form cues..."
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-3">
+              <Button type="button" variant="secondary" onClick={() => setCreating(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? "Saving..." : "Create & Add"}
               </Button>
             </div>
+          </form>
+        </div>
+      ) : (
+        <div className="relative h-full flex flex-col min-h-0 bg-[#000000]">
+          {/* Hevy Top Header */}
+          <div className="flex items-center justify-between px-4 h-14 bg-[#121214] border-b border-white/[0.07] shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="text-[15px] font-medium text-[#0085FF] hover:text-[#1A94FF] cursor-pointer min-w-[56px] text-left"
+            >
+              Cancel
+            </button>
+            <h2 className="text-[16px] font-semibold text-white truncate px-2">{title}</h2>
+            <button
+              type="button"
+              onClick={() => setCreating(true)}
+              className="text-[15px] font-medium text-[#0085FF] hover:text-[#1A94FF] cursor-pointer min-w-[56px] text-right"
+            >
+              Create
+            </button>
+          </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <SelectNative value={muscle} onChange={(e) => setMuscle(e.target.value)}>
-                <option value="">All Muscles</option>
-                {MUSCLE_GROUPS.map((m) => (
-                  <option key={m} value={m}>{MUSCLE_GROUP_LABELS[m]}</option>
-                ))}
-              </SelectNative>
-              <SelectNative value={equipment} onChange={(e) => setEquipment(e.target.value)}>
+          {/* Search & Filter Pills */}
+          <div className="px-4 pt-3 pb-3 bg-[#000000] space-y-2.5 shrink-0 border-b border-white/[0.06]">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                autoFocus
+                placeholder="Search exercise"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full h-10 rounded-xl bg-[#1C1C1E] pl-10 pr-9 text-[15px] text-white placeholder-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#0085FF]/60"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearch("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#8E8E93] hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <select
+                value={equipment}
+                onChange={(e) => setEquipment(e.target.value)}
+                aria-label="Filter by equipment"
+                className="h-9.5 w-full rounded-xl bg-[#1C1C1E] px-3 text-[14px] font-medium text-white text-center border border-white/[0.06] focus:outline-none focus:ring-2 focus:ring-[#0085FF]/60"
+              >
                 <option value="">All Equipment</option>
                 {EQUIPMENT_TYPES.map((eq) => (
-                  <option key={eq} value={eq}>{EQUIPMENT_LABELS[eq]}</option>
+                  <option key={eq} value={eq}>
+                    {EQUIPMENT_LABELS[eq]}
+                  </option>
                 ))}
-              </SelectNative>
-            </div>
-
-            <div className="text-[11px] font-medium text-[#6B7280]">
-              {isLoading ? "Loading exercises..." : `Showing ${exercises.length} exercise${exercises.length === 1 ? "" : "s"}`}
+              </select>
+              <select
+                value={muscle}
+                onChange={(e) => setMuscle(e.target.value)}
+                aria-label="Filter by muscle group"
+                className="h-9.5 w-full rounded-xl bg-[#1C1C1E] px-3 text-[14px] font-medium text-white text-center border border-white/[0.06] focus:outline-none focus:ring-2 focus:ring-[#0085FF]/60"
+              >
+                <option value="">All Muscles</option>
+                {MUSCLE_GROUPS.map((m) => (
+                  <option key={m} value={m}>
+                    {MUSCLE_GROUP_LABELS[m]}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-white/[0.06] bg-[#090B10] overscroll-contain">
+          {/* Exercise List */}
+          <div
+            className={cn(
+              "flex-1 min-h-0 overflow-y-auto bg-[#000000] overscroll-contain",
+              selectedCount > 0 ? "pb-24" : "pb-6"
+            )}
+          >
             {isLoading ? (
-              <div className="p-8 text-center text-xs text-[#9CA3AF]">Loading exercises...</div>
+              <div className="p-10 text-center text-sm text-[#8E8E93]">Loading exercises...</div>
             ) : exercises.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#9CA3AF]">
-                No matches. Try creating a custom exercise!
+              <div className="p-10 text-center space-y-3">
+                <div className="text-sm text-[#8E8E93]">
+                  No exercises matched your filter.
+                </div>
+                <Button variant="secondary" onClick={() => setCreating(true)}>
+                  Create Custom Exercise
+                </Button>
               </div>
             ) : (
-              exercises.map((ex) => (
-                <button
-                  key={ex.id}
-                  type="button"
-                  onClick={() => {
-                    onSelect(ex);
-                    onOpenChange(false);
-                  }}
-                  className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-[#181E2B] active:bg-[#222B3D] transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <ExerciseThumbnail name={ex.name} imageUrls={ex.image_urls} className="w-11 h-11" />
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-white">{ex.name}</div>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs text-[#9CA3AF]">
-                          {MUSCLE_GROUP_LABELS[ex.primary_muscle]}
-                        </span>
-                        <span className="text-[#4B5563]">•</span>
-                        <span className="text-xs text-[#6B7280]">
-                          {EQUIPMENT_LABELS[ex.equipment]}
-                        </span>
-                      </div>
+              <div>
+                {recentExercises.length > 0 && (
+                  <div>
+                    <div className="px-4 pt-3.5 pb-1.5 text-[13px] font-medium text-[#8E8E93]">
+                      Recent Exercises
+                    </div>
+                    <div className="divide-y divide-white/[0.06]">
+                      {recentExercises.map(renderRow)}
                     </div>
                   </div>
-                  {ex.is_custom && <Badge tone="cyan">Custom</Badge>}
-                </button>
-              ))
+                )}
+
+                {otherExercises.length > 0 && (
+                  <div>
+                    <div className="px-4 pt-4 pb-1.5 text-[13px] font-medium text-[#8E8E93]">
+                      {hasFilters
+                        ? `Results (${otherExercises.length})`
+                        : recentExercises.length > 0
+                        ? "All Exercises"
+                        : "Popular Exercises"}
+                    </div>
+                    <div className="divide-y divide-white/[0.06]">
+                      {otherExercises.map(renderRow)}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
           </div>
+
+          {/* Floating Multi-Select CTA */}
+          {multiSelect && selectedCount > 0 && (
+            <div className="absolute inset-x-0 bottom-0 p-4 pt-3 bg-gradient-to-t from-[#000000] via-[#000000]/95 to-transparent safe-pb">
+              <button
+                type="button"
+                onClick={() => commitSelection(Array.from(selectedMap.values()))}
+                className="w-full h-12 rounded-xl bg-[#0085FF] hover:bg-[#1A94FF] text-white text-[15px] font-semibold shadow-xl shadow-[#0085FF]/35 active:scale-[0.99] transition-all cursor-pointer"
+              >
+                Add {selectedCount} {selectedCount === 1 ? "Exercise" : "Exercises"}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </Modal>

@@ -23,6 +23,7 @@ import {
   Badge,
   Button,
   Card,
+  HevySwitch,
   Input,
   Label,
   Modal,
@@ -322,7 +323,7 @@ export function SettingsPage() {
         <div className="space-y-3 pt-2 border-t border-white/[0.06]">
           <label className="flex items-center justify-between gap-3 cursor-pointer">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#1780EA]/15 text-[#60A5FA] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#0085FF]/15 text-[#60A5FA] flex items-center justify-center shrink-0">
                 <Lock className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -332,23 +333,11 @@ export function SettingsPage() {
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={isPrivate}
-              onClick={() => setIsPrivate((v) => !v)}
-              className={cn(
-                "relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors cursor-pointer",
-                isPrivate ? "bg-[#1780EA]" : "bg-[#222B3D]"
-              )}
-            >
-              <span
-                className={cn(
-                  "pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform",
-                  isPrivate ? "translate-x-5" : "translate-x-0"
-                )}
-              />
-            </button>
+            <HevySwitch
+              checked={isPrivate}
+              onChange={setIsPrivate}
+              ariaLabel="Private profile"
+            />
           </label>
 
           <div className="flex items-center justify-between gap-3">
@@ -357,7 +346,7 @@ export function SettingsPage() {
                 type="checkbox"
                 checked={restSound}
                 onChange={(e) => setRestSound(e.target.checked)}
-                className="accent-[#1780EA]"
+                className="accent-[#0085FF]"
               />
               Play chime when rest timer finishes
             </label>
@@ -414,7 +403,7 @@ export function SettingsPage() {
             .map((g) => {
               const realIdx = goalsDraft.findIndex((row) => row.day_type === g.day_type);
               return (
-                <div key={g.day_type} className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3.5 space-y-2.5">
+                <div key={g.day_type} className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold uppercase text-white">
                       {targetMode === "same" ? "Daily Target (All Days)" : `${g.day_type} Day`}
@@ -480,10 +469,10 @@ export function SettingsPage() {
 
         {/* Admin: Server-Wide AI Config */}
         {aiData?.is_admin && (
-          <div className="rounded-xl bg-[#0B0E14] border border-[#1780EA]/35 p-4 space-y-3">
+          <div className="rounded-xl bg-[#0C0C0E] border border-[#0085FF]/35 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#1780EA]" />
+                <Shield className="w-4 h-4 text-[#0085FF]" />
                 <div>
                   <div className="text-sm font-semibold text-white">Server-Wide AI Provider (Admin)</div>
                   <div className="text-[11px] text-[#9CA3AF]">
@@ -568,7 +557,7 @@ export function SettingsPage() {
 
         {/* Non-admin status callout */}
         {!aiData?.is_admin && (
-          <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3.5 text-xs">
+          <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5 text-xs">
             {aiData?.server_configured ? (
               <div className="flex items-center justify-between gap-2">
                 <div className="space-y-0.5">
@@ -710,7 +699,7 @@ export function SettingsPage() {
               href={resolveApiUrl("/api/docs")}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A2230] border border-white/10 px-3 py-1.5 text-xs font-medium text-[#60A5FA] hover:bg-[#243044]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C1C1E] border border-white/10 px-3 py-1.5 text-xs font-medium text-[#60A5FA] hover:bg-[#262629]"
             >
               API Docs <ExternalLink className="w-3 h-3" />
             </a>
@@ -718,7 +707,7 @@ export function SettingsPage() {
               href={resolveApiUrl("/api/openapi.json")}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B0E14] border border-white/10 px-3 py-1.5 text-xs font-mono text-[#9CA3AF] hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C0C0E] border border-white/10 px-3 py-1.5 text-xs font-mono text-[#9CA3AF] hover:text-white"
             >
               OpenAPI 3.1
             </a>
@@ -727,7 +716,7 @@ export function SettingsPage() {
 
         {/* Create Key Form */}
         <form
-          className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-4 space-y-3"
+          className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-4 space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (!newKeyName.trim() || selectedScopes.length === 0) return;
@@ -756,7 +745,7 @@ export function SettingsPage() {
                   className={`rounded-md px-2.5 py-1 text-[11px] font-mono border cursor-pointer transition-colors ${
                     active
                       ? "bg-[#10B981]/20 border-[#10B981]/40 text-[#34D399]"
-                      : "bg-[#121721] border-white/[0.08] text-[#6B7280] hover:text-white"
+                      : "bg-[#161618] border-white/[0.08] text-[#6B7280] hover:text-white"
                   }`}
                 >
                   {scope}
@@ -812,7 +801,7 @@ export function SettingsPage() {
         maxWidth="max-w-lg"
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-2 rounded-xl bg-[#0B0E14] border border-[#10B981]/30 p-3">
+          <div className="flex items-center gap-2 rounded-xl bg-[#0C0C0E] border border-[#10B981]/30 p-3">
             <code className="text-xs font-mono text-[#34D399] break-all flex-1">
               {revealedKey}
             </code>
@@ -827,7 +816,7 @@ export function SettingsPage() {
               <Copy className="w-3.5 h-3.5" />
             </Button>
           </div>
-          <pre className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3 text-[11px] font-mono text-[#9CA3AF] overflow-x-auto">
+          <pre className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3 text-[11px] font-mono text-[#9CA3AF] overflow-x-auto">
 {`curl -H "Authorization: Bearer ${revealedKey}" \\
   ${getPublicBaseUrl()}/api/v1/workouts/analytics/summary?days=30`}
           </pre>

@@ -143,8 +143,8 @@ function SortableWidgetShell({
       )}
     >
       {customizing ? (
-        <div className="rounded-2xl border border-[#1780EA]/45 bg-[#0D1119]/90 overflow-hidden shadow-lg shadow-[#1780EA]/10">
-          <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#1780EA]/12 border-b border-[#1780EA]/25">
+        <div className="rounded-2xl border border-[#0085FF]/45 bg-[#0C0C0E]/90 overflow-hidden shadow-lg shadow-[#0085FF]/10">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#0085FF]/12 border-b border-[#0085FF]/25">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
@@ -416,7 +416,7 @@ export function DashboardPage({
                     <span
                       className={cn(
                         "w-1.5 h-1.5 rounded-full",
-                        day.day_type === "training" ? "bg-[#1780EA]" : "bg-[#6B7280]"
+                        day.day_type === "training" ? "bg-[#0085FF]" : "bg-[#6B7280]"
                       )}
                     />
                     {toggleDayTypeMutation.isPending
@@ -464,7 +464,7 @@ export function DashboardPage({
             </Card>
             <Card className="p-4">
               <div className="flex items-center gap-2 text-[11px] font-medium text-[#9CA3AF]">
-                <Activity className="w-3.5 h-3.5 text-[#1780EA]" /> 7d Volume
+                <Activity className="w-3.5 h-3.5 text-[#0085FF]" /> 7d Volume
               </div>
               <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
                 {Math.round(formatWeight(analyticsData?.total_volume_kg ?? 0, weightUnit)).toLocaleString()}
@@ -491,7 +491,7 @@ export function DashboardPage({
                       "flex-1 h-8 rounded-md border flex items-center justify-center text-[10px] font-mono",
                       d.workout_count > 0
                         ? "bg-[#10B981]/25 border-[#10B981]/40 text-[#34D399]"
-                        : "bg-[#0B0E14] border-white/[0.06] text-[#4B5563]"
+                        : "bg-[#0C0C0E] border-white/[0.06] text-[#4B5563]"
                     )}
                   >
                     {d.date.slice(8)}
@@ -512,7 +512,7 @@ export function DashboardPage({
               </Button>
             </div>
             {routines.length === 0 ? (
-              <div className="rounded-xl bg-[#0B0E14] border border-dashed border-white/10 p-5 text-center space-y-2">
+              <div className="rounded-xl bg-[#0C0C0E] border border-dashed border-white/10 p-5 text-center space-y-2">
                 <Dumbbell className="w-6 h-6 text-[#6B7280] mx-auto" />
                 <div className="text-xs text-[#9CA3AF]">
                   Create your first routine or start an empty workout.
@@ -531,7 +531,7 @@ export function DashboardPage({
                 {routines.slice(0, 3).map((r) => (
                   <div
                     key={r.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14] border border-white/[0.06] px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-white truncate">{r.name}</div>
@@ -573,15 +573,15 @@ export function DashboardPage({
             </div>
             {hcToday ? (
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3">
+                <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
                   <div className="flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
-                    <Footprints className="w-3.5 h-3.5 text-[#1780EA]" /> Steps
+                    <Footprints className="w-3.5 h-3.5 text-[#0085FF]" /> Steps
                   </div>
                   <div className="font-mono text-lg font-bold text-white tabular-nums mt-1">
                     {hcToday.steps.toLocaleString()}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3">
+                <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
                   <div className="flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
                     <Flame className="w-3.5 h-3.5 text-[#F59E0B]" /> Active kcal
                   </div>
@@ -589,7 +589,7 @@ export function DashboardPage({
                     {hcToday.active_calories_kcal.toLocaleString()}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3">
+                <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
                   <div className="flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
                     <Moon className="w-3.5 h-3.5 text-[#8B5CF6]" /> Sleep
                   </div>
@@ -597,7 +597,7 @@ export function DashboardPage({
                     {sleepHrs}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3">
+                <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3">
                   <div className="flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
                     <HeartPulse className="w-3.5 h-3.5 text-[#F43F5E]" /> Resting HR
                   </div>
@@ -607,7 +607,7 @@ export function DashboardPage({
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl bg-[#0B0E14] border border-dashed border-white/10 p-5 text-center space-y-2">
+              <div className="rounded-xl bg-[#0C0C0E] border border-dashed border-white/10 p-5 text-center space-y-2">
                 <HeartPulse className="w-6 h-6 text-[#6B7280] mx-auto" />
                 <div className="text-xs text-[#9CA3AF]">
                   Connect Android Health Connect in Settings to sync steps, sleep, active calories & resting HR.
@@ -645,7 +645,7 @@ export function DashboardPage({
             </div>
             <div className="h-2.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#06B6D4] to-[#1780EA] transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-[#06B6D4] to-[#0085FF] transition-all duration-300"
                 style={{ width: `${waterPct}%` }}
               />
             </div>
@@ -690,7 +690,7 @@ export function DashboardPage({
                 {recentWorkouts.slice(0, 4).map((w) => (
                   <div
                     key={w.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-[#0B0E14] border border-white/[0.06] px-3 py-2.5"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-3 py-2.5"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-white truncate">{w.title}</div>
@@ -751,7 +751,7 @@ export function DashboardPage({
                     <YAxis domain={["auto", "auto"]} hide />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#121721",
+                        backgroundColor: "#161618",
                         border: "1px solid rgba(255,255,255,0.12)",
                         borderRadius: "8px",
                         fontSize: "11px",
@@ -798,7 +798,7 @@ export function DashboardPage({
                     </div>
                     <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#1780EA]"
+                        className="h-full rounded-full bg-[#0085FF]"
                         style={{ width: `${(m.total_sets / maxSets) * 100}%` }}
                       />
                     </div>
@@ -832,7 +832,7 @@ export function DashboardPage({
                 {prs.map((pr) => (
                   <div
                     key={pr.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-[#0B0E14] border border-white/[0.06] px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-[#0C0C0E] border border-white/[0.06] px-3 py-2"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-white truncate">
@@ -859,7 +859,7 @@ export function DashboardPage({
           <Card className="p-5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#1780EA]" />
+                <Users className="w-4 h-4 text-[#0085FF]" />
                 <h2 className="text-base font-semibold text-white">Friends Activity</h2>
               </div>
               <Button size="sm" variant="ghost" onClick={() => onNavigate("social")}>
@@ -875,7 +875,7 @@ export function DashboardPage({
                 {posts.map((p) => (
                   <div
                     key={p.id}
-                    className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3 space-y-2"
+                    className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3 space-y-2"
                   >
                     <div className="flex items-center gap-2.5">
                       <UserAvatar
@@ -926,7 +926,7 @@ export function DashboardPage({
     <div className="space-y-4">
       {/* Ultra-compact top strip so widgets sit high on mobile */}
       {customizing ? (
-        <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#11151E] border border-[#1780EA]/40 px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#161618] border border-[#0085FF]/40 px-3.5 py-2.5">
           <span className="text-xs font-semibold text-[#93C5FD] truncate">
             Editing Dashboard
           </span>
@@ -1039,7 +1039,7 @@ export function DashboardPage({
               return (
                 <div
                   key={w.id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14] border border-white/[0.08] p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0C0C0E] border border-white/[0.08] p-3"
                 >
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-white">{meta?.title ?? w.id}</div>

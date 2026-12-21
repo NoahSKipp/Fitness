@@ -123,7 +123,7 @@ export function ExerciseDetailModal({
       {ex && (
         <div className="space-y-4">
           {/* Hevy-style 3-tab bar */}
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0B0E14] border border-white/[0.06]">
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0C0C0E] border border-white/[0.06]">
             {([
               { id: "howto", label: "How-To", icon: BookOpen },
               { id: "history", label: "History", icon: History },
@@ -139,7 +139,7 @@ export function ExerciseDetailModal({
                   className={cn(
                     "flex items-center justify-center gap-1.5 rounded-lg py-2 px-2 text-xs font-semibold transition-colors cursor-pointer",
                     active
-                      ? "bg-[#1780EA] text-white shadow-sm"
+                      ? "bg-[#0085FF] text-white shadow-sm"
                       : "text-[#9CA3AF] hover:text-white hover:bg-white/[0.04]"
                   )}
                 >
@@ -186,14 +186,14 @@ export function ExerciseDetailModal({
               )}
 
               {steps.length > 0 && (
-                <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-4 space-y-2.5">
+                <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-4 space-y-2.5">
                   <h4 className="text-[11px] font-semibold text-[#9CA3AF] uppercase tracking-wider">
                     Instructions
                   </h4>
                   <ol className="space-y-2">
                     {steps.map((step, i) => (
                       <li key={i} className="flex items-start gap-2.5 text-xs text-[#D1D5DB] leading-relaxed">
-                        <span className="w-5 h-5 rounded-full bg-[#1780EA]/20 text-[#60A5FA] font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        <span className="w-5 h-5 rounded-full bg-[#0085FF]/20 text-[#60A5FA] font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                           {i + 1}
                         </span>
                         <span>{step}</span>
@@ -208,14 +208,14 @@ export function ExerciseDetailModal({
           {tab === "history" && (
             <div className="space-y-2.5">
               {(history?.sessions ?? []).length === 0 ? (
-                <div className="rounded-xl border border-dashed border-white/10 bg-[#0B0E14] py-10 text-center text-xs text-[#6B7280]">
+                <div className="rounded-xl border border-dashed border-white/10 bg-[#0C0C0E] py-10 text-center text-xs text-[#6B7280]">
                   No completed sessions logged for this exercise yet.
                 </div>
               ) : (
                 history?.sessions.map((s) => (
                   <div
                     key={s.workout_id}
-                    className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-3.5"
+                    className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2 mb-2.5">
                       <div className="min-w-0">
@@ -237,7 +237,7 @@ export function ExerciseDetailModal({
                       {s.sets.map((st) => (
                         <div
                           key={st.id}
-                          className="rounded-lg bg-[#121721] px-2.5 py-1.5 text-xs font-mono tabular-nums flex items-center justify-between"
+                          className="rounded-lg bg-[#161618] px-2.5 py-1.5 text-xs font-mono tabular-nums flex items-center justify-between"
                         >
                           <span
                             className={cn(
@@ -289,7 +289,7 @@ export function ExerciseDetailModal({
                   return (
                     <div
                       key={item.key}
-                      className="rounded-xl bg-[#1A2230]/70 border border-white/[0.07] p-3"
+                      className="rounded-xl bg-[#1C1C1E]/70 border border-white/[0.07] p-3"
                     >
                       <div className="flex items-center gap-1 text-[10px] font-medium text-[#9CA3AF] uppercase">
                         <Award className="w-3 h-3 text-[#10B981]" />
@@ -304,9 +304,9 @@ export function ExerciseDetailModal({
               </div>
 
               {/* 1RM Progression Chart */}
-              <div className="rounded-xl bg-[#0B0E14] border border-white/[0.06] p-4">
+              <div className="rounded-xl bg-[#0C0C0E] border border-white/[0.06] p-4">
                 <div className="flex items-center gap-2 text-xs font-semibold text-white mb-3">
-                  <TrendingUp className="w-4 h-4 text-[#1780EA]" />
+                  <TrendingUp className="w-4 h-4 text-[#0085FF]" />
                   Estimated 1RM Progression ({unit})
                 </div>
                 {chartData.length < 1 ? (
@@ -322,7 +322,7 @@ export function ExerciseDetailModal({
                         <YAxis stroke="#6B7280" fontSize={11} domain={["auto", "auto"]} />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: "#121721",
+                            backgroundColor: "#161618",
                             border: "1px solid rgba(255,255,255,0.12)",
                             borderRadius: "8px",
                             fontSize: "12px",
@@ -332,7 +332,7 @@ export function ExerciseDetailModal({
                           type="monotone"
                           dataKey="epley"
                           name="Epley 1RM"
-                          stroke="#1780EA"
+                          stroke="#0085FF"
                           strokeWidth={2}
                           dot={{ r: 3 }}
                         />

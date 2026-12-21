@@ -280,7 +280,7 @@ export function WorkoutPage({
         <button
           type="button"
           onClick={openSheet}
-          className="w-full h-11 rounded-xl bg-[#1780EA] hover:bg-[#268CF5] px-4 flex items-center justify-center gap-2 text-sm font-semibold text-white cursor-pointer transition-colors shadow-sm shadow-[#1780EA]/20"
+          className="w-full h-11 rounded-xl bg-[#0085FF] hover:bg-[#1A94FF] px-4 flex items-center justify-center gap-2 text-sm font-semibold text-white cursor-pointer transition-colors shadow-sm shadow-[#0085FF]/20"
         >
           <Play className="w-4 h-4 fill-white" />
           Resume Active Workout
@@ -289,7 +289,7 @@ export function WorkoutPage({
         <button
           type="button"
           onClick={() => void handleStartRoutine()}
-          className="w-full h-11 rounded-xl bg-[#11151E] hover:bg-[#181E2B] border border-white/[0.07] px-4 flex items-center gap-2.5 text-sm font-medium text-white cursor-pointer transition-colors"
+          className="w-full h-11 rounded-xl bg-[#161618] hover:bg-[#1C1C1E] border border-white/[0.07] px-4 flex items-center gap-2.5 text-sm font-medium text-white cursor-pointer transition-colors"
         >
           <Plus className="w-4 h-4 text-[#60A5FA] stroke-[2.25]" />
           Start Empty Workout
@@ -308,7 +308,7 @@ export function WorkoutPage({
                 className={cn(
                   "px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer",
                   showArchived
-                    ? "bg-[#1780EA]/15 text-[#60A5FA]"
+                    ? "bg-[#0085FF]/15 text-[#60A5FA]"
                     : "text-[#9CA3AF] hover:text-white hover:bg-white/[0.06]"
                 )}
               >
@@ -339,7 +339,7 @@ export function WorkoutPage({
                 setDefaultFolderId(null);
                 setBuilderOpen(true);
               }}
-              className="h-11 rounded-xl bg-[#11151E] hover:bg-[#181E2B] border border-white/[0.07] px-3 flex items-center justify-center gap-2 text-sm font-medium text-white cursor-pointer transition-colors"
+              className="h-11 rounded-xl bg-[#161618] hover:bg-[#1C1C1E] border border-white/[0.07] px-3 flex items-center justify-center gap-2 text-sm font-medium text-white cursor-pointer transition-colors"
             >
               <ClipboardList className="w-4 h-4 text-[#E5E7EB]" />
               New Routine
@@ -347,7 +347,7 @@ export function WorkoutPage({
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="h-11 rounded-xl bg-[#11151E] hover:bg-[#181E2B] border border-white/[0.07] px-3 flex items-center justify-center gap-2 text-sm font-medium text-white cursor-pointer transition-colors"
+              className="h-11 rounded-xl bg-[#161618] hover:bg-[#1C1C1E] border border-white/[0.07] px-3 flex items-center justify-center gap-2 text-sm font-medium text-white cursor-pointer transition-colors"
             >
               <Download className="w-4 h-4 text-[#E5E7EB]" />
               Import Hevy
@@ -498,7 +498,7 @@ export function WorkoutPage({
               <button
                 key={ex.id}
                 onClick={() => onOpenExerciseDetail(ex.id)}
-                className="flex items-center gap-3 text-left rounded-xl bg-[#121721] border border-white/[0.08] p-3 hover:border-[#1780EA]/50 hover:bg-[#171E2C] transition-colors cursor-pointer"
+                className="flex items-center gap-3 text-left rounded-xl bg-[#161618] border border-white/[0.08] p-3 hover:border-[#0085FF]/50 hover:bg-[#171E2C] transition-colors cursor-pointer"
               >
                 <ExerciseThumbnail name={ex.name} imageUrls={ex.image_urls} className="w-11 h-11" />
                 <div className="min-w-0 flex-1">
@@ -647,7 +647,7 @@ export function WorkoutPage({
                           return (
                             <span
                               key={e.id ?? `${e.exercise_id}-${e.order_index}`}
-                              className="inline-flex items-center gap-1 rounded-md bg-[#0D1119] border border-white/[0.06] px-2 py-0.5 text-[11px]"
+                              className="inline-flex items-center gap-1 rounded-md bg-[#0C0C0E] border border-white/[0.06] px-2 py-0.5 text-[11px]"
                             >
                               {e.superset_id !== null && (
                                 <span
@@ -669,7 +669,7 @@ export function WorkoutPage({
                   </div>
 
                   {isExpanded && (w.avg_heart_rate_bpm || (w.heart_rate_samples?.length ?? 0) > 0) && (
-                    <div className="px-4 pb-3 border-t border-white/[0.06] pt-3 bg-[#0D1119]/40">
+                    <div className="px-4 pb-3 border-t border-white/[0.06] pt-3 bg-[#0C0C0E]/40">
                       <HeartRateTimelineChart
                         avgBpm={w.avg_heart_rate_bpm}
                         maxBpm={w.max_heart_rate_bpm}
@@ -686,7 +686,7 @@ export function WorkoutPage({
                   )}
 
                   {isExpanded && (
-                    <div className="border-t border-white/[0.06] bg-[#0B0E14]/60 divide-y divide-white/[0.05]">
+                    <div className="border-t border-white/[0.06] bg-[#0C0C0E]/60 divide-y divide-white/[0.05]">
                       {w.exercises.map((e) => {
                         const hasSs = e.superset_id !== null && e.superset_id !== undefined;
                         const ssColor = hasSs
@@ -872,7 +872,7 @@ function SortableRoutineCard({
     <div ref={setNodeRef} style={style} className={cn(isDragging && "opacity-75 z-10")}>
       <div
         className={cn(
-          "rounded-2xl bg-[#11151E] border border-white/[0.07] p-4 flex flex-col justify-between gap-3 hover:border-white/[0.14] transition-colors h-full",
+          "rounded-2xl bg-[#161618] border border-white/[0.07] p-4 flex flex-col justify-between gap-3 hover:border-white/[0.14] transition-colors h-full",
           r.is_archived && "opacity-60"
         )}
       >
@@ -911,7 +911,7 @@ function SortableRoutineCard({
               <DropdownMenu.Portal>
                 <DropdownMenu.Content
                   align="end"
-                  className="z-50 min-w-[160px] rounded-xl bg-[#181E2B] border border-white/10 p-1 shadow-2xl text-sm text-[#E5E7EB]"
+                  className="z-50 min-w-[160px] rounded-xl bg-[#1C1C1E] border border-white/10 p-1 shadow-2xl text-sm text-[#E5E7EB]"
                 >
                   <DropdownMenu.Item
                     onSelect={onEdit}
@@ -953,7 +953,7 @@ function SortableRoutineCard({
         <button
           type="button"
           onClick={onStart}
-          className="w-full h-10 rounded-xl bg-[#1780EA] hover:bg-[#268CF5] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+          className="w-full h-10 rounded-xl bg-[#0085FF] hover:bg-[#1A94FF] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
         >
           Start Routine
         </button>

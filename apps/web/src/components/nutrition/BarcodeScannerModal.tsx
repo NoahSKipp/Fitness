@@ -519,11 +519,11 @@ export function BarcodeScannerModal({
               {engine !== "idle" && (
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                   <div className="relative w-[78%] h-28 rounded-xl border border-white/20 shadow-[0_0_0_9999px_rgba(0,0,0,0.42)]">
-                    <span className="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-[3px] border-l-[3px] border-[#1780EA] rounded-tl-xl" />
-                    <span className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-[3px] border-r-[3px] border-[#1780EA] rounded-tr-xl" />
-                    <span className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-[3px] border-l-[3px] border-[#1780EA] rounded-bl-xl" />
-                    <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-[3px] border-r-[3px] border-[#1780EA] rounded-br-xl" />
-                    <div className="absolute inset-x-3 top-1/2 -translate-y-1/2 h-0.5 bg-[#1780EA] shadow-[0_0_12px_#1780EA] animate-pulse" />
+                    <span className="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-[3px] border-l-[3px] border-[#0085FF] rounded-tl-xl" />
+                    <span className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-[3px] border-r-[3px] border-[#0085FF] rounded-tr-xl" />
+                    <span className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-[3px] border-l-[3px] border-[#0085FF] rounded-bl-xl" />
+                    <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-[3px] border-r-[3px] border-[#0085FF] rounded-br-xl" />
+                    <div className="absolute inset-x-3 top-1/2 -translate-y-1/2 h-0.5 bg-[#0085FF] shadow-[0_0_12px_#0085FF] animate-pulse" />
                   </div>
                   <div className="mt-3 rounded-full bg-black/70 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
                     {looking ? "Looking up product..." : "Align barcode inside frame"}
@@ -556,7 +556,7 @@ export function BarcodeScannerModal({
               </div>
 
               {engine === "idle" && cameraError && (
-                <div className="absolute inset-0 bg-[#0B0E14] p-5 text-xs text-[#9CA3AF] flex flex-col items-center justify-center text-center gap-2.5">
+                <div className="absolute inset-0 bg-[#0C0C0E] p-5 text-xs text-[#9CA3AF] flex flex-col items-center justify-center text-center gap-2.5">
                   <Camera className="w-7 h-7 text-[#4B5563]" />
                   <span>{cameraError}</span>
                 </div>
@@ -620,7 +620,7 @@ export function BarcodeScannerModal({
                   key={r.code}
                   type="button"
                   onClick={() => void lookupBarcode(r.code)}
-                  className="rounded-lg bg-[#0B0E14] border border-white/[0.08] hover:border-[#1780EA]/50 px-2.5 py-1 text-[11px] text-[#D1D5DB] truncate max-w-[180px] cursor-pointer"
+                  className="rounded-lg bg-[#0C0C0E] border border-white/[0.08] hover:border-[#0085FF]/50 px-2.5 py-1 text-[11px] text-[#D1D5DB] truncate max-w-[180px] cursor-pointer"
                 >
                   {r.name}
                 </button>
@@ -631,7 +631,7 @@ export function BarcodeScannerModal({
 
         {/* Rich Found Product Card */}
         {foundFood && (
-          <div className="rounded-2xl bg-[#0B0E14] border border-[#10B981]/35 p-4 space-y-3.5">
+          <div className="rounded-2xl bg-[#0C0C0E] border border-[#10B981]/35 p-4 space-y-3.5">
             <div className="flex items-start gap-3">
               {foundFood.image_url ? (
                 <img
@@ -640,7 +640,7 @@ export function BarcodeScannerModal({
                   className="w-16 h-16 rounded-xl object-contain bg-white border border-white/10 p-1 shrink-0"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-xl bg-[#1A2230] border border-white/10 flex items-center justify-center shrink-0 text-[#60A5FA]">
+                <div className="w-16 h-16 rounded-xl bg-[#1C1C1E] border border-white/10 flex items-center justify-center shrink-0 text-[#60A5FA]">
                   <Utensils className="w-6 h-6" />
                 </div>
               )}
@@ -675,13 +675,13 @@ export function BarcodeScannerModal({
             </div>
 
             {supportsGrams && (
-              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#121721] p-1 border border-white/[0.06]">
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#161618] p-1 border border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => setMeasureMode("servings")}
                   className={cn(
                     "py-1 text-xs font-semibold rounded-md cursor-pointer",
-                    measureMode === "servings" ? "bg-[#1780EA] text-white" : "text-[#9CA3AF]"
+                    measureMode === "servings" ? "bg-[#0085FF] text-white" : "text-[#9CA3AF]"
                   )}
                 >
                   Servings
@@ -694,7 +694,7 @@ export function BarcodeScannerModal({
                   }}
                   className={cn(
                     "py-1 text-xs font-semibold rounded-md cursor-pointer",
-                    measureMode === "grams" ? "bg-[#1780EA] text-white" : "text-[#9CA3AF]"
+                    measureMode === "grams" ? "bg-[#0085FF] text-white" : "text-[#9CA3AF]"
                   )}
                 >
                   Exact {foundFood.serving_unit}
@@ -726,25 +726,25 @@ export function BarcodeScannerModal({
             </div>
 
             <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="rounded-lg bg-[#121721] p-2 border border-white/[0.06]">
+              <div className="rounded-lg bg-[#161618] p-2 border border-white/[0.06]">
                 <div className="text-[10px] text-[#6B7280]">kcal</div>
                 <div className="font-mono text-sm font-bold text-white tabular-nums">
                   {Math.round(foundFood.calories_kcal * mult)}
                 </div>
               </div>
-              <div className="rounded-lg bg-[#121721] p-2 border border-white/[0.06]">
+              <div className="rounded-lg bg-[#161618] p-2 border border-white/[0.06]">
                 <div className="text-[10px] text-[#6B7280]">Protein</div>
                 <div className="font-mono text-sm font-bold text-[#34D399] tabular-nums">
                   {(foundFood.protein_g * mult).toFixed(1)}g
                 </div>
               </div>
-              <div className="rounded-lg bg-[#121721] p-2 border border-white/[0.06]">
+              <div className="rounded-lg bg-[#161618] p-2 border border-white/[0.06]">
                 <div className="text-[10px] text-[#6B7280]">Carbs</div>
                 <div className="font-mono text-sm font-bold text-[#FBBF24] tabular-nums">
                   {(foundFood.carbs_g * mult).toFixed(1)}g
                 </div>
               </div>
-              <div className="rounded-lg bg-[#121721] p-2 border border-white/[0.06]">
+              <div className="rounded-lg bg-[#161618] p-2 border border-white/[0.06]">
                 <div className="text-[10px] text-[#6B7280]">Fat</div>
                 <div className="font-mono text-sm font-bold text-[#FB7185] tabular-nums">
                   {(foundFood.fat_g * mult).toFixed(1)}g
