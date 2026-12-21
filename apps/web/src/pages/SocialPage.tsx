@@ -185,6 +185,8 @@ function WorkoutPostCard({
 
   const descriptionText = post.caption || post.workout?.description || null;
   const [showAllEx, setShowAllEx] = useState(false);
+  const [page, setPage] = useState(0);
+  const isPager = Boolean(post.photo_url && post.workout);
   const hasHr = Boolean(
     post.workout?.avg_heart_rate_bpm || (post.workout?.heart_rate_samples?.length ?? 0) > 0
   );
@@ -294,9 +296,16 @@ function WorkoutPostCard({
         )}
       </div>
 
-      {/* Photo */}
+      {/* Photo + workout (swipeable pages when both exist) */}
+      <div
+        className={isPager ? "relative" : "contents"}
+      >
+      <div
+        onScroll={isPager ? (e) => setPage(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth)) : undefined}
+        className={isPager ? "flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-2 items-start" : "contents"}
+      >
       {post.photo_url && (
-        <div className="rounded-xl overflow-hidden border border-white/[0.08] bg-[#0a0908]">
+        <div className={cn("rounded-xl overflow-hidden border border-white/[0.08] bg-[#0a0908]", isPager && "shrink-0 w-full snap-center")}>
           <img
             src={post.photo_url}
             alt={post.title}
@@ -308,7 +317,7 @@ function WorkoutPostCard({
 
       {/* Linked Workout Summary */}
       {post.workout && (
-        <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.07] p-3.5 space-y-3">
+        <div className={cn("rounded-xl bg-[#0d0c0a] border border-white/[0.07] p-3.5 space-y-3", isPager && "shrink-0 w-full snap-center")}>
           <div className={cn("grid gap-2 text-center", (post.workout.avg_heart_rate_bpm ? 1 : 0) + (post.workout.pr_count > 0 ? 1 : 0) === 2 ? "grid-cols-5" : (post.workout.avg_heart_rate_bpm || post.workout.pr_count > 0) ? "grid-cols-4" : "grid-cols-3")}>
             <div>
               <div className="text-xs text-[#8a8178]">Time</div>
@@ -366,7 +375,7 @@ function WorkoutPostCard({
 
           {post.workout.exercises.length > 0 && (
             <div className="divide-y divide-white/[0.05] border-t border-white/[0.06] pt-2">
-              {(showAllEx ? post.workout.exercises : post.workout.exercises.slice(0, 3)).map((ex, i) => (
+              {(showAllEx ? post.workout.exercises : post.workout.exercises.slice(0, 5)).map((ex, i) => (
                 <div
                   key={`${ex.exercise_id}-${i}`}
                   className="flex items-center justify-between gap-2.5 py-1.5"
@@ -385,7 +394,7 @@ function WorkoutPostCard({
                   </div>
                 </div>
               ))}
-              {post.workout.exercises.length > 3 && (
+              {post.workout.exercises.length > 5 && (
                 <button
                   type="button"
                   onClick={() => setShowAllEx((v) => !v)}
@@ -393,13 +402,26 @@ function WorkoutPostCard({
                 >
                   {showAllEx
                     ? "Show less"
-                    : `See ${post.workout.exercises.length - 3} more exercises`}
+                    : `See ${post.workout.exercises.length - 5} more exercises`}
                 </button>
               )}
             </div>
           )}
         </div>
       )}
+
+      </div>
+      {isPager && (
+        <div className="flex justify-center gap-1.5 pt-2">
+          {[0, 1].map((i) => (
+            <span
+              key={i}
+              className={cn("w-1.5 h-1.5 rounded-full transition-colors", page === i ? "bg-accent" : "bg-white/25")}
+            />
+          ))}
+        </div>
+      )}
+      </div>
 
       {/* Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
