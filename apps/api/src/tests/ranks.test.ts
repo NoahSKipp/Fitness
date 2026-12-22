@@ -113,6 +113,11 @@ describe("lift name matching", () => {
     expect(liftForName("Bankdrücken (Kurzhantel)")).toBeNull();
     expect(liftForName("Rumänisches Kreuzheben (Langhantel)")).toBeNull();
     expect(liftForName("Seated Row (Cable)")).toBeNull();
+    expect(liftForName("Shoulder Press (Machine Plates)")).toBeNull();
+    expect(liftForName("Shoulder Press (Plate Loaded)")).toBeNull();
+    expect(liftForName("Chest Press Bench Press (Lever)")).toBeNull();
+    expect(liftForName("Overhead Press (Barbell)")).toBe("ohp");
+    expect(liftForName("Squat")).toBe("squat");
     expect(liftForName("Incline Bench Press (Barbell)")).toBeNull();
   });
 });

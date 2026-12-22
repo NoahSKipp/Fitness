@@ -66,6 +66,9 @@ const LIFT_RULES: Record<RankLift, { key: RegExp; exclude: RegExp }> = {
   },
 };
 
+const BARE_NAME =
+  /^(standing |stehend |flat |back |conventional |high bar |low bar |strict |competition )?(squat|kniebeuge|bench press|bankdrucken|deadlift|kreuzheben|overhead press|military press|shoulder press|schulterdrucken|bent over row|vorgebeugtes rudern|pendlay row)$/;
+
 /** Which big lift (if any) an exercise name counts for, tolerant of mixed EN/DE import names. */
 export function liftForName(name: string): RankLift | null {
   const exact = ALIAS_TO_LIFT.get(normalizeExerciseName(name));
@@ -73,7 +76,9 @@ export function liftForName(name: string): RankLift | null {
   const t = plain(name);
   for (const lift of RANK_LIFTS) {
     const r = LIFT_RULES[lift];
-    if (r.key.test(t) && !r.exclude.test(t)) return lift;
+    if (!r.key.test(t) || r.exclude.test(t)) continue;
+    // Equipment must be a barbell, or the name must be the bare lift (no equipment qualifier at all)
+    if (/\b(barbell|langhantel|bb)\b/.test(t) || BARE_NAME.test(t)) return lift;
   }
   return null;
 }
