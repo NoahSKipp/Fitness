@@ -2,7 +2,11 @@ FROM node:22-alpine AS base
 RUN corepack enable && corepack prepare pnpm@10.0.0 --activate
 WORKDIR /app
 
-FROM base AS build
+# Build the JS on the runner's native CPU; the output is architecture-independent,
+# so the slow emulated arm64 build is avoided. Only the runtime stage runs per-arch.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+RUN corepack enable && corepack prepare pnpm@10.0.0 --activate
+WORKDIR /app
 COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
 COPY pnpm-lock.yaml* ./
 COPY packages/shared/package.json ./packages/shared/
