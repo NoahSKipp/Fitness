@@ -112,6 +112,12 @@ export const users = pgTable(
     isPrivate: boolean("is_private").notNull().default(false),
     shareNutrition: boolean("share_nutrition").notNull().default(false),
     dashboardLayout: jsonb("dashboard_layout").$type<Array<{ id: string; visible: boolean; size?: "half" | "full" }> | null>(),
+    routineRotation: jsonb("routine_rotation").$type<{
+      slots: Array<{ routine_id: string | null }>;
+      anchor_date: string;
+      anchor_index: number;
+      reset: { enabled: boolean; type: "weekly" | "idle"; weekday: number; idle_days: number };
+    } | null>(),
     nutritionTargetMode: text("nutrition_target_mode").notNull().default("split"),
     nutritionProfile: jsonb("nutrition_profile").$type<{
       sex: "male" | "female";

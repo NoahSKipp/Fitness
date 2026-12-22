@@ -29,6 +29,21 @@ export const DashboardWidgetItemSchema = z.object({
   size: z.enum(["half", "full"]).optional(),
 });
 
+export const RoutineRotationSchema = z.object({
+  /** Ordered cycle. A null routine_id is a rest day. */
+  slots: z.array(z.object({ routine_id: z.string().uuid().nullable() })).min(1).max(21),
+  /** The cycle position at the start of anchor_date (before that day's workout is counted). */
+  anchor_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  anchor_index: z.number().int().min(0).max(20),
+  reset: z.object({
+    enabled: z.boolean(),
+    type: z.enum(["weekly", "idle"]),
+    /** 0 = Monday ... 6 = Sunday */
+    weekday: z.number().int().min(0).max(6),
+    idle_days: z.number().int().min(2).max(30),
+  }),
+});
+
 export const NutritionTargetModeSchema = z.enum(["same", "split"]);
 
 export const NutritionProfileSchema = z.object({
@@ -55,6 +70,7 @@ export const UpdateProfileSchema = z.object({
   is_private: z.boolean().optional(),
   share_nutrition: z.boolean().optional(),
   dashboard_layout: z.array(DashboardWidgetItemSchema).max(20).nullable().optional(),
+  routine_rotation: RoutineRotationSchema.nullable().optional(),
   nutrition_target_mode: NutritionTargetModeSchema.optional(),
   nutrition_profile: NutritionProfileSchema.nullable().optional(),
   weight_unit: WeightUnitSchema.optional(),
@@ -83,6 +99,7 @@ export const UserProfileSchema = z.object({
   is_private: z.boolean().optional(),
   share_nutrition: z.boolean().optional(),
   dashboard_layout: z.array(DashboardWidgetItemSchema).nullable().optional(),
+  routine_rotation: RoutineRotationSchema.nullable().optional(),
   nutrition_target_mode: NutritionTargetModeSchema.optional(),
   nutrition_profile: NutritionProfileSchema.nullable().optional(),
   auth_provider: z.string().optional(),

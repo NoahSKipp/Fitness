@@ -31,6 +31,7 @@ export interface User {
   is_private?: boolean;
   share_nutrition?: boolean;
   dashboard_layout?: DashboardWidgetConfig[] | null;
+  routine_rotation?: RoutineRotation | null;
   nutrition_target_mode?: "same" | "split";
   nutrition_profile?: {
     sex: "male" | "female";
@@ -547,4 +548,11 @@ export interface Challenge {
   status: "upcoming" | "active" | "finished";
   standings: ChallengeStanding[];
   my_rank: number | null;
+}
+
+export interface RoutineRotation {
+  slots: Array<{ routine_id: string | null }>;
+  anchor_date: string;
+  anchor_index: number;
+  reset: { enabled: boolean; type: "weekly" | "idle"; weekday: number; idle_days: number };
 }

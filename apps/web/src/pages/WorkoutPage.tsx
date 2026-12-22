@@ -57,6 +57,7 @@ import {
   formatWeight,
   type MuscleGroup,
 } from "@anvil/shared";
+import { RotationCard } from "../components/rotation/RotationCard";
 import { cardFromWorkout } from "../lib/share-card";
 import { ShareCardModal } from "../components/social/ShareCardModal";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../lib/api";
@@ -371,6 +372,8 @@ export function WorkoutPage({
   return (
     <div className="space-y-4">
       <PageHeader title="Workout" />
+
+      <RotationCard compact />
 
       <SegmentedTabs
         items={[

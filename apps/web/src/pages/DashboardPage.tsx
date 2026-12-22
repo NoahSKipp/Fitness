@@ -74,11 +74,14 @@ import { useAuthStore } from "../stores/auth-store";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
 import { Badge, Button, Card, Modal, Skeleton, cn, useToast } from "../components/ui/primitives";
 import { MacroRings } from "../components/nutrition/MacroRings";
+import { RotationCard } from "../components/rotation/RotationCard";
 import { AiMealParserModal } from "../components/nutrition/AiMealParserModal";
 import { UserAvatar, type NavTab } from "../components/layout/AppShell";
 import {
   DASHBOARD_WIDGETS,
+  DASHBOARD_PRESETS,
   DEFAULT_DASHBOARD_LAYOUT,
+  layoutFromPreset,
   WIDGET_META_MAP,
   resolveDashboardLayout,
 } from "../components/dashboard/widget-registry";
@@ -397,6 +400,9 @@ export function DashboardPage({
 
   const renderWidgetBody = (id: string) => {
     switch (id) {
+      case "routine_rotation":
+        return <RotationCard className="h-full" />;
+
       case "calories_macros":
         return (
           <Card
@@ -942,6 +948,24 @@ export function DashboardPage({
   return (
     <div className="space-y-4">
       {/* Ultra-compact top strip so widgets sit high on mobile */}
+      {customizing && (
+        <div className="space-y-2 rounded-2xl border border-white/[0.08] bg-[#151311] p-3">
+          <p className="text-xs font-semibold text-[#a39a91]">Start from a layout</p>
+          <div className="grid grid-cols-3 gap-2">
+            {DASHBOARD_PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                title={p.blurb}
+                onClick={() => void persistLayout(layoutFromPreset(p))}
+                className="rounded-xl bg-white/[0.05] px-2 py-2 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
+              >
+                {p.title}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {customizing ? (
         <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#151311] border border-accent/40 px-3.5 py-2.5">
           <span className="text-xs font-semibold text-accent-soft truncate">

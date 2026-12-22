@@ -33,6 +33,7 @@ export function useModeFlags(): ModeFlags {
 
 /** Dashboard widgets that only make sense for one half of the app. */
 export const WORKOUT_ONLY_WIDGETS = new Set([
+  "routine_rotation",
   "quick_stats",
   "start_training",
   "recent_workouts",

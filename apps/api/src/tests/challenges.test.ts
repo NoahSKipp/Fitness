@@ -91,4 +91,20 @@ describe("challenges and reactions", () => {
     const r3 = await app.inject({ method: "POST", url: `/api/v1/social/posts/${pid}/like`, headers: b.auth, payload: { reaction: "trophy" } });
     expect(r3.json()).toMatchObject({ liked: false, like_count: 0 });
   });
+
+  it("stores a routine rotation on the profile and validates it", async () => {
+    const a = await reg("rot");
+    const today = new Date().toISOString().slice(0, 10);
+    const rid = "00000000-0000-4000-8000-00000000000a";
+    const rotation = { slots: [{ routine_id: rid }, { routine_id: null }], anchor_date: today, anchor_index: 0, reset: { enabled: true, type: "weekly", weekday: 0, idle_days: 7 } };
+    const ok = await app.inject({ method: "PATCH", url: "/api/v1/auth/me", headers: a.auth, payload: { routine_rotation: rotation } });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().user.routine_rotation).toEqual(rotation);
+    const me = await app.inject({ method: "GET", url: "/api/v1/auth/me", headers: a.auth });
+    expect(me.json().user.routine_rotation.slots).toHaveLength(2);
+    const bad = await app.inject({ method: "PATCH", url: "/api/v1/auth/me", headers: a.auth, payload: { routine_rotation: { ...rotation, slots: [] } } });
+    expect(bad.statusCode).toBe(400);
+    const cleared = await app.inject({ method: "PATCH", url: "/api/v1/auth/me", headers: a.auth, payload: { routine_rotation: null } });
+    expect(cleared.json().user.routine_rotation).toBeNull();
+  });
 });

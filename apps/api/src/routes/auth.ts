@@ -60,6 +60,7 @@ function serializeUser(u: typeof users.$inferSelect) {
     is_private: u.isPrivate,
     share_nutrition: u.shareNutrition,
     dashboard_layout: u.dashboardLayout ?? null,
+    routine_rotation: u.routineRotation ?? null,
     nutrition_target_mode: (u.nutritionTargetMode === "same" ? "same" : "split") as "same" | "split",
     nutrition_profile: u.nutritionProfile ?? null,
     auth_provider: u.authProvider,
@@ -611,6 +612,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       if (body.is_private !== undefined) updates.isPrivate = body.is_private;
       if (body.share_nutrition !== undefined) updates.shareNutrition = body.share_nutrition;
       if (body.dashboard_layout !== undefined) updates.dashboardLayout = body.dashboard_layout;
+      if (body.routine_rotation !== undefined) updates.routineRotation = body.routine_rotation;
       if (body.nutrition_target_mode !== undefined) updates.nutritionTargetMode = body.nutrition_target_mode;
       if (body.nutrition_profile !== undefined) updates.nutritionProfile = body.nutrition_profile;
       if (body.weight_unit !== undefined) updates.weightUnit = body.weight_unit;
