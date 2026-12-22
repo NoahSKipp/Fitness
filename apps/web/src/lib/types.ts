@@ -191,9 +191,9 @@ export interface ExerciseTimelineSegment {
   exercise_id: string;
   exercise_name: string;
   primary_muscle?: string;
-  start_offset_s: number;
-  end_offset_s: number;
-  sets_completed: number;
+  start_offset_sec: number;
+  end_offset_sec: number;
+  sets_count: number;
 }
 
 export interface Workout {
