@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
-  ReferenceArea,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -102,8 +101,6 @@ export function HeartRateTimelineChart({
 
   if (!hasAnyHr) return null;
 
-  const uniqueExercises = Array.from(colorMap.entries());
-
   return (
     <>
     <div
@@ -182,17 +179,6 @@ export function HeartRateTimelineChart({
                 axisLine={false}
                 tickLine={false}
               />
-              {timeline.map((seg, i) => (
-                <ReferenceArea
-                  key={`band-${seg.exercise_name}-${i}`}
-                  x1={seg.start_offset_sec}
-                  x2={Math.max(seg.end_offset_sec, seg.start_offset_sec + 15)}
-                  fill={colorMap.get(seg.exercise_name) ?? "var(--color-accent)"}
-                  fillOpacity={0.16}
-                  stroke="none"
-                  ifOverflow="hidden"
-                />
-              ))}
               <Tooltip
                 content={({ active, payload }) => {
                   if (!active || !payload?.length) return null;
@@ -227,39 +213,6 @@ export function HeartRateTimelineChart({
         </div>
       )}
 
-      {/* Exercise Timeline Bar */}
-      {timeline.length > 0 && (
-        <div className="mt-2.5 space-y-1.5">
-          <div className="relative h-2.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
-            {timeline.map((seg, i) => {
-              const leftPct = Math.max(0, Math.min(100, (seg.start_offset_sec / totalDuration) * 100));
-              const rawWidthPct = ((Math.max(15, seg.end_offset_sec - seg.start_offset_sec)) / totalDuration) * 100;
-              const widthPct = Math.max(2, Math.min(100 - leftPct, rawWidthPct));
-              const color = colorMap.get(seg.exercise_name) ?? "var(--color-accent)";
-              return (
-                <div
-                  key={`${seg.exercise_name}-${i}`}
-                  title={`${seg.exercise_name} (${formatOffset(seg.start_offset_sec)} – ${formatOffset(seg.end_offset_sec)})`}
-                  className="absolute top-0 bottom-0 rounded-full opacity-90"
-                  style={{
-                    left: `${leftPct}%`,
-                    width: `${widthPct}%`,
-                    backgroundColor: color,
-                  }}
-                />
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap gap-x-3 gap-y-1">
-            {uniqueExercises.slice(0, compact ? 4 : 8).map(([name, color]) => (
-              <span key={name} className="inline-flex items-center gap-1 text-xs text-[#a39a91]">
-                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                <span className="truncate max-w-[130px]">{name}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
     {points.length >= 2 && (
       <HeartRateDetailModal
