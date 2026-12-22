@@ -32,6 +32,52 @@ const ALIAS_TO_LIFT = new Map<string, RankLift>(
   )
 );
 
+function plain(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+const COMMON_EXCLUDE =
+  "dumbbell|kurzhantel|machine|maschine|smith|multipresse|cable|kabel|band|kettlebell|assisted|single|einarmig|einbeinig|one arm|hex|trap bar|landmine";
+const LIFT_RULES: Record<RankLift, { key: RegExp; exclude: RegExp }> = {
+  squat: {
+    key: /\b(squat|kniebeuge)\b/,
+    exclude: new RegExp(`\\b(front|frontkniebeuge|goblet|split|bulgarian|bulgarische|hack|overhead|zercher|jefferson|sissy|pistol|wall|jump|belt|${COMMON_EXCLUDE})\\b`),
+  },
+  bench: {
+    key: /\b(bench press|bankdrucken)\b/,
+    exclude: new RegExp(`\\b(incline|decline|schrag|close|eng|reverse|floor|spoto|${COMMON_EXCLUDE})\\b`),
+  },
+  deadlift: {
+    key: /\b(deadlift|kreuzheben)\b/,
+    exclude: new RegExp(`\\b(romanian|rumanisches|rumanisch|rdl|stiff|straight|snatch|deficit|${COMMON_EXCLUDE})\\b`),
+  },
+  ohp: {
+    key: /\b(overhead press|military press|shoulder press|schulterdrucken|schulterdrucken)\b/,
+    exclude: new RegExp(`\\b(push|arnold|behind|landmine|${COMMON_EXCLUDE})\\b`),
+  },
+  row: {
+    key: /\b(bent over row|barbell row|pendlay row|vorgebeugtes rudern|langhantel rudern|rudern langhantel)\b/,
+    exclude: new RegExp(`\\b(seated|sitzend|t bar|upright|aufrechtes|${COMMON_EXCLUDE})\\b`),
+  },
+};
+
+/** Which big lift (if any) an exercise name counts for, tolerant of mixed EN/DE import names. */
+export function liftForName(name: string): RankLift | null {
+  const exact = ALIAS_TO_LIFT.get(normalizeExerciseName(name));
+  if (exact) return exact;
+  const t = plain(name);
+  for (const lift of RANK_LIFTS) {
+    const r = LIFT_RULES[lift];
+    if (r.key.test(t) && !r.exclude.test(t)) return lift;
+  }
+  return null;
+}
+
 export interface RankSummary {
   sex: "male" | "female" | null;
   bodyweight_kg: number | null;
@@ -72,7 +118,7 @@ export async function computeRanks(db: Database, userId: string): Promise<RankSu
     .from(exercises)
     .where(eq(exercises.userId, userId));
   for (const e of mine) {
-    const lift = ALIAS_TO_LIFT.get(normalizeExerciseName(e.name));
+    const lift = liftForName(e.name);
     if (lift) idToLift.set(e.id, lift);
   }
   const best = new Map<RankLift, number>();

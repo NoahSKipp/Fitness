@@ -100,3 +100,19 @@ describe("strength ranks", () => {
     expect(squat.best_1rm_kg).toBe(163); // 20-rep set ignored
   });
 });
+
+import { liftForName } from "../services/ranks.js";
+describe("lift name matching", () => {
+  it("accepts mixed EN/DE import names and rejects variants", () => {
+    expect(liftForName("Squat (Langhantel)")).toBe("squat");
+    expect(liftForName("Vorgebeugtes Rudern (Langhantel)")).toBe("row");
+    expect(liftForName("Kreuzheben (Langhantel)")).toBe("deadlift");
+    expect(liftForName("Bankdrücken (Langhantel)")).toBe("bench");
+    expect(liftForName("Schulterdrücken (Langhantel)")).toBe("ohp");
+    expect(liftForName("Front Squat (Barbell)")).toBeNull();
+    expect(liftForName("Bankdrücken (Kurzhantel)")).toBeNull();
+    expect(liftForName("Rumänisches Kreuzheben (Langhantel)")).toBeNull();
+    expect(liftForName("Seated Row (Cable)")).toBeNull();
+    expect(liftForName("Incline Bench Press (Barbell)")).toBeNull();
+  });
+});
