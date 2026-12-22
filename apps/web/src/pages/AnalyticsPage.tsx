@@ -18,9 +18,24 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Award, Flame, TrendingUp } from "lucide-react";
+import {
+  ArrowLeft,
+  Award,
+  BarChart3,
+  CalendarDays,
+  ChevronRight,
+  Dumbbell,
+  Flame,
+  Hexagon as Radar2,
+  PersonStanding,
+  Scale,
+  TrendingUp,
+  Trophy,
+} from "lucide-react";
 import { MUSCLE_GROUP_LABELS, formatWeight, type MuscleGroup } from "@anvil/shared";
 import { apiGet } from "../lib/api";
+import { useBackHandler } from "../lib/back-navigation";
+import { MuscleMap } from "../components/workout/MuscleMap";
 import { useAuthStore } from "../stores/auth-store";
 import { RanksCard } from "../components/social/RanksCard";
 import { Badge, Card, PageHeader, SegmentedTabs, SelectNative, cn } from "../components/ui/primitives";
@@ -83,7 +98,29 @@ interface ExerciseProgression {
   }>;
 }
 
+type StatView = "sets" | "radar" | "body" | "lifts" | "volume" | "consistency" | "trend" | "records";
+
 export function AnalyticsPage() {
+  const [view, setView] = useState<StatView | null>(null);
+  useBackHandler(view !== null, () => {
+    setView(null);
+    return true;
+  });
+  const [selectedDays, setSelectedDays] = useState<string[]>([]);
+  const { data: muscleDays } = useQuery({
+    queryKey: ["analytics", "muscle-days"],
+    queryFn: () =>
+      apiGet<{ days: Array<{ date: string; muscles: Record<string, number> }> }>(
+        "/api/v1/workouts/analytics/muscle-days?days=7"
+      ),
+  });
+  useEffect(() => {
+    // default: every day that had training
+    if (muscleDays && selectedDays.length === 0) {
+      const trained = muscleDays.days.filter((d) => Object.keys(d.muscles).length > 0).map((d) => d.date);
+      if (trained.length) setSelectedDays(trained);
+    }
+  }, [muscleDays, selectedDays.length]);
   const unit = useAuthStore((s) => s.user?.weight_unit ?? "kg");
   const [range, setRange] = useState<"7" | "30" | "90" | "365" | "all">("30");
   const { data: firstInfo } = useQuery({
@@ -163,11 +200,7 @@ export function AnalyticsPage() {
     fontSize: "12px",
   };
 
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Analytics"
-        actions={
+  const rangeTabs = (
           <SegmentedTabs
             fullWidthMobile={false}
             items={[
@@ -180,8 +213,282 @@ export function AnalyticsPage() {
             value={range}
             onChange={(id) => setRange(id as typeof range)}
           />
-        }
-      />
+  );
+
+  const bodyActive: Partial<Record<MuscleGroup, number>> = {};
+  const selectedSet = new Set(selectedDays);
+  for (const d of muscleDays?.days ?? []) {
+    if (!selectedSet.has(d.date)) continue;
+    for (const [m, n] of Object.entries(d.muscles)) {
+      bodyActive[m as MuscleGroup] = (bodyActive[m as MuscleGroup] ?? 0) + n;
+    }
+  }
+  const rangeActive: Partial<Record<MuscleGroup, number>> = {};
+  for (const m of summary?.muscle_distribution ?? []) {
+    rangeActive[m.muscle_group as MuscleGroup] = m.total_sets;
+  }
+
+  const views: Array<{ id: StatView; title: string; desc: string; icon: typeof Award; node: React.ReactNode }> = [
+    {
+      id: "sets",
+      title: "Sets per muscle group",
+      desc: "Number of sets logged for each muscle group.",
+      icon: BarChart3,
+      node: (<><Card className="p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-white">Weekly Sets by Muscle Group</h2>
+          {muscleData.length === 0 ? (
+            <div className="h-60 flex items-center justify-center text-xs text-[#8a8178]">
+              No muscle data yet.
+            </div>
+          ) : (
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={muscleData} layout="vertical" margin={{ left: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <XAxis type="number" stroke="#8a8178" fontSize={11} />
+                  <YAxis type="category" dataKey="muscle" stroke="#a39a91" fontSize={11} width={85} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "rgba(255,255,255,0.05)" }} />
+                  <Bar dataKey="weekly_sets" name="Sets / week" fill="#10B981" radius={[0, 6, 6, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </Card>
+
+</>),
+    },
+    {
+      id: "radar",
+      title: "Muscle balance (chart)",
+      desc: "See how balanced your training is across muscles.",
+      icon: Radar2,
+      node: (<>        <Card className="p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-white">Muscle Balance Radar</h2>
+          {muscleData.length < 3 ? (
+            <div className="h-60 flex items-center justify-center text-xs text-[#8a8178]">
+              Train at least 3 muscle groups to display the balance radar.
+            </div>
+          ) : (
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart data={muscleData}>
+                  <PolarGrid stroke="rgba(255,255,255,0.1)" />
+                  <PolarAngleAxis dataKey="muscle" stroke="#a39a91" fontSize={10} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Radar name="Weekly Sets" dataKey="weekly_sets" stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.35} />
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </Card>
+</>),
+    },
+    {
+      id: "body",
+      title: "Muscle distribution (body)",
+      desc: "Heat map of trained muscles over the selected range.",
+      icon: PersonStanding,
+      node: (
+        <Card className="p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-white">Muscle distribution (body)</h2>
+          <MuscleMap activeMuscles={rangeActive} frameless hideLegend />
+        </Card>
+      ),
+    },
+    {
+      id: "lifts",
+      title: "Strength progression",
+      desc: "Estimated 1RM for any exercise you perform.",
+      icon: TrendingUp,
+      node: (<>        <Card className="p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <TrendingUp className="w-4 h-4 text-accent" />
+              Estimated 1RM Progression
+            </div>
+            {(summary?.performed_exercises?.length ?? 0) > 0 && (
+              <SelectNative
+                value={selectedExId}
+                onChange={(e) => setSelectedExId(e.target.value)}
+                className="h-8 w-44 text-xs"
+              >
+                {summary?.performed_exercises.map((ex) => (
+                  <option key={ex.exercise_id} value={ex.exercise_id}>
+                    {ex.exercise_name}
+                  </option>
+                ))}
+              </SelectNative>
+            )}
+          </div>
+          {oneRmData.length === 0 ? (
+            <div className="h-56 flex items-center justify-center text-xs text-[#8a8178]">
+              Complete workouts with weighted lifts to chart 1RM progression.
+            </div>
+          ) : (
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={oneRmData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
+                  <YAxis stroke="#8a8178" fontSize={11} domain={["auto", "auto"]} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Line type="monotone" dataKey="epley" name={`Epley 1RM (${unit})`} stroke="var(--color-accent)" strokeWidth={2} />
+                  <Line type="monotone" dataKey="brzycki" name={`Brzycki 1RM (${unit})`} stroke="#06B6D4" strokeWidth={2} strokeDasharray="4 4" />
+                  <Line type="monotone" dataKey="weight" name={`Heaviest (${unit})`} stroke="#10B981" strokeWidth={1.5} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </Card>
+
+</>),
+    },
+    {
+      id: "volume",
+      title: "Volume per workout",
+      desc: "Total volume lifted in each session.",
+      icon: Dumbbell,
+      node: (<>        <Card className="p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-white">Total Volume per Workout ({unit})</h2>
+          {volumeChart.length === 0 ? (
+            <div className="h-56 flex items-center justify-center text-xs text-[#8a8178]">
+              No workouts logged in this range.
+            </div>
+          ) : (
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={volumeChart}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
+                  <YAxis stroke="#8a8178" fontSize={11} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Area type="monotone" dataKey="volume" name={`Volume (${unit})`} stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.18} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </Card>
+</>),
+    },
+    {
+      id: "consistency",
+      title: "Workout consistency",
+      desc: "Which days you trained over the last weeks.",
+      icon: CalendarDays,
+      node: (
+        <>
+      <Card className="p-5 space-y-3">
+        <h2 className="text-sm font-semibold text-white">Workout Consistency</h2>
+        <div className="flex flex-wrap gap-1.5">
+          {(summary?.calendar_activity ?? []).slice(-90).map((d) => (
+            <div
+              key={d.date}
+              title={`${d.date}: ${d.workout_count} workout(s), ${Math.round(formatWeight(d.volume_kg, unit))} ${unit}`}
+              className={cn(
+                "w-4 h-4 rounded-[3px] border",
+                d.workout_count === 0 && "bg-[#0d0c0a] border-white/[0.06]",
+                d.workout_count === 1 && "bg-[#10B981]/50 border-[#10B981]/60",
+                d.workout_count >= 2 && "bg-[#10B981] border-[#34D399]"
+              )}
+            />
+          ))}
+        </div>
+      </Card>
+
+        </>
+      ),
+    },
+    {
+      id: "trend",
+      title: "Calories, weight & strength",
+      desc: "Compare intake, body weight and 1RM trends.",
+      icon: Scale,
+      node: (
+        <>
+      <Card className="p-5 space-y-3">
+        <h2 className="text-sm font-semibold text-white">
+          Calorie Intake vs. Body Weight & Strength Trend
+        </h2>
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={unifiedData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+              <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
+              <YAxis yAxisId="cal" stroke="#F59E0B" fontSize={11} orientation="left" />
+              <YAxis yAxisId="wt" stroke="#10B981" fontSize={11} orientation="right" domain={["auto", "auto"]} />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Bar yAxisId="cal" dataKey="calories" name="Calories (kcal)" fill="#F59E0B" fillOpacity={0.35} radius={[3, 3, 0, 0]} />
+              <Line yAxisId="wt" type="monotone" dataKey="weight" name={`Body Weight (${unit})`} stroke="#10B981" strokeWidth={2} connectNulls dot={false} />
+              <Line yAxisId="wt" type="monotone" dataKey="oneRm" name={`1RM (${unit})`} stroke="var(--color-accent)" strokeWidth={2} connectNulls dot={{ r: 3 }} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      </Card>
+
+        </>
+      ),
+    },
+    {
+      id: "records",
+      title: "Personal records",
+      desc: "Your most recent records.",
+      icon: Trophy,
+      node: (
+        <>
+      {(summary?.recent_prs?.length ?? 0) > 0 && (
+        <Card className="p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-white">Recent Personal Records</h2>
+          <div className="divide-y divide-white/[0.06]">
+            {summary?.recent_prs.slice(0, 10).map((pr) => (
+              <div key={pr.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
+                <div>
+                  <span className="font-semibold text-white">{pr.exercise_name}</span>
+                  <span className="text-[#a39a91] ml-2 capitalize">
+                    {pr.record_type.replace(/_/g, " ")}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[#8a8178]">{new Date(pr.achieved_at).toLocaleDateString()}</span>
+                  <Badge tone="emerald">
+                    {formatWeight(pr.value, unit)} {unit}
+                  </Badge>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+          {(summary?.recent_prs?.length ?? 0) === 0 && (
+            <Card className="p-5 text-sm text-[#a39a91]">No records in this range yet.</Card>
+          )}
+        </>
+      ),
+    },
+  ];
+  const active = views.find((v) => v.id === view);
+
+  if (active) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setView(null)}
+            className="inline-flex items-center gap-2 text-lg font-bold text-white cursor-pointer"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            {active.title}
+          </button>
+        </div>
+        <div className="flex justify-end">{rangeTabs}</div>
+        {active.node}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Statistics" actions={rangeTabs} />
 
       <RanksCard />
 
@@ -225,179 +532,66 @@ export function AnalyticsPage() {
         </Card>
       </div>
 
-      {/* Consistency Heatmap */}
-      <Card className="p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-white">Workout Consistency</h2>
-        <div className="flex flex-wrap gap-1.5">
-          {(summary?.calendar_activity ?? []).slice(-90).map((d) => (
-            <div
-              key={d.date}
-              title={`${d.date}: ${d.workout_count} workout(s), ${Math.round(formatWeight(d.volume_kg, unit))} ${unit}`}
-              className={cn(
-                "w-4 h-4 rounded-[3px] border",
-                d.workout_count === 0 && "bg-[#0d0c0a] border-white/[0.06]",
-                d.workout_count === 1 && "bg-[#10B981]/50 border-[#10B981]/60",
-                d.workout_count >= 2 && "bg-[#10B981] border-[#34D399]"
-              )}
-            />
+
+      <Card className="p-4 space-y-3">
+        <h2 className="text-sm font-semibold text-white">Body graphic of the last 7 days</h2>
+        <div className="grid grid-cols-7 gap-1.5">
+          {(muscleDays?.days ?? []).map((d) => {
+            const on = selectedSet.has(d.date);
+            const dt = new Date(`${d.date}T12:00:00`);
+            return (
+              <button
+                key={d.date}
+                type="button"
+                onClick={() =>
+                  setSelectedDays((cur) => (cur.includes(d.date) ? cur.filter((x) => x !== d.date) : [...cur, d.date]))
+                }
+                className="flex flex-col items-center gap-1 rounded-xl bg-white/[0.05] py-2 cursor-pointer"
+              >
+                <span className="text-[10px] uppercase text-[#8a8178]">
+                  {dt.toLocaleDateString(undefined, { weekday: "short" })}
+                </span>
+                <span
+                  className={cn(
+                    "flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold tabular-nums",
+                    on ? "bg-accent text-on-accent" : "text-[#a39a91]"
+                  )}
+                >
+                  {dt.getDate()}
+                </span>
+                <span
+                  className={cn(
+                    "h-1 w-1 rounded-full",
+                    Object.keys(d.muscles).length > 0 ? "bg-accent" : "bg-transparent"
+                  )}
+                />
+              </button>
+            );
+          })}
+        </div>
+        <MuscleMap activeMuscles={bodyActive} frameless hideLegend />
+      </Card>
+
+      <div>
+        <h2 className="text-lg font-bold text-white mb-1">Advanced statistics</h2>
+        <div className="divide-y divide-white/[0.06]">
+          {views.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              onClick={() => setView(v.id)}
+              className="flex w-full items-center gap-4 py-4 text-left cursor-pointer"
+            >
+              <v.icon className="w-6 h-6 shrink-0 text-white" />
+              <div className="min-w-0 flex-1">
+                <div className="text-base font-semibold text-white">{v.title}</div>
+                <div className="text-sm text-[#a39a91]">{v.desc}</div>
+              </div>
+              <ChevronRight className="w-5 h-5 shrink-0 text-[#8a8178]" />
+            </button>
           ))}
         </div>
-      </Card>
-
-      {/* Estimated 1RM & Volume Charts */}
-      <div className="grid lg:grid-cols-2 gap-4">
-        <Card className="p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <TrendingUp className="w-4 h-4 text-accent" />
-              Estimated 1RM Progression
-            </div>
-            {(summary?.performed_exercises?.length ?? 0) > 0 && (
-              <SelectNative
-                value={selectedExId}
-                onChange={(e) => setSelectedExId(e.target.value)}
-                className="h-8 w-44 text-xs"
-              >
-                {summary?.performed_exercises.map((ex) => (
-                  <option key={ex.exercise_id} value={ex.exercise_id}>
-                    {ex.exercise_name}
-                  </option>
-                ))}
-              </SelectNative>
-            )}
-          </div>
-          {oneRmData.length === 0 ? (
-            <div className="h-56 flex items-center justify-center text-xs text-[#8a8178]">
-              Complete workouts with weighted lifts to chart 1RM progression.
-            </div>
-          ) : (
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={oneRmData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
-                  <YAxis stroke="#8a8178" fontSize={11} domain={["auto", "auto"]} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Line type="monotone" dataKey="epley" name={`Epley 1RM (${unit})`} stroke="var(--color-accent)" strokeWidth={2} />
-                  <Line type="monotone" dataKey="brzycki" name={`Brzycki 1RM (${unit})`} stroke="#06B6D4" strokeWidth={2} strokeDasharray="4 4" />
-                  <Line type="monotone" dataKey="weight" name={`Heaviest (${unit})`} stroke="#10B981" strokeWidth={1.5} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Card>
-
-        <Card className="p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">Total Volume per Workout ({unit})</h2>
-          {volumeChart.length === 0 ? (
-            <div className="h-56 flex items-center justify-center text-xs text-[#8a8178]">
-              No workouts logged in this range.
-            </div>
-          ) : (
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={volumeChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
-                  <YAxis stroke="#8a8178" fontSize={11} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Area type="monotone" dataKey="volume" name={`Volume (${unit})`} stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.18} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Card>
       </div>
-
-      {/* Muscle Distribution Radar + Bars */}
-      <div className="grid lg:grid-cols-2 gap-4">
-        <Card className="p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">Weekly Sets by Muscle Group</h2>
-          {muscleData.length === 0 ? (
-            <div className="h-60 flex items-center justify-center text-xs text-[#8a8178]">
-              No muscle data yet.
-            </div>
-          ) : (
-            <div className="h-60">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={muscleData} layout="vertical" margin={{ left: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis type="number" stroke="#8a8178" fontSize={11} />
-                  <YAxis type="category" dataKey="muscle" stroke="#a39a91" fontSize={11} width={85} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="weekly_sets" name="Sets / week" fill="#10B981" radius={[0, 6, 6, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Card>
-
-        <Card className="p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">Muscle Balance Radar</h2>
-          {muscleData.length < 3 ? (
-            <div className="h-60 flex items-center justify-center text-xs text-[#8a8178]">
-              Train at least 3 muscle groups to display the balance radar.
-            </div>
-          ) : (
-            <div className="h-60">
-              <ResponsiveContainer width="100%" height="100%">
-                <RadarChart data={muscleData}>
-                  <PolarGrid stroke="rgba(255,255,255,0.1)" />
-                  <PolarAngleAxis dataKey="muscle" stroke="#a39a91" fontSize={10} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Radar name="Weekly Sets" dataKey="weekly_sets" stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.35} />
-                </RadarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Card>
-      </div>
-
-      {/* Unified Calorie vs Weight & Body Weight vs Strength */}
-      <Card className="p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-white">
-          Calorie Intake vs. Body Weight & Strength Trend
-        </h2>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={unifiedData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-              <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
-              <YAxis yAxisId="cal" stroke="#F59E0B" fontSize={11} orientation="left" />
-              <YAxis yAxisId="wt" stroke="#10B981" fontSize={11} orientation="right" domain={["auto", "auto"]} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <Bar yAxisId="cal" dataKey="calories" name="Calories (kcal)" fill="#F59E0B" fillOpacity={0.35} radius={[3, 3, 0, 0]} />
-              <Line yAxisId="wt" type="monotone" dataKey="weight" name={`Body Weight (${unit})`} stroke="#10B981" strokeWidth={2} connectNulls dot={false} />
-              <Line yAxisId="wt" type="monotone" dataKey="oneRm" name={`1RM (${unit})`} stroke="var(--color-accent)" strokeWidth={2} connectNulls dot={{ r: 3 }} />
-            </ComposedChart>
-          </ResponsiveContainer>
-        </div>
-      </Card>
-
-      {/* Recent PRs */}
-      {(summary?.recent_prs?.length ?? 0) > 0 && (
-        <Card className="p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">Recent Personal Records</h2>
-          <div className="divide-y divide-white/[0.06]">
-            {summary?.recent_prs.slice(0, 10).map((pr) => (
-              <div key={pr.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
-                <div>
-                  <span className="font-semibold text-white">{pr.exercise_name}</span>
-                  <span className="text-[#a39a91] ml-2 capitalize">
-                    {pr.record_type.replace(/_/g, " ")}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[#8a8178]">{new Date(pr.achieved_at).toLocaleDateString()}</span>
-                  <Badge tone="emerald">
-                    {formatWeight(pr.value, unit)} {unit}
-                  </Badge>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
     </div>
   );
 }

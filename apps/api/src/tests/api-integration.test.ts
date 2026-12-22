@@ -487,6 +487,16 @@ describe("Anvil API Integration", () => {
     expect(analyticsRes.json().total_workouts).toBe(1);
     expect(analyticsRes.json().current_streak_days).toBeGreaterThanOrEqual(1);
 
+    const muscleDaysRes = await app.inject({
+      method: "GET",
+      url: "/api/v1/workouts/analytics/muscle-days?days=7",
+      headers: { Authorization: `Bearer ${coachKey}` },
+    });
+    expect(muscleDaysRes.statusCode).toBe(200);
+    const muscleDays = muscleDaysRes.json().days as Array<{ date: string; muscles: Record<string, number> }>;
+    expect(muscleDays).toHaveLength(7);
+    expect(muscleDays.some((d) => Object.keys(d.muscles).length > 0)).toBe(true);
+
     const unifiedRes = await app.inject({
       method: "GET",
       url: `/api/v1/analytics/unified?days=30&exercise_id=${benchId}`,

@@ -506,6 +506,63 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
     }
   );
 
+  // Which muscles were trained on each of the last N days (body graphic)
+  app.get(
+    "/analytics/muscle-days",
+    {
+      preHandler: [app.authenticate(["analytics:read"])],
+      schema: {
+        tags: ["Workouts", "Analytics"],
+        summary: "Working sets per primary/secondary muscle for each of the last N days",
+        security: [{ bearerAuth: [] }],
+        querystring: z.object({
+          days: z.coerce.number().int().min(1).max(60).default(7),
+        }),
+      },
+    },
+    async (request) => {
+      const db = getDb();
+      const endDate = todayIsoDate();
+      const startDate = addDaysIsoDate(endDate, -(request.query.days - 1));
+      const startTs = new Date(`${startDate}T00:00:00.000Z`);
+
+      const rows = await db
+        .select({
+          startTime: workouts.startTime,
+          endTime: workouts.endTime,
+          primaryMuscle: exercises.primaryMuscle,
+          secondaryMuscles: exercises.secondaryMuscles,
+          setType: workoutSets.setType,
+        })
+        .from(workouts)
+        .innerJoin(workoutExercises, eq(workoutExercises.workoutId, workouts.id))
+        .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+        .innerJoin(workoutSets, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+        .where(
+          and(
+            eq(workouts.userId, request.auth.userId),
+            eq(workouts.status, "completed"),
+            eq(workoutSets.isCompleted, true),
+            gte(workouts.startTime, startTs)
+          )
+        );
+
+      const byDay = new Map<string, Record<string, number>>();
+      for (let i = 0; i < request.query.days; i++) byDay.set(addDaysIsoDate(startDate, i), {});
+      for (const r of rows) {
+        if (r.setType === "warmup") continue;
+        const day = (r.endTime ?? r.startTime).toISOString().slice(0, 10);
+        const bucket = byDay.get(day);
+        if (!bucket) continue;
+        bucket[r.primaryMuscle] = (bucket[r.primaryMuscle] ?? 0) + 1;
+        for (const sec of r.secondaryMuscles) bucket[sec] = (bucket[sec] ?? 0) + 0.5;
+      }
+      return {
+        days: Array.from(byDay.entries()).map(([date, muscles]) => ({ date, muscles })),
+      };
+    }
+  );
+
   // Analytics summary
   app.get(
     "/analytics/summary",
