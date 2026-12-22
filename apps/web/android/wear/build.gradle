@@ -21,7 +21,7 @@ def releaseKeyAlias = resolveSigningProp('ANDROID_KEY_ALIAS', 'keyAlias')
 def releaseKeyPass = resolveSigningProp('ANDROID_KEY_PASSWORD', 'keyPassword')
 def hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exists() && releaseStorePass != null && releaseKeyAlias != null && releaseKeyPass != null
 
-def appVersionName = System.getenv('APP_VERSION_NAME') ?: (project.findProperty('APP_VERSION_NAME') ?: '0.22.2')
+def appVersionName = System.getenv('APP_VERSION_NAME') ?: (project.findProperty('APP_VERSION_NAME') ?: '0.22.3')
 def appVersionCodeRaw = System.getenv('APP_VERSION_CODE') ?: (project.findProperty('APP_VERSION_CODE') ?: '1')
 def appVersionCode = appVersionCodeRaw.toString().toInteger()
 

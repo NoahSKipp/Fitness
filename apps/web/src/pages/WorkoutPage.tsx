@@ -7,7 +7,6 @@ import {
   closestCenter,
   pointerWithin,
   MeasuringStrategy,
-  useDroppable,
   useSensor,
   useSensors,
   type CollisionDetection,
@@ -20,6 +19,7 @@ import {
   arrayMove,
   rectSortingStrategy,
   useSortable,
+  verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
@@ -194,6 +194,7 @@ export function WorkoutPage({
 
   const [dragOverContainer, setDragOverContainer] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [draggingFolderId, setDraggingFolderId] = useState<string | null>(null);
 
   const containerOf = (id: string): string | null => {
     if (id.startsWith("folder:")) return id.slice(7);
@@ -216,10 +217,27 @@ export function WorkoutPage({
   const handleDragEnd = async (event: DragEndEvent) => {
     setDragging(false);
     setDragOverContainer(null);
+    setDraggingFolderId(null);
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const activeId = String(active.id);
     const overId = String(over.id);
+    if (activeId.startsWith("folder:")) {
+      const from = folders.findIndex((f) => `folder:${f.id}` === activeId);
+      const overContainer = containerOf(overId);
+      const to = folders.findIndex((f) => f.id === overContainer);
+      if (from < 0 || to < 0 || from === to) return;
+      const next = arrayMove(folders, from, to);
+      try {
+        await apiPut("/api/v1/routine-folders/reorder", {
+          items: next.map((f, idx) => ({ id: f.id, sort_order: idx })),
+        });
+        await queryClient.invalidateQueries({ queryKey: ["routine-folders"] });
+      } catch (err) {
+        toast(err instanceof Error ? err.message : "Failed to reorder folders", "error");
+      }
+      return;
+    }
     const from = containerOf(activeId);
     const to = containerOf(overId);
     const moving = routines.find((r) => r.id === activeId);
@@ -434,21 +452,37 @@ export function WorkoutPage({
               sensors={sensors}
               collisionDetection={collision}
               measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-              onDragStart={(_e: DragStartEvent) => setDragging(true)}
+              onDragStart={(e: DragStartEvent) => {
+                const id = String(e.active.id);
+                setDragging(true);
+                setDraggingFolderId(id.startsWith("folder:") ? id.slice(7) : null);
+              }}
               onDragOver={handleDragOver}
               onDragCancel={() => {
+                setDraggingFolderId(null);
                 setDragging(false);
                 setDragOverContainer(null);
               }}
               onDragEnd={(e) => void handleDragEnd(e)}
             >
             <div className="space-y-1">
+              <SortableContext items={folders.map((f) => `folder:${f.id}`)} strategy={verticalListSortingStrategy}>
               {folders.map((folder) => {
                 const folderRoutines = routines.filter((r) => r.folder_id === folder.id);
                 const isCollapsed = collapsed[folder.id] ?? false;
                 return (
-                  <DropSection key={folder.id} id={`folder:${folder.id}`} active={dragOverContainer === folder.id}>
+                  <DropSection key={folder.id} id={`folder:${folder.id}`} sortable active={dragOverContainer === folder.id}>
+                    {(handle) => (
+                    <>
                     <div className="flex items-center justify-between py-2.5 px-1">
+                      <button
+                        type="button"
+                        title="Hold and drag to reorder folder"
+                        className="p-1 mr-1 text-[#585552] hover:text-white cursor-grab active:cursor-grabbing touch-none shrink-0"
+                        {...handle}
+                      >
+                        <GripVertical className="w-4 h-4" />
+                      </button>
                       <button
                         type="button"
                         onClick={() =>
@@ -532,16 +566,19 @@ export function WorkoutPage({
                       </DropdownMenu.Root>
                     </div>
 
-                    {!isCollapsed && (
+                    {!isCollapsed && draggingFolderId !== folder.id && (
                       folderRoutines.length === 0 ? (
                         <div className="text-xs text-[#8a8178] pl-7 pb-2">Empty folder.</div>
                       ) : (
                         <div className="pb-2">{renderRoutineGrid(folderRoutines)}</div>
                       )
                     )}
+                    </>
+                    )}
                   </DropSection>
                 );
               })}
+              </SortableContext>
 
               {(unassignedRoutines.length > 0 || (dragging && folders.length > 0)) && (
                 <DropSection id="folder:none" active={dragOverContainer === "none"}>
@@ -945,21 +982,29 @@ function DropSection({
   id,
   active,
   children,
+  sortable = false,
 }: {
   id: string;
   active: boolean;
-  children: React.ReactNode;
+  children: React.ReactNode | ((handle: Record<string, unknown>) => React.ReactNode);
+  sortable?: boolean;
 }) {
-  const { setNodeRef } = useDroppable({ id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+    disabled: sortable ? false : { draggable: true },
+  });
+  const handle = sortable ? { ...attributes, ...listeners } : {};
   return (
     <div
       ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         "space-y-2.5 rounded-2xl transition-shadow",
-        active && "ring-2 ring-accent/60 bg-accent/[0.04]"
+        active && "ring-2 ring-accent/60 bg-accent/[0.04]",
+        isDragging && "opacity-80 z-10 relative bg-[#0f0d0c] shadow-2xl"
       )}
     >
-      {children}
+      {typeof children === "function" ? children(handle) : children}
     </div>
   );
 }
