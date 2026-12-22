@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, BedDouble, ChevronDown, ChevronRight, FolderOpen, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BedDouble, ChevronDown, ChevronRight, FolderOpen, ListPlus, Plus, X } from "lucide-react";
 import { todayIsoDate } from "@anvil/shared";
 import { apiGet } from "../../lib/api";
 import { defaultRotation } from "../../lib/rotation";
@@ -16,7 +16,7 @@ function RoutineRow({ r, onAdd, indent }: { r: Routine; onAdd: () => void; inden
       className={cn("flex w-full items-center gap-3 py-2.5 pr-3 text-left hover:bg-white/[0.04] cursor-pointer", indent ? "pl-11" : "pl-3")}
     >
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm text-white">{r.name}</span>
+        <span className="block text-sm leading-snug text-white">{r.name}</span>
         <span className="block text-xs text-[#8a8178]">{r.exercises.length} exercises</span>
       </span>
       <Plus className="w-4 h-4 text-[#a39a91]" />
@@ -124,7 +124,7 @@ export function RotationSetupModal({
               return (
                 <li key={i} className="flex items-center gap-2 rounded-xl bg-white/[0.05] px-3 py-2">
                   <span className="w-5 text-center text-xs font-bold tabular-nums text-[#8a8178]">{i + 1}</span>
-                  <span className={cn("min-w-0 flex-1 truncate text-sm", id ? "text-white" : "text-sky-300")}>
+                  <span className={cn("min-w-0 flex-1 text-sm leading-snug", id ? "text-white" : "text-sky-300")}>
                     {id ? r?.name ?? "Deleted routine" : "Rest day"}
                   </span>
                   <button type="button" aria-label="Move up" onClick={() => move(i, -1)} className="p-1 text-[#a39a91] hover:text-white cursor-pointer">
@@ -167,15 +167,17 @@ export function RotationSetupModal({
                     >
                       {isOpen ? <ChevronDown className="w-4 h-4 text-[#a39a91]" /> : <ChevronRight className="w-4 h-4 text-[#a39a91]" />}
                       <FolderOpen className="w-4 h-4 text-accent" />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{g.name}</span>
-                      <span className="text-xs text-[#8a8178]">{g.routines.length}</span>
+                      <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-white">{g.name}</span>
+                      <span className="w-5 shrink-0 text-right text-xs tabular-nums text-[#8a8178]">{g.routines.length}</span>
                     </button>
                     <button
                       type="button"
+                      aria-label={`Add all ${g.routines.length} routines from ${g.name}`}
+                      title="Add all routines in this folder"
                       onClick={() => setSlots((c) => [...c, ...g.routines.map((r) => r.id)])}
-                      className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-[#d8d0c8] hover:bg-white/10 cursor-pointer"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#a39a91] hover:bg-white/10 hover:text-white cursor-pointer"
                     >
-                      Add all
+                      <ListPlus className="h-5 w-5" />
                     </button>
                   </div>
                   {isOpen && (
