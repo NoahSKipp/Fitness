@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { BedDouble, CalendarClock, CheckCircle2, Play, Settings2, SkipForward } from "lucide-react";
-import { skipSlot, startAtSlot } from "../../lib/rotation";
+import { Settings2 } from "lucide-react";
+import { skipSlot } from "../../lib/rotation";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
 import { Button, Card, Skeleton, cn, useToast } from "../ui/primitives";
@@ -20,18 +20,13 @@ export function RotationCard({ className, compact = false }: { className?: strin
 
   if (!rotation) {
     return (
-      <Card className={cn("p-5 space-y-3", className)}>
-        <div className="flex items-center gap-2">
-          <CalendarClock className="w-4 h-4 text-accent" />
-          <h2 className="text-base font-semibold text-white">Next up</h2>
-        </div>
-        <div className="rounded-xl border border-dashed border-white/10 bg-[#0d0c0a] p-4 text-center space-y-2">
-          <p className="text-sm text-[#d8d0c8]">Set up a routine rotation</p>
-          <p className="text-xs text-[#8a8178]">Pick a folder or routines, add rest days, and Anvil shows what is next.</p>
-          <Button size="sm" onClick={() => setSetupOpen(true)}>
-            Set up rotation
-          </Button>
-        </div>
+      <Card className={cn("p-4", className)}>
+        <div className="text-xs text-[#a39a91]">Next up</div>
+        <div className="mt-1 text-base font-semibold text-white">Plan your training week</div>
+        <p className="mt-0.5 text-sm text-[#8a8178]">Pick routines or a folder and add rest days. This card then shows what is next.</p>
+        <Button size="sm" variant="secondary" className="mt-3" onClick={() => setSetupOpen(true)}>
+          Set up rotation
+        </Button>
         {setup}
       </Card>
     );
@@ -61,88 +56,57 @@ export function RotationCard({ className, compact = false }: { className?: strin
   };
 
   // What the headline shows
+  const total = rotation.slots.length;
+  const position = `Day ${state.currentIndex + 1} of ${total}`;
   let eyebrow = "Next up";
   let title = "";
-  let tone: "workout" | "rest" | "done" = "workout";
   let detail = "";
+  let canStart = false;
   if (state.doneToday) {
-    tone = "done";
     eyebrow = "Done for today";
-    title = `Next: ${nextLabel}`;
-    detail = "The rotation moved on after your logged workout.";
+    title = nextLabel;
+    detail = state.nextIsRest ? "Up next, tomorrow" : "Up next";
   } else if (state.isRest) {
-    tone = "rest";
     eyebrow = "Today";
     title = "Rest day";
-    detail = `Next up: ${nextLabel}`;
+    detail = `Next: ${nextLabel}`;
   } else {
     title = cur?.name ?? "Deleted routine";
     detail = cur ? `${cur.exercises.length} exercises · ${cur.exercises.reduce((s, e) => s + e.sets.length, 0)} sets` : "This routine was deleted. Edit the rotation.";
-    if (state.resetToday) detail = `Rotation reset to the start. ${detail}`;
+    if (state.resetToday) detail = `Rotation restarted. ${detail}`;
+    canStart = Boolean(cur);
   }
 
   return (
-    <Card className={cn("p-5 space-y-3", className)}>
+    <Card className={cn("p-4", className)}>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <CalendarClock className="w-4 h-4 text-accent" />
-          <h2 className="text-base font-semibold text-white">{eyebrow}</h2>
-        </div>
-        <button type="button" aria-label="Edit rotation" onClick={() => setSetupOpen(true)} className="p-1.5 text-[#a39a91] hover:text-white cursor-pointer">
+        <span className="text-xs text-[#a39a91]">
+          {eyebrow} <span className="text-[#6f675f]">· {position}</span>
+        </span>
+        <button type="button" aria-label="Edit rotation" onClick={() => setSetupOpen(true)} className="-m-1 p-1 text-[#8a8178] hover:text-white cursor-pointer">
           <Settings2 className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div
-          className={cn(
-            "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl",
-            tone === "rest" ? "bg-sky-400/15 text-sky-300" : tone === "done" ? "bg-emerald-400/15 text-emerald-300" : "bg-accent/15 text-accent"
-          )}
-        >
-          {tone === "rest" ? <BedDouble className="w-5 h-5" /> : tone === "done" ? <CheckCircle2 className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current" />}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-lg font-bold text-white">{title}</div>
-          <div className="text-xs text-[#8a8178]">{detail}</div>
-        </div>
-        {tone === "workout" && cur && (
-          <Button size="sm" onClick={start} disabled={hasActive}>
-            Start
+      <div className="mt-1 text-lg font-semibold leading-snug text-white">{title}</div>
+      <div className="mt-0.5 text-sm text-[#8a8178]">{detail}</div>
+
+      <div className="mt-3 flex items-center gap-2">
+        {canStart && (
+          <Button className="flex-1" onClick={start} disabled={hasActive}>
+            {hasActive ? "Workout in progress" : "Start workout"}
           </Button>
         )}
-      </div>
-
-      {!compact && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pt-1" aria-label="Rotation cycle">
-          {rotation.slots.map((slot, i) => {
-            const r = slot.routine_id ? routineById.get(slot.routine_id) : null;
-            const isCur = i === state.currentIndex && !state.doneToday;
-            return (
-              <button
-                key={i}
-                type="button"
-                title="Make this today's slot"
-                onClick={() => void persist(startAtSlot(rotation, state, i, today))}
-                className={cn(
-                  "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition-colors",
-                  isCur ? "bg-accent text-on-accent" : slot.routine_id ? "bg-white/[0.06] text-[#a39a91]" : "bg-sky-400/10 text-sky-300"
-                )}
-              >
-                {slot.routine_id ? r?.name ?? "?" : "Rest"}
-              </button>
-            );
-          })}
+        {!compact || !canStart ? (
           <button
             type="button"
-            title="Skip to the next slot"
             onClick={() => void persist(skipSlot(rotation, state, today))}
-            className="shrink-0 rounded-full p-1.5 text-[#a39a91] hover:text-white hover:bg-white/10 cursor-pointer"
+            className={cn("text-sm text-[#a39a91] hover:text-white cursor-pointer", canStart ? "px-3 py-2" : "")}
           >
-            <SkipForward className="w-3.5 h-3.5" />
+            Skip
           </button>
-        </div>
-      )}
+        ) : null}
+      </div>
       {setup}
     </Card>
   );
