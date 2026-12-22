@@ -517,14 +517,16 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         security: [{ bearerAuth: [] }],
         querystring: z.object({
           days: z.coerce.number().int().min(1).max(60).default(7),
+          end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         }),
       },
     },
     async (request) => {
       const db = getDb();
-      const endDate = todayIsoDate();
+      const endDate = request.query.end ?? todayIsoDate();
       const startDate = addDaysIsoDate(endDate, -(request.query.days - 1));
       const startTs = new Date(`${startDate}T00:00:00.000Z`);
+      const endTs = new Date(`${endDate}T23:59:59.999Z`);
 
       const rows = await db
         .select({
@@ -543,7 +545,8 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
             eq(workouts.userId, request.auth.userId),
             eq(workouts.status, "completed"),
             eq(workoutSets.isCompleted, true),
-            gte(workouts.startTime, startTs)
+            gte(workouts.startTime, startTs),
+            lte(workouts.startTime, endTs)
           )
         );
 

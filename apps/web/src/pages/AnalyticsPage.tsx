@@ -23,6 +23,7 @@ import {
   Award,
   BarChart3,
   CalendarDays,
+  ChevronLeft,
   ChevronRight,
   Dumbbell,
   Flame,
@@ -32,7 +33,7 @@ import {
   TrendingUp,
   Trophy,
 } from "lucide-react";
-import { MUSCLE_GROUP_LABELS, formatWeight, type MuscleGroup } from "@anvil/shared";
+import { MUSCLE_GROUPS, MUSCLE_GROUP_LABELS, formatWeight, type MuscleGroup } from "@anvil/shared";
 import { apiGet } from "../lib/api";
 import { useBackHandler } from "../lib/back-navigation";
 import { MuscleMap } from "../components/workout/MuscleMap";
@@ -96,6 +97,107 @@ interface ExerciseProgression {
     brzycki_1rm_kg: number;
     best_weight_kg: number;
   }>;
+}
+
+function isoDate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Hevy-style weekly body graphic: week navigation, day chips, heat map and sets per muscle. */
+function BodyDistribution() {
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const monday = new Date();
+  monday.setHours(12, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) + weekOffset * 7);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const endIso = isoDate(sunday);
+
+  const { data } = useQuery({
+    queryKey: ["analytics", "muscle-days", "week", endIso],
+    queryFn: () =>
+      apiGet<{ days: Array<{ date: string; muscles: Record<string, number> }> }>(
+        `/api/v1/workouts/analytics/muscle-days?days=7&end=${endIso}`
+      ),
+  });
+  useEffect(() => setPicked(null), [endIso]);
+
+  const days = data?.days ?? [];
+  const selected = new Set(picked ?? days.filter((d) => Object.keys(d.muscles).length > 0).map((d) => d.date));
+  const totals: Partial<Record<MuscleGroup, number>> = {};
+  for (const d of days) {
+    if (!selected.has(d.date)) continue;
+    for (const [m, n] of Object.entries(d.muscles)) totals[m as MuscleGroup] = (totals[m as MuscleGroup] ?? 0) + n;
+  }
+  const rows = MUSCLE_GROUPS.map((m) => ({ m, sets: totals[m] ?? 0 })).sort((a, b) => b.sets - a.sets);
+  const totalSets = rows.reduce((n, r) => n + r.sets, 0);
+  const fmt = (d: Date) => d.toLocaleDateString(undefined, { day: "numeric", month: "long" });
+  const label = `${monday.getDate()}–${sunday.getDate()} ${sunday.toLocaleDateString(undefined, { month: "long", year: "numeric" })}`;
+
+  return (
+    <Card className="p-4 space-y-4">
+      <div className="flex items-center justify-between">
+        <button type="button" aria-label="Previous week" onClick={() => setWeekOffset((w) => w - 1)} className="p-2 text-accent cursor-pointer">
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <span className="text-sm font-semibold text-white" title={`${fmt(monday)} – ${fmt(sunday)}`}>{label}</span>
+        <button
+          type="button"
+          aria-label="Next week"
+          disabled={weekOffset >= 0}
+          onClick={() => setWeekOffset((w) => Math.min(0, w + 1))}
+          className="p-2 text-accent cursor-pointer disabled:opacity-30"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-1.5">
+        {days.map((d) => {
+          const on = selected.has(d.date);
+          const dt = new Date(`${d.date}T12:00:00`);
+          return (
+            <button
+              key={d.date}
+              type="button"
+              onClick={() => {
+                const cur = new Set(selected);
+                if (cur.has(d.date)) cur.delete(d.date);
+                else cur.add(d.date);
+                setPicked(Array.from(cur));
+              }}
+              className="flex flex-col items-center gap-1 rounded-xl bg-white/[0.05] py-2 cursor-pointer"
+            >
+              <span className="text-[10px] uppercase text-[#8a8178]">{dt.toLocaleDateString(undefined, { weekday: "short" })}</span>
+              <span className={cn("flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold tabular-nums", on ? "bg-accent text-on-accent" : "text-[#a39a91]")}>
+                {dt.getDate()}
+              </span>
+              <span className={cn("h-1 w-1 rounded-full", Object.keys(d.muscles).length > 0 ? "bg-accent" : "bg-transparent")} />
+            </button>
+          );
+        })}
+      </div>
+      <MuscleMap activeMuscles={totals} frameless hideLegend />
+      <div className="-mx-4 -mb-4 rounded-b-2xl overflow-hidden">
+        <div className="flex justify-between bg-white/[0.06] px-4 py-3 text-sm text-[#a39a91]">
+          <span>Muscle</span>
+          <span>Sets</span>
+        </div>
+        <div className="divide-y divide-white/[0.06]">
+          <div className="flex justify-between px-4 py-3 text-base font-semibold text-white">
+            <span>Total</span>
+            <span className="tabular-nums">{Math.round(totalSets * 10) / 10}</span>
+          </div>
+          {rows.map((r) => (
+            <div key={r.m} className={cn("flex justify-between px-4 py-3 text-base", r.sets > 0 ? "text-white" : "text-[#8a8178]")}>
+              <span>{MUSCLE_GROUP_LABELS[r.m]}</span>
+              <span className="tabular-nums">{Math.round(r.sets * 10) / 10}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Card>
+  );
 }
 
 type StatView = "sets" | "radar" | "body" | "lifts" | "volume" | "consistency" | "trend" | "records";
@@ -223,11 +325,6 @@ export function AnalyticsPage() {
       bodyActive[m as MuscleGroup] = (bodyActive[m as MuscleGroup] ?? 0) + n;
     }
   }
-  const rangeActive: Partial<Record<MuscleGroup, number>> = {};
-  for (const m of summary?.muscle_distribution ?? []) {
-    rangeActive[m.muscle_group as MuscleGroup] = m.total_sets;
-  }
-
   const views: Array<{ id: StatView; title: string; desc: string; icon: typeof Award; node: React.ReactNode }> = [
     {
       id: "sets",
@@ -288,12 +385,7 @@ export function AnalyticsPage() {
       title: "Muscle distribution (body)",
       desc: "Heat map of trained muscles over the selected range.",
       icon: PersonStanding,
-      node: (
-        <Card className="p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">Muscle distribution (body)</h2>
-          <MuscleMap activeMuscles={rangeActive} frameless hideLegend />
-        </Card>
-      ),
+      node: <BodyDistribution />,
     },
     {
       id: "lifts",
@@ -480,7 +572,7 @@ export function AnalyticsPage() {
             {active.title}
           </button>
         </div>
-        <div className="flex justify-end">{rangeTabs}</div>
+        {active.id !== "body" && <div className="flex justify-end">{rangeTabs}</div>}
         {active.node}
       </div>
     );

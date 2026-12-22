@@ -31,3 +31,36 @@
 
 ## Not verified
 Gradle flavors, the manifest overlay, Kotlin and XML colour changes, the Wear module, the workflows and targetSdk 36 behaviour were never compiled or run. Web and API typecheck, builds and tests pass.
+
+
+---
+
+## Re-audit (v0.28.x)
+
+**Verdict:** not submittable yet. No code-level hard blocker remains in the Play flavor, but several Console tasks and four small hardening changes are open. Nothing below was compiled or run on a device.
+
+### Fix before upload (code, small)
+| # | Finding | Why it matters | Fix |
+|---|---|---|---|
+| 1 | `android:allowBackup="true"` with no `dataExtractionRules` | Android auto-backup can copy the WebView storage (JWT, settings) to Google Drive / device transfer | Set `allowBackup="false"` (or add data-extraction rules excluding `webview`) in the Play flavor |
+| 2 | `usesCleartextTraffic="true"` and `allowMixedContent: true` | Needed for LAN self-hosting, but Play security review and pre-launch report flag it; reviewers will connect over HTTPS | In the Play flavor use an NSC that permits cleartext only for `localhost`/private names, or require HTTPS and keep cleartext in self-host only |
+| 3 | `libadb-android`, BouncyCastle, Conscrypt linked into the Play flavor | Dead code for Play (sideloading is hidden) but still ships native libs, adds size, and an ADB client in a Play binary invites a manual review | Move the dependencies to `selfhostImplementation` and stub the classes in `src/play` |
+| 4 | `minifyEnabled false` | Larger AAB, no R8 shrinking | Enable R8 + resource shrinking for `playRelease` after adding Capacitor keep rules |
+| 5 | `POST_PROMOTED_NOTIFICATIONS` + `android.requestPromotedOngoing` | Android 16 only; harmless, but justify or drop | Keep if the live workout notification uses it |
+| 6 | Wear module `targetSdk 35` | Wear OS apps must meet the same target requirement | Raise to 36 when the Wear APK is published |
+| 7 | 16 KB page size | Apps targeting 35+ with native libs must be 16 KB aligned (Conscrypt, libadb) | Build with AGP 8.9.1 (ok), then check the AAB with `bundletool`/`zipalign -P 16`; after item 3 only Capacitor remains |
+
+### Console tasks (cannot be done in code)
+1. **App access:** the app needs a server. Give reviewers a reachable HTTPS demo server and a test login, or the app will be rejected as non-functional. Decide whether the Play build ships with a default hosted backend.
+2. **Privacy policy URL** (public page) and **account-deletion web URL**; the in-app deletion exists.
+3. **Data safety form:** account info, health & fitness, photos (AI meal logging), user-generated content, identifiers. State encryption in transit (true only for HTTPS servers) and the deletion path.
+4. **Health apps declaration** and the **Health Connect permission declaration**: 17 permissions are requested. Remove what you cannot justify (`READ_HEALTH_DATA_HISTORY`, `READ_TOTAL_CALORIES_BURNED` and `WRITE_NUTRITION` are the likeliest to be questioned) and provide the demo video for the rest.
+5. **UGC policy:** report/block exist; add in-app Terms acceptance at sign-up (there is none today) and commit to reviewing reports.
+6. **AI-generated content:** the AI meal parser sends photos/text to a configured provider. Disclose it, and add an in-app way to flag bad output.
+7. **Store listing:** short/long description, Health & Fitness category, contact email, at least 2 phone screenshots (7"/10" tablet screenshots optional), content rating questionnaire, target audience 18+ (not for children).
+8. **Play App Signing** enrolment; keep the upload keystore backed up. First upload needs an internal-test track run; new personal accounts need a 12-tester, 14-day closed test before production.
+9. **Trademark:** search "Anvil" in Health & Fitness before launch; do not use Hevy's name anywhere in listing text.
+10. **Open-data attribution:** BLS (CC BY 4.0), Open Food Facts (ODbL) and USDA credits are in Settings; mirror them in the listing description.
+
+### Done in this pass
+- Regenerated `docs/store-assets/` (512 icon and 1024x500 feature graphic) for the new black/white anvil mark. The previous files still showed the old violet icon.
