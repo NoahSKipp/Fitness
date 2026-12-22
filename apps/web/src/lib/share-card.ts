@@ -14,12 +14,38 @@ const STRIKE = "M192 178 H382 C387 178 390 181 390 186 V202 H178 L187 183 C188 1
 const BODY =
   "M178 212 H390 V236 C390 241 387 244 382 246 L346 254 C336 256 330 264 332 274 C335 292 346 310 368 320 C372 322 374 326 374 330 V342 C374 345 371 348 368 348 H306 C303 348 301 346 300 343 C296 330 284 321 269 321 C254 321 242 330 238 343 C237 346 235 348 232 348 H170 C167 348 164 345 164 342 V330 C164 326 166 322 170 320 C192 310 203 292 206 274 C208 262 201 255 189 253 C158 249 128 241 112 232 C108 229.500 109 223 114 221.500 L178 212 Z";
 
-function bestLabel(sets: Array<{ set_type: string; weight_kg: number | null; reps: number | null; is_completed?: boolean }>, unit: "kg" | "lb"): string {
-  const work = sets.filter((s) => s.set_type !== "warmup" && (s.is_completed ?? true) && (s.reps ?? 0) > 0);
-  if (work.length === 0) return "";
-  const best = work.reduce((a, b) => ((b.weight_kg ?? 0) * (b.reps ?? 0) > (a.weight_kg ?? 0) * (a.reps ?? 0) ? b : a));
-  if (!best.weight_kg) return `${best.reps} reps`;
-  return `${formatWeight(best.weight_kg, unit)} ${unit} × ${best.reps}`;
+type AnySet = {
+  set_type: string;
+  weight_kg: number | null;
+  reps: number | null;
+  distance_km?: number | null;
+  duration_seconds?: number | null;
+  is_completed?: boolean;
+};
+
+/**
+ * Working sets, grouped by load: "70 kg × 10, 10, 9, 8 · 65 kg × 10". Warm-ups are left out.
+ */
+export function setsSummary(sets: AnySet[] | undefined, unit: "kg" | "lb"): string {
+  const work = (sets ?? []).filter((s) => s.set_type !== "warmup" && (s.is_completed ?? true));
+  const groups: Array<{ head: string; reps: string[] }> = [];
+  for (const s of work) {
+    let head = "";
+    let rep = "";
+    if (s.distance_km != null) {
+      head = "";
+      rep = `${s.distance_km} km${s.duration_seconds ? ` in ${formatDuration(s.duration_seconds)}` : ""}`;
+    } else if ((s.reps ?? 0) > 0) {
+      head = s.weight_kg ? `${formatWeight(s.weight_kg, unit)} ${unit} × ` : "";
+      rep = String(s.reps);
+    } else if (s.duration_seconds) {
+      rep = formatDuration(s.duration_seconds);
+    } else continue;
+    const last = groups[groups.length - 1];
+    if (last && last.head === head && head !== "") last.reps.push(rep);
+    else groups.push({ head, reps: [rep] });
+  }
+  return groups.map((g) => `${g.head}${g.reps.join(", ")}`).join("  ·  ");
 }
 
 export function cardFromWorkout(w: Workout, unit: "kg" | "lb"): ShareCardData {
@@ -31,7 +57,7 @@ export function cardFromWorkout(w: Workout, unit: "kg" | "lb"): ShareCardData {
       { label: "VOLUME", value: `${Math.round(formatWeight(w.total_volume_kg, unit)).toLocaleString()} ${unit}` },
       { label: "SETS", value: String(w.total_sets) },
     ],
-    exercises: w.exercises.map((e) => ({ name: e.exercise_name, detail: `${e.sets.filter((s) => s.is_completed && s.set_type !== "warmup").length} sets · ${bestLabel(e.sets, unit)}` })),
+    exercises: w.exercises.map((e) => ({ name: e.exercise_name, detail: setsSummary(e.sets, unit) })),
     prs: w.personal_records.length,
   };
 }
@@ -45,10 +71,36 @@ export function cardFromPost(title: string, w: NonNullable<SocialPost["workout"]
       { label: "VOLUME", value: `${Math.round(formatWeight(w.total_volume_kg, unit)).toLocaleString()} ${unit}` },
       { label: "SETS", value: String(w.total_sets) },
     ],
-    exercises: w.exercises.map((e) => ({ name: e.name, detail: `${e.sets_count} sets${e.best_set_label ? ` · ${e.best_set_label}` : ""}` })),
+    exercises: w.exercises.map((e) => ({
+      name: e.name,
+      detail: setsSummary(e.sets, unit) || `${e.sets_count} sets`,
+    })),
     prs: w.pr_count,
     handle,
   };
+}
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const test = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(test).width <= maxWidth || !cur) cur = test;
+    else {
+      lines.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines);
+    let last = kept[maxLines - 1];
+    while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
+    kept[maxLines - 1] = `${last}…`;
+    return kept;
+  }
+  return lines;
 }
 
 function fit(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
@@ -111,56 +163,70 @@ export async function renderShareCard(d: ShareCardData): Promise<Blob> {
     ctx.fillText(label, W - 72 - tw + 28, 121);
   }
 
-  // title
+  // title (wraps to two lines)
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#fff";
-  ctx.font = `800 84px ${font}`;
-  ctx.fillText(fit(ctx, d.title, W - 144), 72, 300);
-  ctx.fillStyle = "#a39a91";
-  ctx.font = `500 36px ${font}`;
-  if (d.subtitle) ctx.fillText(fit(ctx, d.subtitle, W - 144), 72, 360);
+  ctx.font = `800 72px ${font}`;
+  const titleLines = wrap(ctx, d.title, W - 144, 2);
+  let y = 270;
+  for (const line of titleLines) {
+    ctx.fillText(line, 72, y);
+    y += 84;
+  }
+  y -= 24;
+  if (d.subtitle) {
+    ctx.fillStyle = "#a39a91";
+    ctx.font = `500 34px ${font}`;
+    ctx.fillText(fit(ctx, d.subtitle, W - 144), 72, y + 20);
+    y += 20;
+  }
 
   // stats
-  const sy = 430;
+  const sy = y + 80;
   const colW = (W - 144) / d.stats.length;
   d.stats.forEach((s, i) => {
     const x = 72 + i * colW;
     ctx.fillStyle = "#8a8178";
-    ctx.font = `700 28px ${font}`;
+    ctx.font = `700 26px ${font}`;
     ctx.fillText(s.label, x, sy);
     ctx.fillStyle = "#fff";
-    ctx.font = `800 58px ${font}`;
-    ctx.fillText(fit(ctx, s.value, colW - 16), x, sy + 70);
+    ctx.font = `800 54px ${font}`;
+    ctx.fillText(fit(ctx, s.value, colW - 16), x, sy + 64);
   });
 
+  const ruleY = sy + 110;
   ctx.strokeStyle = "#ffffff22";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(72, 560);
-  ctx.lineTo(W - 72, 560);
+  ctx.moveTo(72, ruleY);
+  ctx.lineTo(W - 72, ruleY);
   ctx.stroke();
 
-  // exercises
-  const max = d.exercises.length > 6 ? 5 : 6;
-  const list = d.exercises.slice(0, max);
-  let y = 640;
+  // exercises: name plus the actual sets
+  const itemH = 96;
+  const top = ruleY + 70;
+  const room = H - 120 - top;
+  const all = Math.floor(room / itemH);
+  const max = d.exercises.length > all ? Math.floor((room - 50) / itemH) : all;
+  const list = d.exercises.slice(0, Math.max(1, max));
+  y = top;
   for (const e of list) {
     ctx.fillStyle = accent;
     ctx.beginPath();
     ctx.arc(84, y - 12, 9, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#fff";
-    ctx.font = `700 40px ${font}`;
+    ctx.font = `700 38px ${font}`;
     ctx.fillText(fit(ctx, e.name, W - 144 - 40), 112, y);
     ctx.fillStyle = "#a39a91";
-    ctx.font = `500 32px ${font}`;
-    ctx.fillText(fit(ctx, e.detail, W - 144 - 40), 112, y + 46);
-    y += 108;
+    ctx.font = `500 30px ${font}`;
+    ctx.fillText(fit(ctx, e.detail, W - 144 - 40), 112, y + 42);
+    y += itemH;
   }
-  if (d.exercises.length > max) {
+  if (d.exercises.length > list.length) {
     ctx.fillStyle = "#8a8178";
-    ctx.font = `600 32px ${font}`;
-    ctx.fillText(`+ ${d.exercises.length - max} more exercises`, 112, y - 8);
+    ctx.font = `600 30px ${font}`;
+    ctx.fillText(`+ ${d.exercises.length - list.length} more exercises`, 112, y - 4);
   }
 
   ctx.fillStyle = "#6b635b";

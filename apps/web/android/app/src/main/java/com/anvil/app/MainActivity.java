@@ -82,6 +82,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WorkoutNotificationPlugin.class);
         registerPlugin(WearInstallerPlugin.class);
         registerPlugin(WidgetsPlugin.class);
+        registerPlugin(ImageSharePlugin.class);
         super.onCreate(savedInstanceState);
 
         configureEdgeToEdgeInsets();

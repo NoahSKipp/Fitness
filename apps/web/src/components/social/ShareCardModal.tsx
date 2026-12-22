@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Download, Share2 } from "lucide-react";
 import { renderShareCard, shareImage, type ShareCardData } from "../../lib/share-card";
+import { hasNativeImageShare, nativeSaveImage, nativeShareImage } from "../../lib/native-image";
 import { Button, Modal, Skeleton, useToast } from "../ui/primitives";
 
 export function ShareCardModal({
@@ -41,8 +42,36 @@ export function ShareCardModal({
 
   const share = async () => {
     if (!blob) return;
-    const ok = await shareImage(blob, filename, `${data?.title ?? "Workout"} on Anvil`);
-    if (!ok) toast("Sharing isn't available here. Use Save image, or press and hold the picture.", "info");
+    try {
+      if (hasNativeImageShare()) {
+        await nativeShareImage(blob, filename, `${data?.title ?? "Workout"} on Anvil`);
+        return;
+      }
+      const ok = await shareImage(blob, filename, `${data?.title ?? "Workout"} on Anvil`);
+      if (!ok) toast("Sharing isn't available here. Use Save image instead.", "info");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not open the share sheet", "error");
+    }
+  };
+
+  const save = async () => {
+    if (!blob || !url) return;
+    try {
+      if (hasNativeImageShare()) {
+        const where = await nativeSaveImage(blob, filename);
+        toast(`Saved to ${where}`, "success");
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast("Image saved", "success");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not save the image", "error");
+    }
   };
 
   return (
@@ -57,15 +86,9 @@ export function ShareCardModal({
           <Button className="flex-1" onClick={share} disabled={!blob}>
             <Share2 className="w-4 h-4" /> Share
           </Button>
-          {url && (
-            <a
-              href={url}
-              download={filename}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/[0.06]"
-            >
-              <Download className="w-4 h-4" /> Save image
-            </a>
-          )}
+          <Button className="flex-1" variant="outline" onClick={save} disabled={!blob}>
+            <Download className="w-4 h-4" /> Save image
+          </Button>
         </div>
       </div>
     </Modal>

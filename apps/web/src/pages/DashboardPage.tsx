@@ -465,7 +465,9 @@ export function DashboardPage({
         return (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <Card className="p-4">
-              <div className="text-xs text-[#a39a91]">Streak</div>
+              <div className="flex items-center gap-2 text-xs font-medium text-[#a39a91]">
+                <Flame className="w-3.5 h-3.5 text-[#F59E0B]" /> Streak
+              </div>
               <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
                 {analyticsData?.current_streak_days ?? 0}d
               </div>
@@ -474,7 +476,9 @@ export function DashboardPage({
               </div>
             </Card>
             <Card className="p-4">
-              <div className="text-xs text-[#a39a91]">Volume, 7 days</div>
+              <div className="flex items-center gap-2 text-xs font-medium text-[#a39a91]">
+                <Activity className="w-3.5 h-3.5 text-accent" /> 7d Volume
+              </div>
               <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
                 {Math.round(formatWeight(analyticsData?.total_volume_kg ?? 0, weightUnit)).toLocaleString()}
               </div>
@@ -561,7 +565,10 @@ export function DashboardPage({
         return (
           <Card className="p-5 space-y-3 h-full">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-white">Health Connect</h2>
+              <div className="flex items-center gap-2">
+                <HeartPulse className="w-4 h-4 text-[#10B981]" />
+                <h2 className="text-base font-semibold text-white">Health Connect</h2>
+              </div>
               <Button size="sm" variant="ghost" onClick={() => onNavigate("settings")}>
                 Sync →
               </Button>
@@ -569,25 +576,33 @@ export function DashboardPage({
             {hcToday ? (
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="rounded-xl bg-white/[0.04] p-3">
-                  <div className="text-xs text-[#a39a91]">Steps</div>
+                  <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
+                    <Footprints className="w-3.5 h-3.5 text-accent" /> Steps
+                  </div>
                   <div className="font-mono text-lg font-bold text-white tabular-nums mt-1">
                     {hcToday.steps.toLocaleString()}
                   </div>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] p-3">
-                  <div className="text-xs text-[#a39a91]">Active kcal</div>
+                  <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
+                    <Flame className="w-3.5 h-3.5 text-[#F59E0B]" /> Active kcal
+                  </div>
                   <div className="font-mono text-lg font-bold text-white tabular-nums mt-1">
                     {hcToday.active_calories_kcal.toLocaleString()}
                   </div>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] p-3">
-                  <div className="text-xs text-[#a39a91]">Sleep</div>
+                  <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
+                    <Moon className="w-3.5 h-3.5 text-[#8B5CF6]" /> Sleep
+                  </div>
                   <div className="font-mono text-lg font-bold text-white tabular-nums mt-1">
                     {sleepHrs}
                   </div>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] p-3">
-                  <div className="text-xs text-[#a39a91]">Resting HR</div>
+                  <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
+                    <HeartPulse className="w-3.5 h-3.5 text-[#F43F5E]" /> Resting HR
+                  </div>
                   <div className="font-mono text-lg font-bold text-white tabular-nums mt-1">
                     {hcToday.resting_heart_rate_bpm ? `${hcToday.resting_heart_rate_bpm} bpm` : "—"}
                   </div>
@@ -615,7 +630,10 @@ export function DashboardPage({
         return (
           <Card className="p-5 space-y-3 h-full font-nutrition">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-white">Hydration</h2>
+              <div className="flex items-center gap-2">
+                <Droplets className="w-4 h-4 text-[#06B6D4]" />
+                <h2 className="text-base font-semibold text-white">Hydration</h2>
+              </div>
               <span className="font-mono text-xs text-[#a39a91] tabular-nums">
                 {Math.round(waterPct)}%
               </span>
@@ -702,7 +720,10 @@ export function DashboardPage({
         return (
           <Card className="p-5 space-y-3 h-full">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-white">Body Weight</h2>
+              <div className="flex items-center gap-2">
+                <Scale className="w-4 h-4 text-[#10B981]" />
+                <h2 className="text-base font-semibold text-white">Body Weight</h2>
+              </div>
               <div className="flex items-center">
                 <Button size="sm" variant="ghost" onClick={() => setPhotosOpen(true)}>
                   Photos
@@ -804,7 +825,10 @@ export function DashboardPage({
         return (
           <Card className="p-5 space-y-3 h-full">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-white">Recent PRs</h2>
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-[#10B981]" />
+                <h2 className="text-base font-semibold text-white">Recent PRs</h2>
+              </div>
               <Button size="sm" variant="ghost" onClick={() => onNavigate("analytics")}>
                 All →
               </Button>
