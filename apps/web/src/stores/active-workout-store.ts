@@ -77,7 +77,9 @@ interface ActiveWorkoutState {
   adjustRestTimer: (deltaSeconds: number) => void;
   clearRestTimer: () => void;
   startFromHistory: (source: Workout) => Promise<Workout>;
-  finishWorkout: (opts?: boolean | { updateRoutine?: boolean; isPrivate?: boolean }) => Promise<FinishResult>;
+  finishWorkout: (
+    opts?: boolean | { updateRoutine?: boolean; isPrivate?: boolean; gym?: string | null; photoUrl?: string | null }
+  ) => Promise<FinishResult>;
   discardWorkout: () => Promise<void>;
   clearLocal: () => void;
 }
@@ -678,6 +680,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
         if (syncTimeout) clearTimeout(syncTimeout);
         const updateRoutine = typeof opts === "boolean" ? opts : Boolean(opts?.updateRoutine);
         const isPrivate = typeof opts === "object" ? opts?.isPrivate : undefined;
+        const gym = typeof opts === "object" ? opts?.gym : undefined;
+        const photoUrl = typeof opts === "object" ? opts?.photoUrl : undefined;
 
         let samples = get().heartRateSamples;
         let deviceName = get().wearDeviceName;
@@ -707,6 +711,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
           duration_seconds: elapsed,
           update_routine: updateRoutine,
           ...(isPrivate !== undefined ? { is_private: isPrivate } : {}),
+          ...(gym !== undefined ? { gym } : {}),
+          ...(photoUrl ? { photo_url: photoUrl } : {}),
           ...(samples.length > 0 ? { heart_rate_samples: samples } : {}),
           ...(activeCals > 0 ? { active_calories_kcal: Math.round(activeCals) } : {}),
           ...(deviceName ? { wear_device_name: deviceName } : {}),

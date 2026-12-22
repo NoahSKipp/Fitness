@@ -272,6 +272,7 @@ export async function hydrateWorkouts(
       min_heart_rate_bpm: w.minHeartRateBpm ?? null,
       active_calories_kcal: w.activeCaloriesKcal ?? null,
       wear_device_name: w.wearDeviceName ?? null,
+      gym: w.gymName ?? null,
       heart_rate_samples: w.heartRateSamples ?? null,
       exercise_timeline: buildExerciseTimeline(w.startTime, w.durationSeconds, exList),
       personal_records: prs,
@@ -1091,6 +1092,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         if (hrSummary.heartRateSamples !== null) updates.heartRateSamples = hrSummary.heartRateSamples;
         if (b.active_calories_kcal !== undefined) updates.activeCaloriesKcal = b.active_calories_kcal;
         if (b.wear_device_name !== undefined) updates.wearDeviceName = b.wear_device_name;
+        if (b.gym !== undefined) updates.gymName = b.gym ? b.gym : null;
 
         await tx.update(workouts).set(updates).where(eq(workouts.id, existing.id));
       });
@@ -1130,7 +1132,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         db,
         request.auth.userId,
         { id: finalRow.id, title: finalRow.title, description: finalRow.description },
-        { visibility: b.visibility, isPrivate: b.is_private }
+        { visibility: b.visibility, isPrivate: b.is_private, photoUrl: b.photo_url }
       );
 
       const [hydrated] = await hydrateWorkouts(db, [finalRow]);

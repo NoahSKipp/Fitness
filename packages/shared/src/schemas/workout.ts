@@ -148,6 +148,8 @@ export const FinishActiveWorkoutSchema = z.object({
   duration_seconds: z.number().int().min(0).max(86400).optional(),
   update_routine: z.boolean().default(false),
   is_private: z.boolean().optional(),
+  gym: z.string().trim().max(120).nullable().optional(),
+  photo_url: z.string().max(1_200_000).nullable().optional(),
   visibility: WorkoutVisibilitySchema.optional(),
   avg_heart_rate_bpm: z.number().int().min(30).max(240).nullable().optional(),
   max_heart_rate_bpm: z.number().int().min(30).max(240).nullable().optional(),

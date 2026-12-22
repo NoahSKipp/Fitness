@@ -32,6 +32,8 @@ export interface User {
   share_nutrition?: boolean;
   dashboard_layout?: DashboardWidgetConfig[] | null;
   routine_rotation?: RoutineRotation | null;
+  gyms?: string[] | null;
+  default_gym?: string | null;
   nutrition_target_mode?: "same" | "split";
   nutrition_profile?: {
     sex: "male" | "female";
@@ -214,6 +216,7 @@ export interface Workout {
   min_heart_rate_bpm?: number | null;
   active_calories_kcal?: number | null;
   wear_device_name?: string | null;
+  gym?: string | null;
   heart_rate_samples?: HeartRateSample[];
   exercise_timeline?: ExerciseTimelineSegment[];
   personal_records: PersonalRecord[];
@@ -475,6 +478,7 @@ export interface SocialPost {
     min_heart_rate_bpm?: number | null;
     active_calories_kcal?: number | null;
     wear_device_name?: string | null;
+    gym?: string | null;
     heart_rate_samples?: HeartRateSample[];
     exercise_timeline?: ExerciseTimelineSegment[];
     exercises: SocialPostExercise[];

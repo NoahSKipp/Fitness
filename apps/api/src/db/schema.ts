@@ -112,6 +112,8 @@ export const users = pgTable(
     isPrivate: boolean("is_private").notNull().default(false),
     shareNutrition: boolean("share_nutrition").notNull().default(false),
     dashboardLayout: jsonb("dashboard_layout").$type<Array<{ id: string; visible: boolean; size?: "half" | "full" }> | null>(),
+    gyms: jsonb("gyms").$type<string[] | null>(),
+    defaultGym: text("default_gym"),
     routineRotation: jsonb("routine_rotation").$type<{
       slots: Array<{ routine_id: string | null }>;
       anchor_date: string;
@@ -500,6 +502,7 @@ export const workouts = pgTable(
     minHeartRateBpm: integer("min_heart_rate_bpm"),
     activeCaloriesKcal: integer("active_calories_kcal"),
     wearDeviceName: text("wear_device_name"),
+    gymName: text("gym_name"),
     heartRateSamples: jsonb("heart_rate_samples").$type<Array<{ timestamp: string; bpm: number }> | null>(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

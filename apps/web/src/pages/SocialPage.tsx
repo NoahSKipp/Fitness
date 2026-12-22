@@ -17,8 +17,7 @@ import {
   UserMinus,
   UserPlus,
   Users,
-  X,
-} from "lucide-react";
+  X, MapPin } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -307,6 +306,11 @@ function WorkoutPostCard({
             <Badge tone="blue">{post.workout.routine_name}</Badge>
           )}
         </div>
+        {post.workout?.gym && (
+          <div className="flex items-center gap-1 text-xs text-[#8a8178]">
+            <MapPin className="w-3 h-3" /> {post.workout.gym}
+          </div>
+        )}
         {descriptionText && (
           <p className="text-sm text-[#d8d0c8] whitespace-pre-line leading-relaxed">
             {descriptionText}

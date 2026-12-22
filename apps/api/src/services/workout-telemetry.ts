@@ -170,7 +170,7 @@ export async function autoUpsertWorkoutPost(
     title: string;
     description: string | null;
   },
-  opts?: { visibility?: "public" | "friends" | "private"; isPrivate?: boolean }
+  opts?: { visibility?: "public" | "friends" | "private"; isPrivate?: boolean; photoUrl?: string | null }
 ): Promise<{ id: string; visibility: "public" | "friends" | "private" }> {
   const visibility = await resolveWorkoutVisibility(db, userId, opts);
   const [existing] = await db
@@ -186,6 +186,7 @@ export async function autoUpsertWorkoutPost(
         title: workout.title.trim(),
         caption: workout.description?.trim() || null,
         visibility,
+        ...(opts?.photoUrl !== undefined ? { photoUrl: opts.photoUrl } : {}),
       })
       .where(eq(workoutPosts.id, existing.id))
       .returning({ id: workoutPosts.id, visibility: workoutPosts.visibility });
@@ -200,6 +201,7 @@ export async function autoUpsertWorkoutPost(
       title: workout.title.trim(),
       caption: workout.description?.trim() || null,
       visibility,
+      photoUrl: opts?.photoUrl ?? null,
     })
     .returning({ id: workoutPosts.id, visibility: workoutPosts.visibility });
 

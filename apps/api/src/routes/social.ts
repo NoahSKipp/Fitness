@@ -200,6 +200,7 @@ async function enrichPosts(
       min_heart_rate_bpm: number | null;
       active_calories_kcal: number | null;
       wear_device_name: string | null;
+      gym: string | null;
       heart_rate_samples: Array<{ timestamp: string; bpm: number }> | null;
       exercise_timeline: Array<{
         exercise_id: string;
@@ -385,6 +386,7 @@ async function enrichPosts(
         min_heart_rate_bpm: w.minHeartRateBpm ?? null,
         active_calories_kcal: w.activeCaloriesKcal ?? null,
         wear_device_name: w.wearDeviceName ?? null,
+        gym: w.gymName ?? null,
         heart_rate_samples: w.heartRateSamples ?? null,
         exercise_timeline: timeline,
         exercises: exByWorkout.get(w.id) ?? [],

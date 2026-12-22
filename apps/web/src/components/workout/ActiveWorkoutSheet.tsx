@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Popover from "@radix-ui/react-popover";
@@ -29,6 +29,8 @@ import {
   ChevronRight,
   Dumbbell,
   Globe,
+  ImagePlus,
+  MapPin,
   GripVertical,
   Heart,
   Link2,
@@ -58,6 +60,7 @@ import {
 import { useActiveWorkoutStore, type FinishResult } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
 import { apiGet, apiPatch, apiPut } from "../../lib/api";
+import { resizePhotoDataUrl } from "../social/AvatarUploader";
 import { haptic } from "../../lib/haptics";
 import { isNativeAndroid } from "../../lib/platform";
 import { detectLivePr } from "../../lib/personal-bests";
@@ -698,6 +701,11 @@ export function ActiveWorkoutSheet({
   const [saveTitle, setSaveTitle] = useState("");
   const [saveDescription, setSaveDescription] = useState("");
   const [savePrivate, setSavePrivate] = useState(false);
+  const [saveGym, setSaveGym] = useState("");
+  const [saveGymAdding, setSaveGymAdding] = useState(false);
+  const [saveGymDraft, setSaveGymDraft] = useState("");
+  const [savePhoto, setSavePhoto] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [finishing, setFinishing] = useState(false);
   const [finishSummary, setFinishSummary] = useState<FinishResult | null>(null);
   const [updatingRoutine, setUpdatingRoutine] = useState(false);
@@ -855,6 +863,10 @@ export function ActiveWorkoutSheet({
     setSaveTitle(workout.title);
     setSaveDescription(workout.description ?? "");
     setSavePrivate(Boolean(user?.is_private));
+    setSaveGym(user?.default_gym ?? "");
+    setSaveGymAdding(false);
+    setSaveGymDraft("");
+    setSavePhoto(null);
     setSaveModalOpen(true);
   };
 
@@ -866,8 +878,21 @@ export function ActiveWorkoutSheet({
     });
     setFinishing(true);
     try {
-      const result = await finishWorkout({ updateRoutine: false, isPrivate: savePrivate });
+      const gym = saveGym.trim() || null;
+      const result = await finishWorkout({
+        updateRoutine: false,
+        isPrivate: savePrivate,
+        gym,
+        photoUrl: savePhoto,
+      });
       setSaveModalOpen(false);
+      if (gym && gym !== (user?.default_gym ?? null)) {
+        const known = user?.gyms ?? [];
+        void updatePreferences({
+          default_gym: gym,
+          gyms: known.includes(gym) ? known : [...known, gym],
+        }).catch(() => {});
+      }
       setFinishSummary(result);
       void maybeAutoWriteWorkout({
         id: result.workout.id,
@@ -1566,6 +1591,91 @@ export function ActiveWorkoutSheet({
                 onChange={(e) => setSaveDescription(e.target.value)}
                 placeholder="How did the session feel? Sleep, energy, pump..."
               />
+            </div>
+
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (!f) return;
+                try {
+                  setSavePhoto(await resizePhotoDataUrl(f));
+                } catch {
+                  toast("Could not read that image", "error");
+                }
+              }}
+            />
+            {savePhoto ? (
+              <div className="relative">
+                <img src={savePhoto} alt="" className="w-full max-h-56 rounded-xl object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setSavePhoto(null)}
+                  className="absolute right-2 top-2 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Remove
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 py-5 text-sm text-[#d8d0c8] hover:border-accent/40 cursor-pointer"
+              >
+                <ImagePlus className="w-4.5 h-4.5" /> Add a photo
+              </button>
+            )}
+
+            <div>
+              <Label>Gym</Label>
+              {saveGymAdding ? (
+                <div className="flex gap-2">
+                  <Input
+                    autoFocus
+                    value={saveGymDraft}
+                    onChange={(e) => setSaveGymDraft(e.target.value)}
+                    placeholder="Gym name"
+                  />
+                  <Button
+                    size="sm"
+                    disabled={!saveGymDraft.trim()}
+                    onClick={() => {
+                      setSaveGym(saveGymDraft.trim());
+                      setSaveGymAdding(false);
+                      setSaveGymDraft("");
+                    }}
+                  >
+                    Add
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 shrink-0 text-[#8a8178]" />
+                  <SelectNative
+                    aria-label="Gym"
+                    value={saveGym}
+                    onChange={(e) => {
+                      if (e.target.value === "__new") setSaveGymAdding(true);
+                      else setSaveGym(e.target.value);
+                    }}
+                  >
+                    <option value="">No gym</option>
+                    {Array.from(new Set([...(user?.gyms ?? []), ...(saveGym ? [saveGym] : [])])).map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                    <option value="__new">Add new gym…</option>
+                  </SelectNative>
+                </div>
+              )}
+              {saveGym && saveGym !== (user?.default_gym ?? "") && (
+                <p className="mt-1 text-[11px] text-[#8a8178]">Will be your default for future workouts.</p>
+              )}
             </div>
 
             {/* Live Stats Preview */}
