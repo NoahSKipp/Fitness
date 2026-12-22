@@ -7,7 +7,30 @@ import {
   type RankResult,
 } from "@anvil/shared";
 import type { Database } from "../db/client.js";
-import { bodyMetrics, exercises, personalRecords, users } from "../db/schema.js";
+import {
+  bodyMetrics,
+  exercises,
+  personalRecords,
+  users,
+  workoutExercises,
+  workoutSets,
+  workouts,
+} from "../db/schema.js";
+import { normalizeExerciseName } from "./exercise-match.js";
+
+/** Normalised names (EN + DE) that count for each lift when they appear as user-owned or imported exercises. */
+const LIFT_ALIASES: Record<RankLift, string[]> = {
+  squat: ["squat", "squat barbell", "barbell squat", "back squat", "barbell back squat", "high bar squat", "low bar squat", "kniebeuge", "kniebeuge langhantel", "langhantel kniebeuge"],
+  bench: ["bench press", "bench press barbell", "barbell bench press", "flat bench press", "flat barbell bench press", "bankdrucken", "bankdrucken langhantel", "langhantel bankdrucken"],
+  deadlift: ["deadlift", "deadlift barbell", "barbell deadlift", "conventional deadlift", "kreuzheben", "kreuzheben langhantel", "langhantel kreuzheben"],
+  ohp: ["overhead press", "overhead press barbell", "barbell overhead press", "standing overhead press", "military press", "shoulder press barbell", "schulterdrucken langhantel", "langhantel schulterdrucken", "militarypress"],
+  row: ["bent over row", "bent over row barbell", "barbell bent over row", "barbell row", "bent over barbell row", "langhantel rudern", "rudern langhantel", "vorgebeugtes rudern"],
+};
+const ALIAS_TO_LIFT = new Map<string, RankLift>(
+  (Object.entries(LIFT_ALIASES) as Array<[RankLift, string[]]>).flatMap(([lift, list]) =>
+    list.map((a) => [normalizeExerciseName(a), lift] as const)
+  )
+);
 
 export interface RankSummary {
   sex: "male" | "female" | null;
@@ -43,6 +66,15 @@ export async function computeRanks(db: Database, userId: string): Promise<RankSu
     const lift = RANK_LIFTS.find((l) => RANK_LIFT_EXERCISES[l].includes(e.name.toLowerCase()));
     if (lift) idToLift.set(e.id, lift);
   }
+  // The user's own exercises (e.g. created by an import) that are the same lift under another name
+  const mine = await db
+    .select({ id: exercises.id, name: exercises.name })
+    .from(exercises)
+    .where(eq(exercises.userId, userId));
+  for (const e of mine) {
+    const lift = ALIAS_TO_LIFT.get(normalizeExerciseName(e.name));
+    if (lift) idToLift.set(e.id, lift);
+  }
   const best = new Map<RankLift, number>();
   if (idToLift.size > 0) {
     const prs = await db
@@ -58,6 +90,34 @@ export async function computeRanks(db: Database, userId: string): Promise<RankSu
     for (const p of prs) {
       const lift = idToLift.get(p.exerciseId)!;
       if (p.value > (best.get(lift) ?? 0)) best.set(lift, p.value);
+    }
+  }
+
+  // Imported workouts don't create personal records, so also read the logged sets themselves
+  if (idToLift.size > 0) {
+    const rows = await db
+      .select({
+        exerciseId: workoutExercises.exerciseId,
+        est: sql<number>`max(${workoutSets.estimated1rmKg})`,
+      })
+      .from(workoutSets)
+      .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+      .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+      .where(
+        and(
+          eq(workouts.userId, userId),
+          eq(workouts.status, "completed"),
+          eq(workoutSets.isCompleted, true),
+          sql`${workoutSets.setType} <> 'warmup'`,
+          sql`${workoutSets.reps} between 1 and 12`,
+          inArray(workoutExercises.exerciseId, [...idToLift.keys()])
+        )
+      )
+      .groupBy(workoutExercises.exerciseId);
+    for (const r of rows) {
+      const lift = idToLift.get(r.exerciseId)!;
+      const v = Number(r.est);
+      if (Number.isFinite(v) && v > (best.get(lift) ?? 0)) best.set(lift, v);
     }
   }
 

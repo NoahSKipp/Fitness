@@ -6,7 +6,7 @@ import { buildApp } from "../app.js";
 import { closeDb, getDb } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
 import { seedDatabase } from "../db/seed.js";
-import { users } from "../db/schema.js";
+import { exercises, users, workoutExercises, workoutSets, workouts } from "../db/schema.js";
 
 let app: FastifyInstance;
 let userId = "";
@@ -18,7 +18,10 @@ beforeAll(async () => {
   await app.ready();
 });
 afterAll(async () => {
-  if (userId) await getDb().delete(users).where(eq(users.id, userId));
+  if (userId) {
+    await getDb().delete(workouts).where(eq(workouts.userId, userId));
+    await getDb().delete(users).where(eq(users.id, userId));
+  }
   await app.close();
   await closeDb();
 });
@@ -79,5 +82,21 @@ describe("strength ranks", () => {
       payload: { profile_badges: ["squat", "bench", "ohp", "row"] },
     });
     expect(bad.statusCode).toBe(400);
+
+    // Imported history (no personal records, custom exercise name) still counts
+    const db = getDb();
+    const [ex] = await db
+      .insert(exercises)
+      .values({ userId, slug: `kniebeuge-${Date.now()}`, name: "Kniebeuge (Langhantel)", primaryMuscle: "quads", equipment: "barbell", isCustom: true })
+      .returning();
+    const [w] = await db.insert(workouts).values({ userId, title: "Imported", status: "completed" }).returning();
+    const [we] = await db.insert(workoutExercises).values({ workoutId: w.id, exerciseId: ex.id }).returning();
+    await db.insert(workoutSets).values([
+      { workoutExerciseId: we.id, setIndex: 0, weightKg: 140, reps: 5, isCompleted: true, estimated1rmKg: 163 },
+      { workoutExerciseId: we.id, setIndex: 1, weightKg: 100, reps: 20, isCompleted: true, estimated1rmKg: 300 },
+    ]);
+    const third = await app.inject({ method: "GET", url: "/api/v1/ranks", headers: auth });
+    const squat = third.json().lifts.find((l: { lift: string }) => l.lift === "squat");
+    expect(squat.best_1rm_kg).toBe(163); // 20-rep set ignored
   });
 });
