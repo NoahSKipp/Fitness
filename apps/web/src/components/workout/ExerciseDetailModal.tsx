@@ -186,7 +186,7 @@ export function ExerciseDetailModal({
           </div>
 
           {tab === "summary" && (
-            <div className="space-y-5">
+            <div className="space-y-5 min-w-0">
               <ExerciseDemoPlayer
                 name={ex.name}
                 slug={ex.slug}

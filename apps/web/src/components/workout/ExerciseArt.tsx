@@ -63,12 +63,12 @@ export function ExerciseArt({
   return (
     <div
       className={cn(
-        "relative aspect-[4/3] w-full max-h-72 rounded-2xl bg-[#0f0d0b] border border-white/[0.08] overflow-hidden",
+        "relative aspect-[4/3] w-full max-w-full max-h-64 rounded-2xl bg-[#0f0d0b] border border-white/[0.08] overflow-hidden",
         className
       )}
     >
-      <Frames frames={frames} active={SEQUENCE[step]} className="p-2" />
-      <span className="absolute bottom-2 left-3 text-[10px] text-white/35 select-none">Illustration: Workout Guide</span>
+      <Frames frames={frames} active={SEQUENCE[step]} className="px-4 pt-4 pb-8" />
+      <span className="absolute bottom-2 left-0 right-0 text-center text-[10px] text-white/35 select-none">Illustration: Workout Guide</span>
       {controls && (
         <button
           type="button"
