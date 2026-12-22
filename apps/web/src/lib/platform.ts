@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 
 export const APP_VERSION =
-  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.25.5";
+  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.25.6";
 export const GITHUB_REPO = "NoahSKipp/Fitness";
 
 const SERVER_URL_KEY = "anvil_server_url";
