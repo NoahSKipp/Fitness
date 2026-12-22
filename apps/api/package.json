@@ -1,6 +1,6 @@
 {
   "name": "@anvil/api",
-  "version": "0.25.3",
+  "version": "0.25.4",
   "type": "module",
   "main": "./dist/index.js",
   "scripts": {
