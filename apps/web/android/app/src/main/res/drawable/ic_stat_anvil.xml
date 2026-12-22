@@ -2,10 +2,13 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <!-- Simple dumbbell: two plates and a bar -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M2,9h2v6H2zM5,6h2.5v12H5zM16.5,6H19v12h-2.5zM20,9h2v6h-2zM7.5,11h9v2h-9z" />
+    android:viewportWidth="400"
+    android:viewportHeight="400">
+    <group
+        android:translateX="-54"
+        android:translateY="-59.5">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M64 170 Q64 164 70 163 L172 148 Q178 147 184 147 H430 Q444 147 444 161 V196 Q444 208 432 210 L400 214 C384 216 372 224 366 238 C360 256 360 276 372 296 C380 308 400 318 420 326 Q432 332 432 346 V360 Q432 372 420 372 H160 Q148 372 148 360 V346 Q148 332 160 326 C180 318 200 308 208 296 C220 276 220 256 214 238 C208 222 196 214 180 213 C140 210 90 196 68 180 Q64 176 64 170 Z" />
+    </group>
 </vector>
