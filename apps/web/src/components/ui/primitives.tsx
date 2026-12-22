@@ -223,26 +223,33 @@ export function Modal({
   );
 }
 
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface ToastItem {
   id: number;
   message: string;
   tone: "success" | "error" | "info";
+  action?: ToastAction;
 }
 
 const ToastContext = createContext<{
-  toast: (message: string, tone?: "success" | "error" | "info") => void;
+  toast: (message: string, tone?: "success" | "error" | "info", action?: ToastAction) => void;
 }>({ toast: () => {} });
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
 
-  const toast = useCallback((message: string, tone: "success" | "error" | "info" = "info") => {
+  const toast = useCallback((message: string, tone: "success" | "error" | "info" = "info", action?: ToastAction) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
-    setItems((prev) => [...prev.slice(-3), { id, message, tone }]);
+    setItems((prev) => [...prev.slice(-3), { id, message, tone, action }]);
     setTimeout(() => {
       setItems((prev) => prev.filter((item) => item.id !== id));
-    }, 3400);
+    }, action ? 6000 : 3400);
   }, []);
+  const dismiss = (id: number) => setItems((prev) => prev.filter((item) => item.id !== id));
 
   return (
     <ToastContext.Provider value={{ toast }}>
@@ -261,7 +268,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             {item.tone === "success" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
             {item.tone === "error" && <AlertCircle className="w-4 h-4 shrink-0" />}
             {item.tone === "info" && <Info className="w-4 h-4 shrink-0 text-accent" />}
-            <span>{item.message}</span>
+            <span className="flex-1">{item.message}</span>
+            {item.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  item.action!.onClick();
+                  dismiss(item.id);
+                }}
+                className="ml-2 rounded-lg px-2 py-1 text-xs font-bold uppercase tracking-wide text-accent hover:bg-white/[0.08] cursor-pointer"
+              >
+                {item.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -271,6 +290,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
 export function useToast() {
   return useContext(ToastContext);
+}
+
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={cn("animate-pulse rounded-lg bg-white/[0.06]", className)} aria-hidden />;
 }
 
 export function EmptyState({

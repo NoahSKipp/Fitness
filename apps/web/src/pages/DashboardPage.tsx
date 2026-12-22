@@ -72,7 +72,7 @@ import type {
 } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
-import { Badge, Button, Card, Modal, cn, useToast } from "../components/ui/primitives";
+import { Badge, Button, Card, Modal, Skeleton, cn, useToast } from "../components/ui/primitives";
 import { MacroRings } from "../components/nutrition/MacroRings";
 import { AiMealParserModal } from "../components/nutrition/AiMealParserModal";
 import { UserAvatar, type NavTab } from "../components/layout/AppShell";
@@ -442,8 +442,13 @@ export function DashboardPage({
             {day ? (
               <MacroRings totals={day.totals} target={day.target} burnedKcal={day.burned_calories_kcal} />
             ) : (
-              <div className="h-36 flex items-center justify-center text-xs text-[#8a8178]">
-                Loading today's targets...
+              <div className="flex h-36 items-center gap-4" aria-label="Loading today's targets">
+                <Skeleton className="h-28 w-28 shrink-0 rounded-full" />
+                <div className="flex-1 space-y-2.5">
+                  <Skeleton className="h-3 w-3/4" />
+                  <Skeleton className="h-3 w-full" />
+                  <Skeleton className="h-3 w-2/3" />
+                </div>
               </div>
             )}
           </Card>

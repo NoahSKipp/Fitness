@@ -82,6 +82,7 @@ import { SwipeToDelete } from "./SwipeToDelete";
 import { ExercisePickerModal } from "./ExercisePickerModal";
 import { ExerciseThumbnail } from "./ExerciseMedia";
 import { HeartRateTimelineChart } from "./HeartRateTimelineChart";
+import { ProgressionChip } from "./ProgressionChip";
 import { MiniMuscleSilhouette, MuscleMap } from "./MuscleMap";
 import { PlateCalculatorModal } from "./PlateCalculatorModal";
 import { PrCelebrationHost, usePrCelebration } from "./PrCelebration";
@@ -135,11 +136,13 @@ function SortableActiveExercise({
     updateExerciseField,
     addSet,
     removeSet,
+    restoreSet,
     updateSet,
     toggleSetComplete,
     startRestTimer,
   } = useActiveWorkoutStore();
 
+  const { toast } = useToast();
   const [restOpen, setRestOpen] = useState(false);
   const [typeSheetFor, setTypeSheetFor] = useState<number | null>(null);
   const [prSets, setPrSets] = useState<Record<string, string>>({});
@@ -409,6 +412,8 @@ function SortableActiveExercise({
         </div>
       </div>
 
+      <ProgressionChip ex={ex} exIndex={exIndex} unit={unit} />
+
       {/* Sets Table */}
       <div className="px-2 pb-3 pt-1">
         <div
@@ -459,7 +464,11 @@ function SortableActiveExercise({
               <SwipeToDelete
                 key={set.clientId ?? sIdx}
                 disabled={ex.sets.length <= 1}
-                onDelete={() => removeSet(exIndex, sIdx)}
+                onDelete={() => {
+                  const removed = ex.sets[sIdx];
+                  removeSet(exIndex, sIdx);
+                  toast("Set removed", "info", { label: "Undo", onClick: () => restoreSet(exIndex, sIdx, removed) });
+                }}
               >
               <div
                 className={cn(

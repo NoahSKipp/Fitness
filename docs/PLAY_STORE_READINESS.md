@@ -64,3 +64,4 @@ Gradle flavors, the manifest overlay, Kotlin and XML colour changes, the Wear mo
 
 ### Done in this pass
 - Regenerated `docs/store-assets/` (512 icon and 1024x500 feature graphic) for the new black/white anvil mark. The previous files still showed the old violet icon.
+- Play flavor now sets `allowBackup="false"` (item 1 above). Items 2-7 are still open.

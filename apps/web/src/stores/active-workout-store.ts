@@ -70,6 +70,7 @@ interface ActiveWorkoutState {
   ) => void;
   addSet: (exerciseIndex: number) => void;
   removeSet: (exerciseIndex: number, setIndex: number) => void;
+  restoreSet: (exerciseIndex: number, setIndex: number, restored: WorkoutSet) => void;
   updateSet: (exerciseIndex: number, setIndex: number, patch: Partial<WorkoutSet>) => void;
   toggleSetComplete: (exerciseIndex: number, setIndex: number, autoRest?: boolean) => void;
   startRestTimer: (seconds: number, exerciseName: string) => void;
@@ -520,6 +521,18 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
           .filter((_, i) => i !== setIndex)
           .map((s, idx) => ({ ...s, set_index: idx }));
         next[exerciseIndex] = { ...ex, sets };
+        set({ workout: { ...w, exercises: next } });
+        scheduleServerSync(get, set);
+      },
+
+      restoreSet: (exerciseIndex, setIndex, restored) => {
+        const w = get().workout;
+        if (!w || !w.exercises[exerciseIndex]) return;
+        const next = w.exercises.slice();
+        const ex = next[exerciseIndex];
+        const sets = ex.sets.slice();
+        sets.splice(Math.min(setIndex, sets.length), 0, restored);
+        next[exerciseIndex] = { ...ex, sets: sets.map((x, idx) => ({ ...x, set_index: idx })) };
         set({ workout: { ...w, exercises: next } });
         scheduleServerSync(get, set);
       },

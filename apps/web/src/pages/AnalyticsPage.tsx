@@ -123,6 +123,24 @@ function BodyDistribution() {
   });
   useEffect(() => setPicked(null), [endIso]);
 
+  // Recovery: when each muscle was last trained (last 30 days)
+  const { data: recent } = useQuery({
+    queryKey: ["analytics", "muscle-days", "recent30"],
+    queryFn: () =>
+      apiGet<{ days: Array<{ date: string; muscles: Record<string, number> }> }>(
+        "/api/v1/workouts/analytics/muscle-days?days=30"
+      ),
+    staleTime: 5 * 60_000,
+  });
+  const lastTrained = new Map<string, number>();
+  const todayMs = new Date(`${isoDate(new Date())}T12:00:00`).getTime();
+  for (const d of recent?.days ?? []) {
+    const ago = Math.round((todayMs - new Date(`${d.date}T12:00:00`).getTime()) / 86400000);
+    for (const [m, n] of Object.entries(d.muscles)) {
+      if (n >= 1 && (!lastTrained.has(m) || ago < lastTrained.get(m)!)) lastTrained.set(m, ago);
+    }
+  }
+
   const days = data?.days ?? [];
   const selected = new Set(picked ?? days.filter((d) => Object.keys(d.muscles).length > 0).map((d) => d.date));
   const totals: Partial<Record<MuscleGroup, number>> = {};
@@ -179,21 +197,35 @@ function BodyDistribution() {
       </div>
       <MuscleMap activeMuscles={totals} frameless hideLegend />
       <div className="-mx-4 -mb-4 rounded-b-2xl overflow-hidden">
-        <div className="flex justify-between bg-white/[0.06] px-4 py-3 text-sm text-[#a39a91]">
+        <div className="grid grid-cols-[1fr_auto_4rem] gap-2 bg-white/[0.06] px-4 py-3 text-sm text-[#a39a91]">
           <span>Muscle</span>
-          <span>Sets</span>
+          <span>Last trained</span>
+          <span className="text-right">Sets</span>
         </div>
         <div className="divide-y divide-white/[0.06]">
-          <div className="flex justify-between px-4 py-3 text-base font-semibold text-white">
+          <div className="grid grid-cols-[1fr_auto_4rem] gap-2 px-4 py-3 text-base font-semibold text-white">
             <span>Total</span>
-            <span className="tabular-nums">{Math.round(totalSets * 10) / 10}</span>
+            <span />
+            <span className="text-right tabular-nums">{Math.round(totalSets * 10) / 10}</span>
           </div>
-          {rows.map((r) => (
-            <div key={r.m} className={cn("flex justify-between px-4 py-3 text-base", r.sets > 0 ? "text-white" : "text-[#8a8178]")}>
-              <span>{MUSCLE_GROUP_LABELS[r.m]}</span>
-              <span className="tabular-nums">{Math.round(r.sets * 10) / 10}</span>
-            </div>
-          ))}
+          {rows.map((r) => {
+            const ago = lastTrained.get(r.m);
+            const tone =
+              r.sets === 0 ? "text-[#8a8178]" : r.sets < 10 ? "text-amber-300" : r.sets <= 20 ? "text-emerald-300" : "text-rose-300";
+            return (
+              <div key={r.m} className="grid grid-cols-[1fr_auto_4rem] items-center gap-2 px-4 py-3 text-base">
+                <span className={r.sets > 0 ? "text-white" : "text-[#8a8178]"}>{MUSCLE_GROUP_LABELS[r.m]}</span>
+                <span className={cn("text-xs", ago === undefined ? "text-[#5f574f]" : ago <= 1 ? "text-amber-300" : "text-[#a39a91]")}>
+                  {ago === undefined ? "30d+" : ago === 0 ? "today" : `${ago}d ago`}
+                </span>
+                <span className={cn("text-right font-semibold tabular-nums", tone)}>{Math.round(r.sets * 10) / 10}</span>
+              </div>
+            );
+          })}
+          <p className="px-4 py-3 text-xs text-[#8a8178]">
+            Sets are coloured against the 10-20 hard sets per muscle per week range that research links to the best hypertrophy
+            return (Schoenfeld et al. 2017). Muscles trained today or yesterday are likely still recovering.
+          </p>
         </div>
       </div>
     </Card>
