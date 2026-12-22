@@ -516,7 +516,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         summary: "Working sets per primary/secondary muscle for each of the last N days",
         security: [{ bearerAuth: [] }],
         querystring: z.object({
-          days: z.coerce.number().int().min(1).max(60).default(7),
+          days: z.coerce.number().int().min(1).max(365).default(7),
           end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         }),
       },

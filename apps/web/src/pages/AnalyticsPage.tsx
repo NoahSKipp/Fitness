@@ -104,7 +104,33 @@ function isoDate(d: Date): string {
 }
 
 /** Hevy-style weekly body graphic: week navigation, day chips, heat map and sets per muscle. */
+const BODY_PERIODS = [7, 14, 30, 60, 90] as const;
+
+function PeriodPills({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return (
+    <div className="flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Body map period">
+      {BODY_PERIODS.map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="tab"
+          aria-selected={value === n}
+          onClick={() => onChange(n)}
+          className={cn(
+            "shrink-0 rounded-full px-3 py-1 text-xs font-semibold cursor-pointer transition-colors",
+            value === n ? "bg-accent text-on-accent" : "bg-white/[0.06] text-[#a39a91] hover:text-white"
+          )}
+        >
+          {n} days
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function BodyDistribution() {
+  const [period, setPeriod] = useState<number>(7);
+  const rolling = period > 7;
   const [weekOffset, setWeekOffset] = useState(0);
   const [picked, setPicked] = useState<string[] | null>(null);
   const monday = new Date();
@@ -112,16 +138,16 @@ function BodyDistribution() {
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) + weekOffset * 7);
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 6);
-  const endIso = isoDate(sunday);
+  const endIso = rolling ? isoDate(new Date()) : isoDate(sunday);
 
   const { data } = useQuery({
-    queryKey: ["analytics", "muscle-days", "week", endIso],
+    queryKey: ["analytics", "muscle-days", "range", period, endIso],
     queryFn: () =>
       apiGet<{ days: Array<{ date: string; muscles: Record<string, number> }> }>(
-        `/api/v1/workouts/analytics/muscle-days?days=7&end=${endIso}`
+        `/api/v1/workouts/analytics/muscle-days?days=${period}&end=${endIso}`
       ),
   });
-  useEffect(() => setPicked(null), [endIso]);
+  useEffect(() => setPicked(null), [endIso, period]);
 
   // Recovery: when each muscle was last trained (last 30 days)
   const { data: recent } = useQuery({
@@ -151,26 +177,30 @@ function BodyDistribution() {
   const rows = MUSCLE_GROUPS.map((m) => ({ m, sets: totals[m] ?? 0 })).sort((a, b) => b.sets - a.sets);
   const totalSets = rows.reduce((n, r) => n + r.sets, 0);
   const fmt = (d: Date) => d.toLocaleDateString(undefined, { day: "numeric", month: "long" });
-  const label = `${monday.getDate()}–${sunday.getDate()} ${sunday.toLocaleDateString(undefined, { month: "long", year: "numeric" })}`;
+  const label = rolling
+    ? `Last ${period} days`
+    : `${monday.getDate()}–${sunday.getDate()} ${sunday.toLocaleDateString(undefined, { month: "long", year: "numeric" })}`;
+  const weeks = period / 7;
 
   return (
     <Card className="p-4 space-y-4">
+      <PeriodPills value={period} onChange={setPeriod} />
       <div className="flex items-center justify-between">
-        <button type="button" aria-label="Previous week" onClick={() => setWeekOffset((w) => w - 1)} className="p-2 text-accent cursor-pointer">
+        <button type="button" aria-label="Previous week" disabled={rolling} onClick={() => setWeekOffset((w) => w - 1)} className="p-2 text-accent cursor-pointer disabled:opacity-0">
           <ChevronLeft className="w-5 h-5" />
         </button>
-        <span className="text-sm font-semibold text-white" title={`${fmt(monday)} – ${fmt(sunday)}`}>{label}</span>
+        <span className="text-sm font-semibold text-white" title={rolling ? undefined : `${fmt(monday)} – ${fmt(sunday)}`}>{label}</span>
         <button
           type="button"
           aria-label="Next week"
-          disabled={weekOffset >= 0}
+          disabled={rolling || weekOffset >= 0}
           onClick={() => setWeekOffset((w) => Math.min(0, w + 1))}
-          className="p-2 text-accent cursor-pointer disabled:opacity-30"
+          className={cn("p-2 text-accent cursor-pointer", rolling ? "disabled:opacity-0" : "disabled:opacity-30")}
         >
           <ChevronRight className="w-5 h-5" />
         </button>
       </div>
-      <div className="grid grid-cols-7 gap-1.5">
+      {!rolling && <div className="grid grid-cols-7 gap-1.5">
         {days.map((d) => {
           const on = selected.has(d.date);
           const dt = new Date(`${d.date}T12:00:00`);
@@ -194,7 +224,7 @@ function BodyDistribution() {
             </button>
           );
         })}
-      </div>
+      </div>}
       <MuscleMap activeMuscles={totals} frameless hideLegend />
       <div className="-mx-4 -mb-4 rounded-b-2xl overflow-hidden">
         <div className="grid grid-cols-[1fr_auto_4rem] gap-2 bg-white/[0.06] px-4 py-3 text-sm text-[#a39a91]">
@@ -211,7 +241,7 @@ function BodyDistribution() {
           {rows.map((r) => {
             const ago = lastTrained.get(r.m);
             const tone =
-              r.sets === 0 ? "text-[#8a8178]" : r.sets < 10 ? "text-amber-300" : r.sets <= 20 ? "text-emerald-300" : "text-rose-300";
+              r.sets === 0 ? "text-[#8a8178]" : r.sets / weeks < 10 ? "text-amber-300" : r.sets / weeks <= 20 ? "text-emerald-300" : "text-rose-300";
             return (
               <div key={r.m} className="grid grid-cols-[1fr_auto_4rem] items-center gap-2 px-4 py-3 text-base">
                 <span className={r.sets > 0 ? "text-white" : "text-[#8a8178]"}>{MUSCLE_GROUP_LABELS[r.m]}</span>
@@ -224,7 +254,7 @@ function BodyDistribution() {
           })}
           <p className="px-4 py-3 text-xs text-[#8a8178]">
             Sets are coloured against the 10-20 hard sets per muscle per week range that research links to the best hypertrophy
-            return (Schoenfeld et al. 2017). Muscles trained today or yesterday are likely still recovering.
+            return (Schoenfeld et al. 2017){rolling ? `; for the ${period}-day view the colour uses your average per week` : ""}. Muscles trained today or yesterday are likely still recovering.
           </p>
         </div>
       </div>
@@ -241,13 +271,15 @@ export function AnalyticsPage() {
     return true;
   });
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
+  const [bodyPeriod, setBodyPeriod] = useState<number>(7);
   const { data: muscleDays } = useQuery({
-    queryKey: ["analytics", "muscle-days"],
+    queryKey: ["analytics", "muscle-days", "landing", bodyPeriod],
     queryFn: () =>
       apiGet<{ days: Array<{ date: string; muscles: Record<string, number> }> }>(
-        "/api/v1/workouts/analytics/muscle-days?days=7"
+        `/api/v1/workouts/analytics/muscle-days?days=${bodyPeriod}`
       ),
   });
+  useEffect(() => setSelectedDays([]), [bodyPeriod]);
   useEffect(() => {
     // default: every day that had training
     if (muscleDays && selectedDays.length === 0) {
@@ -352,7 +384,7 @@ export function AnalyticsPage() {
   const bodyActive: Partial<Record<MuscleGroup, number>> = {};
   const selectedSet = new Set(selectedDays);
   for (const d of muscleDays?.days ?? []) {
-    if (!selectedSet.has(d.date)) continue;
+    if (bodyPeriod <= 14 && !selectedSet.has(d.date)) continue;
     for (const [m, n] of Object.entries(d.muscles)) {
       bodyActive[m as MuscleGroup] = (bodyActive[m as MuscleGroup] ?? 0) + n;
     }
@@ -658,8 +690,9 @@ export function AnalyticsPage() {
 
 
       <Card className="p-4 space-y-3">
-        <h2 className="text-sm font-semibold text-white">Body graphic of the last 7 days</h2>
-        <div className="grid grid-cols-7 gap-1.5">
+        <h2 className="text-sm font-semibold text-white">Body graphic of the last {bodyPeriod} days</h2>
+        <PeriodPills value={bodyPeriod} onChange={setBodyPeriod} />
+        {bodyPeriod <= 14 && <div className="grid grid-cols-7 gap-1.5">
           {(muscleDays?.days ?? []).map((d) => {
             const on = selectedSet.has(d.date);
             const dt = new Date(`${d.date}T12:00:00`);
@@ -692,7 +725,7 @@ export function AnalyticsPage() {
               </button>
             );
           })}
-        </div>
+        </div>}
         <MuscleMap activeMuscles={bodyActive} frameless hideLegend />
       </Card>
 
