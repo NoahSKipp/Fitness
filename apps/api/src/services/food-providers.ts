@@ -391,6 +391,8 @@ export async function searchLocalFoods(
       conditions.push(eq(foods.source, "usda"));
     } else if (sourceFilter === "community") {
       conditions.push(eq(foods.source, "community"));
+    } else if (sourceFilter === "bls") {
+      conditions.push(eq(foods.source, "bls"));
     }
   }
   const first = q ? searchVariants(q.split(/\s+/)[0]) : [];

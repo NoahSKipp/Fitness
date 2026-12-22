@@ -56,7 +56,7 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
         security: [{ bearerAuth: [] }],
         querystring: z.object({
           q: z.string().default(""),
-          source: z.enum(["all", "custom", "community", "openfoodfacts", "usda"]).default("all"),
+          source: z.enum(["all", "custom", "community", "openfoodfacts", "usda", "bls"]).default("all"),
           region: z.string().max(8).optional(),
           remote: z
             .union([z.boolean(), z.enum(["true", "false"])])
@@ -77,7 +77,7 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
       const local = await searchLocalFoods(db, request.auth.userId, q, source);
 
       let externalSaved: (typeof foods.$inferSelect)[] = [];
-      if (remote && q.trim().length >= 2 && source !== "custom") {
+      if (remote && q.trim().length >= 2 && source !== "custom" && source !== "bls") {
         const tasks: Promise<Awaited<ReturnType<typeof searchOpenFoodFacts>>>[] = [];
         if (source === "all" || source === "openfoodfacts") {
           tasks.push(searchOpenFoodFacts(q.trim(), region));

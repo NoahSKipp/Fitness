@@ -62,6 +62,7 @@ import { APP_MODES, useModeFlags } from "../lib/app-mode";
 import { FEATURES } from "../lib/build-channel";
 import { AndroidWidgetsCard } from "../components/settings/AndroidWidgetsCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
+import { FoodDatabasesCard } from "../components/settings/FoodDatabasesCard";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import { NutritionTargetCalculatorModal } from "../components/nutrition/NutritionTargetCalculatorModal";
 
@@ -1171,6 +1172,16 @@ export function SettingsPage({
                     {saveServerAiMutation.isPending ? "Saving..." : "Save Server AI Config"}
                   </Button>
                 </div>
+              </div>
+            )}
+
+            {aiData?.is_admin && (
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-accent" />
+                  <div className="text-sm font-semibold text-white">Food databases (Admin)</div>
+                </div>
+                <FoodDatabasesCard />
               </div>
             )}
 

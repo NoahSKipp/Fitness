@@ -100,6 +100,12 @@ export function PrivacyLegalCard() {
             <Trash2 className="h-4 w-4" /> Delete my account
           </Button>
         </div>
+
+        <p className="text-[11px] leading-snug text-[#6f675f] border-t border-white/[0.06] pt-3">
+          Food data: Open Food Facts (ODbL), USDA FoodData Central, and, where the server admin imported it, the
+          Bundeslebensmittelschlüssel (BLS 4.0) by the Max Rubner-Institut, licensed CC BY 4.0, imported and
+          reformatted by Anvil. The Max Rubner-Institut does not endorse Anvil.
+        </p>
       </Card>
 
       <Modal
