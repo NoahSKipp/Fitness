@@ -5,6 +5,7 @@ import { getDb, closeDb } from "./client.js";
 import { exercises, foods } from "./schema.js";
 import { SEED_EXERCISES } from "./exercises-data.js";
 import { SEED_FOODS } from "./foods-data.js";
+import { GENERIC_FOODS } from "./foods-generic.js";
 
 export async function seedDatabase(): Promise<{ exercisesSeeded: number; foodsSeeded: number }> {
   const db = getDb();
@@ -44,7 +45,7 @@ export async function seedDatabase(): Promise<{ exercisesSeeded: number; foodsSe
   }
 
   let foodsSeeded = 0;
-  for (const f of SEED_FOODS) {
+  for (const f of [...SEED_FOODS, ...GENERIC_FOODS]) {
     const result = await db
       .insert(foods)
       .values({
@@ -62,6 +63,8 @@ export async function seedDatabase(): Promise<{ exercisesSeeded: number; foodsSe
         fiberG: f.fiberG,
         sugarG: f.sugarG,
         sodiumMg: f.sodiumMg,
+        servingLabel: (f as { servingLabel?: string | null }).servingLabel ?? null,
+        category: "Generic",
         isFavorite: false,
         cachedAt: new Date(),
       })

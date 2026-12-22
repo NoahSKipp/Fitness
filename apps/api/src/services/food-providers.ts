@@ -149,18 +149,35 @@ async function searchOffHost(query: string, host: string, lc?: string, pageSize 
  * Open Food Facts search. With a region set, products sold in that country come first
  * (country sub-domain, localized names); worldwide results fill the remainder.
  */
+/** Open Food Facts' newer full-text search service: much faster and more tolerant than cgi/search.pl. */
+async function searchOffFast(query: string, lc?: string, pageSize = 20) {
+  const langs = lc && lc !== "en" ? `${lc},en` : "en";
+  const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(
+    query
+  )}&page_size=${pageSize}&langs=${langs}&fields=${OFF_FIELDS}`;
+  const data = (await fetchJsonWithTimeout(url)) as { hits?: Record<string, unknown>[] } | null;
+  if (!data?.hits || !Array.isArray(data.hits)) return [];
+  return data.hits
+    .map((p) => parseOffProduct(p, lc))
+    .filter((item): item is NormalizedExternalFood => item !== null && item.name.length > 0);
+}
+
 export async function searchOpenFoodFacts(
   query: string,
   region?: string
 ): Promise<NormalizedExternalFood[]> {
   const { host, lc } = regionInfo(region);
-  if (host === "world") return searchOffHost(query, "world");
-  const [local, world] = await Promise.all([
-    searchOffHost(query, host, lc, 12),
-    searchOffHost(query, "world", lc, 8),
-  ]);
+  const tasks: Promise<NormalizedExternalFood[]>[] = [searchOffFast(query, lc)];
+  if (host === "world") {
+    tasks.push(searchOffHost(query, "world"));
+  } else {
+    tasks.push(searchOffHost(query, host, lc, 12), searchOffHost(query, "world", lc, 8));
+  }
+  const settled = await Promise.allSettled(tasks);
   const seen = new Set<string>();
-  return [...local, ...world].filter((i) => (seen.has(i.externalId) ? false : (seen.add(i.externalId), true)));
+  return settled
+    .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
+    .filter((i) => (seen.has(i.externalId) ? false : (seen.add(i.externalId), true)));
 }
 
 export async function lookupOpenFoodFactsBarcode(
@@ -288,6 +305,64 @@ export async function cacheExternalFoods(
   return saved;
 }
 
+const SEARCH_SYNONYMS: Record<string, string[]> = {
+  ei: ["egg"],
+  eier: ["egg", "ei"],
+  huhn: ["chicken", "hühn"],
+  haehnchen: ["chicken", "hähnchen"],
+  hahnchen: ["chicken", "hähnchen"],
+  pute: ["turkey", "puten"],
+  rind: ["beef"],
+  schwein: ["pork"],
+  milch: ["milk"],
+  kase: ["cheese", "käse"],
+  kaese: ["cheese", "käse"],
+  brot: ["bread"],
+  nudeln: ["pasta"],
+  kartoffel: ["potato"],
+  kartoffeln: ["potato"],
+  apfel: ["apple"],
+  erdbeere: ["strawberr"],
+  fisch: ["fish"],
+  reis: ["rice"],
+  egg: ["ei", "hühnerei"],
+  eggs: ["ei", "hühnerei"],
+  chicken: ["hähnchen", "huhn", "hühn"],
+  cheese: ["käse"],
+  bread: ["brot"],
+};
+
+/** All spellings of a search token: raw, umlaut transliterations and a few EN/DE synonyms. */
+export function searchVariants(token: string): string[] {
+  const t = token.toLowerCase();
+  const out = new Set<string>([t]);
+  const fold = t.replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss");
+  const digraph = t.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
+  out.add(digraph);
+  if (fold !== t) out.add(fold);
+  // ue/oe/ae typed instead of umlauts, and plain u/o/a typed for umlauts
+  if (/ae|oe|ue/.test(t)) out.add(t.replace(/ae/g, "ä").replace(/oe/g, "ö").replace(/ue/g, "ü"));
+  const umlautOnce = (x: string) => {
+    const r: string[] = [];
+    if (x.includes("u")) r.push(x.replace(/u/g, "ü"));
+    if (x.includes("o")) r.push(x.replace(/o/g, "ö"));
+    if (x.includes("a")) r.push(x.replace(/a/g, "ä"));
+    return r;
+  };
+  if (t.length >= 4 && !/[äöüß]/.test(t)) {
+    // "huhnerei" -> "hühnerei"; only the first vowel that yields a match matters, SQL ilike decides
+    const first = t.match(/[uoa]/);
+    if (first) {
+      const i = t.search(/[uoa]/);
+      const map: Record<string, string> = { u: "ü", o: "ö", a: "ä" };
+      out.add(t.slice(0, i) + map[first[0]] + t.slice(i + 1));
+    }
+    for (const v of umlautOnce(t)) out.add(v);
+  }
+  for (const key of [t, fold, digraph]) for (const syn of SEARCH_SYNONYMS[key] ?? []) out.add(syn);
+  return [...out].filter((v) => v.length > 0).slice(0, 10);
+}
+
 export async function searchLocalFoods(
   db: Database,
   userId: string,
@@ -295,9 +370,17 @@ export async function searchLocalFoods(
   sourceFilter?: string
 ) {
   const conditions = [or(eq(foods.userId, userId), isNull(foods.userId))];
-  if (query.trim()) {
-    const pattern = `%${query.trim()}%`;
-    conditions.push(or(ilike(foods.name, pattern), ilike(foods.brand, pattern), eq(foods.barcode, query.trim())));
+  const q = query.trim();
+  if (q) {
+    const tokens = q.split(/\s+/).filter(Boolean).slice(0, 6);
+    const perToken = tokens.map((tok) => {
+      const likes = searchVariants(tok).flatMap((v) => [
+        ilike(foods.name, `%${v}%`),
+        ilike(foods.brand, `%${v}%`),
+      ]);
+      return or(...likes);
+    });
+    conditions.push(or(and(...perToken), eq(foods.barcode, q)));
   }
   if (sourceFilter && sourceFilter !== "all") {
     if (sourceFilter === "custom") {
@@ -310,10 +393,14 @@ export async function searchLocalFoods(
       conditions.push(eq(foods.source, "community"));
     }
   }
+  const first = q ? searchVariants(q.split(/\s+/)[0]) : [];
+  const startsWith = first.length
+    ? sql`(${sql.join(first.map((v) => sql`${foods.name} ILIKE ${v + "%"}`), sql` OR `)})`
+    : sql`false`;
   return db
     .select()
     .from(foods)
     .where(and(...conditions))
-    .orderBy(desc(foods.isFavorite), desc(foods.updatedAt))
-    .limit(40);
+    .orderBy(desc(foods.isFavorite), desc(startsWith), sql`length(${foods.name})`, desc(foods.updatedAt))
+    .limit(60);
 }
