@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, HeartPulse, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
-import { apiGet, apiPost } from "../../lib/api";
+import { apiGet } from "../../lib/api";
+import { syncHealthConnect } from "../../lib/health-sync";
 import { isNativeAndroid } from "../../lib/platform";
 import {
   HealthConnectNative,
@@ -68,34 +69,8 @@ export function HealthConnectCard() {
   const handleSync = async (lookback = 7) => {
     setSyncing(true);
     try {
-      const raw = await HealthConnectNative.readDailySummary({ days: lookback });
-      const days = raw.days.map((d) => ({
-        date: d.date,
-        steps: d.steps ?? 0,
-        active_calories_kcal: d.active_calories_kcal ?? 0,
-        total_calories_kcal: d.total_calories_kcal ?? 0,
-        sleep_minutes: d.sleep_minutes ?? 0,
-        resting_heart_rate_bpm: d.resting_hr_bpm ?? null,
-        avg_heart_rate_bpm: d.avg_hr_bpm ?? null,
-        max_heart_rate_bpm: d.max_hr_bpm ?? null,
-        distance_meters: d.distance_m ?? 0,
-        source: "health_connect",
-      }));
-      const weights = raw.days
-        .filter((d) => typeof d.weight_kg === "number" && d.weight_kg > 0)
-        .map((d) => ({
-          date: d.date,
-          weight_kg: d.weight_kg!,
-          body_fat_pct: d.body_fat_pct ?? null,
-        }));
-
-      const res = await apiPost<{ synced_days: number; synced_weights: number; synced_at: string }>(
-        "/api/v1/health-connect/sync",
-        { days, weights }
-      );
-      setPrefs(setHealthConnectPrefs({ lastSyncedAt: res.synced_at }));
-      queryClient.invalidateQueries({ queryKey: ["health-connect"] });
-      queryClient.invalidateQueries({ queryKey: ["body-metrics"] });
+      const res = await syncHealthConnect(queryClient, lookback);
+      setPrefs(getHealthConnectPrefs());
       toast(
         `Synced ${res.synced_days} days & ${res.synced_weights} weight entr${res.synced_weights === 1 ? "y" : "ies"}!`,
         "success"

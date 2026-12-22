@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -8,9 +8,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Flame, Heart, Watch } from "lucide-react";
+import { ChevronRight, Flame, Heart, Watch } from "lucide-react";
 import type { ExerciseTimelineSegment, HeartRateSample } from "../../lib/types";
 import { cn } from "../ui/primitives";
+import { HeartRateDetailModal } from "./HeartRateDetailModal";
 
 const SEGMENT_COLORS = [
   "var(--color-accent)",
@@ -62,6 +63,7 @@ export function HeartRateTimelineChart({
   compact?: boolean;
   className?: string;
 }) {
+  const [detailOpen, setDetailOpen] = useState(false);
   const hasAnyHr = Boolean(avgBpm || maxBpm || (samples && samples.length > 0));
 
   const { points, totalDuration, colorMap } = useMemo(() => {
@@ -103,9 +105,15 @@ export function HeartRateTimelineChart({
   const uniqueExercises = Array.from(colorMap.entries());
 
   return (
+    <>
     <div
+      role={points.length >= 2 ? "button" : undefined}
+      tabIndex={points.length >= 2 ? 0 : undefined}
+      onClick={() => points.length >= 2 && setDetailOpen(true)}
+      onKeyDown={(e) => e.key === "Enter" && points.length >= 2 && setDetailOpen(true)}
       className={cn(
-        "rounded-2xl bg-[#0d0c0a] border border-white/[0.06] overflow-hidden",
+        "relative rounded-2xl bg-[#0d0c0a] border border-white/[0.06] overflow-hidden",
+        points.length >= 2 && "cursor-pointer active:bg-[#14120f] transition-colors",
         compact ? "p-2.5" : "p-3.5",
         className
       )}
@@ -136,12 +144,15 @@ export function HeartRateTimelineChart({
             </span>
           ) : null}
         </div>
-        {deviceName && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#8a8178]">
-            <Watch className="w-3 h-3" />
-            {deviceName}
-          </span>
-        )}
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#8a8178]">
+          {deviceName && (
+            <>
+              <Watch className="w-3 h-3" />
+              {deviceName}
+            </>
+          )}
+          {points.length >= 2 && <ChevronRight className="w-4 h-4" />}
+        </span>
       </div>
 
       {/* Heart Rate Area Chart */}
@@ -250,5 +261,20 @@ export function HeartRateTimelineChart({
         </div>
       )}
     </div>
+    {points.length >= 2 && (
+      <HeartRateDetailModal
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        points={points}
+        totalDuration={totalDuration}
+        timeline={timeline}
+        colorMap={colorMap}
+        avgBpm={avgBpm}
+        maxBpm={maxBpm}
+        minBpm={minBpm}
+        activeCaloriesKcal={activeCaloriesKcal}
+      />
+    )}
+    </>
   );
 }

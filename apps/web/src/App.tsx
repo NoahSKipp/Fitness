@@ -25,6 +25,7 @@ import {
   type AndroidWidgetAction,
 } from "./lib/widgets";
 import { syncRoutinesCatalogToWear } from "./lib/wear-sync";
+import { AUTO_SYNC_PERIOD_MS, autoSyncHealth, syncHealthConnect } from "./lib/health-sync";
 import { AppShell, type NavTab } from "./components/layout/AppShell";
 import { initWorkoutNotification } from "./lib/workout-notification";
 import { QuickActionSheet, type QuickActionType } from "./components/layout/QuickActionSheet";
@@ -347,33 +348,7 @@ function AnvilApp() {
     }
     setSyncingHealth(true);
     try {
-      const raw = await HealthConnectNative.readDailySummary({ days: 7 });
-      const days = raw.days.map((d) => ({
-        date: d.date,
-        steps: d.steps ?? 0,
-        active_calories_kcal: d.active_calories_kcal ?? 0,
-        total_calories_kcal: d.total_calories_kcal ?? 0,
-        sleep_minutes: d.sleep_minutes ?? 0,
-        resting_heart_rate_bpm: d.resting_hr_bpm ?? null,
-        avg_heart_rate_bpm: d.avg_hr_bpm ?? null,
-        max_heart_rate_bpm: d.max_hr_bpm ?? null,
-        distance_meters: d.distance_m ?? 0,
-        source: "health_connect",
-      }));
-      const weights = raw.days
-        .filter((d) => typeof d.weight_kg === "number" && d.weight_kg > 0)
-        .map((d) => ({
-          date: d.date,
-          weight_kg: d.weight_kg!,
-          body_fat_pct: d.body_fat_pct ?? null,
-        }));
-      const res = await apiPost<{ synced_days: number; synced_weights: number; synced_at: string }>(
-        "/api/v1/health-connect/sync",
-        { days, weights }
-      );
-      setHealthConnectPrefs({ lastSyncedAt: res.synced_at });
-      qc.invalidateQueries({ queryKey: ["health-connect"] });
-      qc.invalidateQueries({ queryKey: ["body-metrics"] });
+      const res = await syncHealthConnect(qc, 7);
       toast(
         `Synced ${res.synced_days} days & ${res.synced_weights} weight entr${res.synced_weights === 1 ? "y" : "ies"}!`,
         "success"
@@ -384,6 +359,27 @@ function AnvilApp() {
       setSyncingHealth(false);
     }
   };
+
+  // Automatic Health Connect sync: on launch, whenever the app returns to the foreground,
+  // and every few minutes while it stays open.
+  useEffect(() => {
+    if (!user || !isNativeAndroid()) return;
+    void autoSyncHealth(qc);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void autoSyncHealth(qc);
+    };
+    const onResume = () => void autoSyncHealth(qc);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("anvilAppResume", onResume);
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") void autoSyncHealth(qc, true);
+    }, AUTO_SYNC_PERIOD_MS);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("anvilAppResume", onResume);
+      window.clearInterval(id);
+    };
+  }, [user, qc]);
 
   const handleCopyYesterdayGlobal = async (today: string) => {
     const yesterday = addDaysIsoDate(today, -1);

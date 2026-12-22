@@ -7,13 +7,17 @@ import {
   LayoutDashboard,
   Play,
   Plus,
+  RefreshCw,
   Settings,
   Users,
   Utensils,
   X,
 } from "lucide-react";
 import { formatDuration } from "@anvil/shared";
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "../ui/primitives";
+import { usePullToRefresh } from "../../lib/pull-to-refresh";
+import { autoSyncHealth } from "../../lib/health-sync";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
 import { checkForAppUpdate } from "../../lib/updater";
@@ -105,6 +109,13 @@ export function AppShell({
   const { workout, sheetOpen, openSheet } = useActiveWorkoutStore();
   const [elapsed, setElapsed] = useState(0);
   const [availableTag, setAvailableTag] = useState<string | null>(null);
+  const qc = useQueryClient();
+  const { pull, refreshing } = usePullToRefresh(async () => {
+    await Promise.allSettled([
+      qc.refetchQueries({ type: "active" }),
+      autoSyncHealth(qc, true),
+    ]);
+  }, !(workout && sheetOpen));
 
   useEffect(() => {
     if (!workout) {
@@ -260,6 +271,21 @@ export function AppShell({
         </button>
       </aside>
 
+      {/* Pull-to-refresh indicator */}
+      {(pull > 0 || refreshing) && (
+        <div
+          className="pointer-events-none fixed inset-x-0 z-40 flex justify-center lg:hidden"
+          style={{ top: "calc(env(safe-area-inset-top, 0px) + 44px)", opacity: Math.min(1, pull / 40) }}
+        >
+          <div className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#1d1a18] shadow-lg">
+            <RefreshCw
+              className={cn("h-4 w-4 text-accent", refreshing && "animate-spin")}
+              style={refreshing ? undefined : { transform: `rotate(${pull * 4}deg)` }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Main Content */}
       <main className="flex-1 lg:pl-64 min-h-screen flex flex-col">
         {/* Mobile Top Brand Header */}
@@ -330,7 +356,11 @@ export function AppShell({
             workout && !sheetOpen ? "pb-36 lg:pb-10" : "pb-28 lg:pb-10"
           )}
         >
-          <div key={activeTab} className="animate-fade-up">
+          <div
+            key={activeTab}
+            className="animate-fade-up"
+            style={pull > 0 ? { transform: `translateY(${pull * 0.6}px)`, transition: refreshing ? "transform 0.2s" : undefined } : undefined}
+          >
             {children}
           </div>
         </div>
