@@ -512,7 +512,7 @@ export function squat(o: {
 }
 
 export function legPress(): SideAnim {
-  const base: Pose = { hip: [104, 206], tr: -52, kb: -1 };
+  const base: Pose = { hip: [104, 206], tr: -52, kb: -1, handRel: [26, 22], eb: 1 };
   return side(
     [
       { ...base, ankle: [176, 168], hold: 200 },
