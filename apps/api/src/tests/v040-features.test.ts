@@ -223,6 +223,7 @@ describe("Anvil v0.4.0 Features", () => {
         total_volume_kg: number;
         duration_seconds: number;
         exercise_timeline: unknown[];
+        exercises: Array<{ sets: Array<{ set_type: string; weight_kg: number | null; reps: number | null }> }>;
       };
     }>).find((p) => p.id === finishBody.post_id);
     expect(post).toBeDefined();
@@ -231,6 +232,7 @@ describe("Anvil v0.4.0 Features", () => {
     expect(post!.workout.duration_seconds).toBe(1800);
     expect(post!.workout.total_volume_kg).toBe(1200);
     expect(post!.workout.exercise_timeline.length).toBe(2);
+    expect(post!.workout.exercises.every((e) => Array.isArray(e.sets) && e.sets.length > 0)).toBe(true);
     expect(post!.caption).toBe("Felt super explosive today!");
   });
 

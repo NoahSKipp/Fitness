@@ -57,6 +57,7 @@ import {
 import { UserAvatar } from "../components/layout/AppShell";
 import { ExerciseThumbnail } from "../components/workout/ExerciseMedia";
 import { HeartRateTimelineChart } from "../components/workout/HeartRateTimelineChart";
+import { WorkoutDetailModal } from "../components/social/WorkoutDetailModal";
 import { FriendsNutritionSection } from "../components/social/FriendNutrition";
 import { CompareModal, ProfileStatsPanel } from "../components/social/ProfileStats";
 import { AvatarUploader } from "../components/social/AvatarUploader";
@@ -187,6 +188,7 @@ function WorkoutPostCard({
 
   const descriptionText = post.caption || post.workout?.description || null;
   const [showAllEx, setShowAllEx] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [page, setPage] = useState(0);
   const isPager = Boolean(post.photo_url && post.workout);
   const hasHr = Boolean(
@@ -319,7 +321,16 @@ function WorkoutPostCard({
 
       {/* Linked Workout Summary */}
       {post.workout && (
-        <div className={cn("rounded-xl bg-[#0d0c0a] border border-white/[0.07] p-3.5 space-y-3", isPager && "shrink-0 w-full snap-center")}>
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setDetailOpen(true)}
+          onKeyDown={(e) => e.key === "Enter" && setDetailOpen(true)}
+          className={cn(
+            "rounded-xl bg-[#0d0c0a] border border-white/[0.07] p-3.5 space-y-3 cursor-pointer active:bg-[#12100e] transition-colors",
+            isPager && "shrink-0 w-full snap-center"
+          )}
+        >
           <div className="flex flex-wrap items-end gap-x-5 gap-y-2.5 pb-1">
             <div>
               <div className="text-[11px] text-[#8a8178]">Time</div>
@@ -377,7 +388,7 @@ function WorkoutPostCard({
 
           {post.workout.exercises.length > 0 && (
             <div className="divide-y divide-white/[0.05] border-t border-white/[0.06] pt-2">
-              {(showAllEx ? post.workout.exercises : post.workout.exercises.slice(0, 5)).map((ex, i) => (
+              {(showAllEx ? post.workout.exercises : post.workout.exercises.slice(0, 3)).map((ex, i) => (
                 <div
                   key={`${ex.exercise_id}-${i}`}
                   className="flex items-center justify-between gap-2.5 py-1.5"
@@ -396,15 +407,18 @@ function WorkoutPostCard({
                   </div>
                 </div>
               ))}
-              {post.workout.exercises.length > 5 && (
+              {post.workout.exercises.length > 3 && (
                 <button
                   type="button"
-                  onClick={() => setShowAllEx((v) => !v)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAllEx((v) => !v);
+                  }}
                   className="w-full pt-2 text-xs text-[#a39a91] hover:text-white text-center cursor-pointer"
                 >
                   {showAllEx
                     ? "Show less"
-                    : `See ${post.workout.exercises.length - 5} more exercises`}
+                    : `See ${post.workout.exercises.length - 3} more exercises`}
                 </button>
               )}
             </div>
@@ -424,6 +438,16 @@ function WorkoutPostCard({
         </div>
       )}
       </div>
+
+      {post.workout && (
+        <WorkoutDetailModal
+          open={detailOpen}
+          onOpenChange={setDetailOpen}
+          title={post.title}
+          workout={post.workout}
+          unit={weightUnit}
+        />
+      )}
 
       {/* Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">

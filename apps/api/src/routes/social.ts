@@ -247,6 +247,7 @@ async function enrichPosts(
         name: exercises.name,
         primaryMuscle: exercises.primaryMuscle,
         imageUrls: exercises.imageUrls,
+        notes: workoutExercises.notes,
       })
       .from(workoutExercises)
       .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
@@ -278,6 +279,15 @@ async function enrichPosts(
         image_urls: string[];
         sets_count: number;
         best_set_label: string;
+        notes: string | null;
+        sets: Array<{
+          set_type: string;
+          weight_kg: number | null;
+          reps: number | null;
+          distance_km: number | null;
+          duration_seconds: number | null;
+          rpe: number | null;
+        }>;
       }>
     >();
     const rawTimelineExByWorkout = new Map<
@@ -320,6 +330,17 @@ async function enrichPosts(
         image_urls: we.imageUrls ?? [],
         sets_count: working.length,
         best_set_label: bestLabel,
+        notes: we.notes ?? null,
+        sets: [...working]
+          .sort((a, b) => a.setIndex - b.setIndex)
+          .map((s) => ({
+            set_type: s.setType,
+            weight_kg: s.weightKg ?? null,
+            reps: s.reps ?? null,
+            distance_km: s.distanceKm ?? null,
+            duration_seconds: s.durationSeconds ?? null,
+            rpe: s.rpe ?? null,
+          })),
       });
       exByWorkout.set(we.workoutId, list);
 

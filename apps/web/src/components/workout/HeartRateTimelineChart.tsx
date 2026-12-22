@@ -102,7 +102,7 @@ export function HeartRateTimelineChart({
   if (!hasAnyHr) return null;
 
   return (
-    <>
+    <div className="contents" onClick={(e) => e.stopPropagation()}>
     <div
       role={points.length >= 2 ? "button" : undefined}
       tabIndex={points.length >= 2 ? 0 : undefined}
@@ -228,6 +228,6 @@ export function HeartRateTimelineChart({
         activeCaloriesKcal={activeCaloriesKcal}
       />
     )}
-    </>
+    </div>
   );
 }

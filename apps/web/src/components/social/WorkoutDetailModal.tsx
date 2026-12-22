@@ -1,0 +1,205 @@
+import { useMemo, useState } from "react";
+import { Flame, Heart, StickyNote, Trophy } from "lucide-react";
+import { MUSCLE_GROUP_LABELS, formatDuration, formatWeight, type MuscleGroup } from "@anvil/shared";
+import type { SocialPost, SocialPostExercise } from "../../lib/types";
+import { Modal } from "../ui/primitives";
+import { ExerciseThumbnail } from "../workout/ExerciseMedia";
+import { HeartRateTimelineChart } from "../workout/HeartRateTimelineChart";
+
+type PostWorkout = NonNullable<SocialPost["workout"]>;
+
+function setLabels(sets: NonNullable<SocialPostExercise["sets"]>) {
+  let n = 0;
+  return sets.map((s) => {
+    if (s.set_type === "warmup") return { text: "W", cls: "text-amber-400" };
+    if (s.set_type === "failure") return { text: "F", cls: "text-rose-400" };
+    if (s.set_type === "dropset") return { text: "D", cls: "text-sky-400" };
+    n += 1;
+    return { text: String(n), cls: "text-white" };
+  });
+}
+
+function setValue(s: NonNullable<SocialPostExercise["sets"]>[number], unit: "kg" | "lb"): string {
+  if (s.distance_km != null) {
+    const t = s.duration_seconds ? ` · ${formatDuration(s.duration_seconds)}` : "";
+    return `${s.distance_km} km${t}`;
+  }
+  const w = s.weight_kg ?? 0;
+  const r = s.reps ?? 0;
+  if (w > 0 && r > 0) return `${Math.round(formatWeight(w, unit) * 10) / 10} ${unit} × ${r}`;
+  if (r > 0) return `${r} reps`;
+  if (s.duration_seconds) return formatDuration(s.duration_seconds);
+  return "–";
+}
+
+export function WorkoutDetailModal({
+  open,
+  onOpenChange,
+  title,
+  workout,
+  unit,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  workout: PostWorkout;
+  unit: "kg" | "lb";
+}) {
+  const [allMuscles, setAllMuscles] = useState(false);
+
+  const split = useMemo(() => {
+    const m = new Map<string, number>();
+    let total = 0;
+    for (const ex of workout.exercises) {
+      m.set(ex.primary_muscle, (m.get(ex.primary_muscle) ?? 0) + ex.sets_count);
+      total += ex.sets_count;
+    }
+    return Array.from(m.entries())
+      .map(([muscle, sets]) => ({ muscle, pct: total ? Math.round((sets / total) * 100) : 0 }))
+      .sort((a, b) => b.pct - a.pct);
+  }, [workout.exercises]);
+  const shownSplit = allMuscles ? split : split.slice(0, 3);
+
+  const hasHr = Boolean(workout.avg_heart_rate_bpm || (workout.heart_rate_samples?.length ?? 0) > 0);
+
+  return (
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      maxWidth="max-w-xl"
+      fullScreenMobile
+      bodyClassName="px-0 sm:px-0 py-0"
+    >
+      <div className="px-4 py-4 space-y-6">
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          <Stat label="Time">{formatDuration(workout.duration_seconds)}</Stat>
+          <Stat label="Volume">
+            {Math.round(formatWeight(workout.total_volume_kg, unit)).toLocaleString()} {unit}
+          </Stat>
+          <Stat label="Sets">{workout.total_sets}</Stat>
+          {workout.pr_count > 0 && (
+            <Stat label="Records">
+              <span className="inline-flex items-center gap-1 text-amber-300">
+                <Trophy className="w-4 h-4 text-amber-400" />
+                {workout.pr_count}
+              </span>
+            </Stat>
+          )}
+          {workout.avg_heart_rate_bpm ? (
+            <Stat label="Avg HR">
+              <span className="inline-flex items-center gap-1 text-rose-300">
+                <Heart className="w-3.5 h-3.5 fill-rose-400 text-rose-400" />
+                {workout.avg_heart_rate_bpm}
+              </span>
+            </Stat>
+          ) : null}
+          {workout.active_calories_kcal ? (
+            <Stat label="Calories">
+              <span className="inline-flex items-center gap-1 text-amber-300">
+                <Flame className="w-4 h-4" />
+                {Math.round(workout.active_calories_kcal)}
+              </span>
+            </Stat>
+          ) : null}
+        </div>
+
+        {split.length > 0 && (
+          <section>
+            <h3 className="text-lg font-bold text-white mb-3">Muscle split</h3>
+            <div className="space-y-3">
+              {shownSplit.map((r) => (
+                <div key={r.muscle}>
+                  <div className="text-sm text-[#d8d0c8] mb-1">
+                    {MUSCLE_GROUP_LABELS[r.muscle as MuscleGroup] ?? r.muscle}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="h-3 rounded-sm bg-accent" style={{ width: `${Math.max(4, r.pct * 0.8)}%` }} />
+                    <span className="text-sm text-[#a39a91] tabular-nums">{r.pct}%</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {split.length > 3 && (
+              <button
+                type="button"
+                onClick={() => setAllMuscles((v) => !v)}
+                className="mt-3 text-sm font-medium text-accent cursor-pointer"
+              >
+                {allMuscles ? "Show less" : `Show ${split.length - 3} more`}
+              </button>
+            )}
+          </section>
+        )}
+
+        {hasHr && (
+          <HeartRateTimelineChart
+            avgBpm={workout.avg_heart_rate_bpm}
+            maxBpm={workout.max_heart_rate_bpm}
+            minBpm={workout.min_heart_rate_bpm}
+            activeCaloriesKcal={null}
+            deviceName={workout.wear_device_name}
+            startTime={workout.start_time}
+            durationSeconds={workout.duration_seconds}
+            samples={workout.heart_rate_samples}
+            timeline={workout.exercise_timeline}
+          />
+        )}
+      </div>
+
+      <section className="pb-6">
+        <h3 className="px-4 text-lg font-bold text-white mb-1">Workout</h3>
+        {workout.exercises.map((ex, i) => {
+          const labels = setLabels(ex.sets ?? []);
+          return (
+            <div key={`${ex.exercise_id}-${i}`} className="border-t border-white/[0.06] first:border-t-0 pt-4">
+              <div className="flex items-center gap-3 px-4">
+                <ExerciseThumbnail name={ex.name} imageUrls={ex.image_urls} className="w-10 h-10 rounded-full" />
+                <div className="text-base font-semibold text-accent-soft">{ex.name}</div>
+              </div>
+              {ex.notes && (
+                <div className="flex gap-2 px-4 mt-2 text-sm text-[#a39a91]">
+                  <StickyNote className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span className="whitespace-pre-line">{ex.notes}</span>
+                </div>
+              )}
+              <div className="grid grid-cols-[3rem_1fr] px-4 mt-3 text-[11px] uppercase tracking-wide text-[#8a8178]">
+                <span>Set</span>
+                <span>Weight &amp; reps</span>
+              </div>
+              <div className="mt-1">
+                {(ex.sets ?? []).length === 0 ? (
+                  <div className="px-4 py-3 text-sm text-[#a39a91]">
+                    {ex.sets_count} sets{ex.best_set_label ? ` · best ${ex.best_set_label}` : ""}
+                  </div>
+                ) : (
+                  (ex.sets ?? []).map((s, j) => (
+                    <div
+                      key={j}
+                      className={`grid grid-cols-[3rem_1fr] items-center px-4 py-3 text-base ${j % 2 === 0 ? "bg-white/[0.04]" : ""}`}
+                    >
+                      <span className={`font-bold ${labels[j].cls}`}>{labels[j].text}</span>
+                      <span className="text-white tabular-nums">
+                        {setValue(s, unit)}
+                        {s.rpe ? <span className="ml-2 text-xs text-[#8a8178]">RPE {s.rpe}</span> : null}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+    </Modal>
+  );
+}
+
+function Stat({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="text-[11px] text-[#8a8178]">{label}</div>
+      <div className="text-base font-bold text-white tabular-nums leading-tight">{children}</div>
+    </div>
+  );
+}

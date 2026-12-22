@@ -439,6 +439,15 @@ export interface SocialPostExercise {
   image_urls: string[];
   sets_count: number;
   best_set_label: string;
+  notes?: string | null;
+  sets?: Array<{
+    set_type: "warmup" | "normal" | "failure" | "dropset" | string;
+    weight_kg: number | null;
+    reps: number | null;
+    distance_km: number | null;
+    duration_seconds: number | null;
+    rpe: number | null;
+  }>;
 }
 
 export interface SocialPost {
