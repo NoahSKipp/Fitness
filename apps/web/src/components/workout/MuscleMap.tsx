@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import Body, { type ExtendedBodyPart, type Slug } from "react-muscle-highlighter";
 import { MUSCLE_GROUP_LABELS, type MuscleGroup } from "@anvil/shared";
+import { useAccentShades } from "../../lib/appearance";
 import { cn } from "../ui/primitives";
 
 interface MuscleMapProps {
@@ -48,17 +49,19 @@ const MUSCLE_TO_SLUGS: Record<MuscleGroup, Slug[]> = {
 
 const NEUTRAL_BODY_PARTS: Slug[] = ["head", "neck", "hands", "feet", "knees", "ankles"];
 const HIDDEN_PARTS: Slug[] = ["hair"];
-const HEATMAP_TIERS = ["#6b3419", "#c4511f", "#9d8cf6"] as const;
 
 function buildBodyData({
   primaryMuscle,
   secondaryMuscles = [],
   activeMuscles,
+  shades,
 }: {
   primaryMuscle?: MuscleGroup;
   secondaryMuscles?: MuscleGroup[];
   activeMuscles?: Partial<Record<MuscleGroup, number>>;
+  shades: { accent: string; mid: string; dark: string; deep: string };
 }): ExtendedBodyPart[] {
+  const HEATMAP_TIERS = [shades.deep, shades.mid, shades.accent] as const;
   const bySlug = new Map<Slug, ExtendedBodyPart>();
 
   for (const slug of NEUTRAL_BODY_PARTS) {
@@ -105,8 +108,8 @@ function buildBodyData({
     for (const slug of MUSCLE_TO_SLUGS[sec] ?? []) {
       bySlug.set(slug, {
         slug,
-        color: "#8a4524",
-        styles: { fill: "#8a4524" },
+        color: shades.dark,
+        styles: { fill: shades.dark },
       });
     }
   }
@@ -115,8 +118,8 @@ function buildBodyData({
     for (const slug of MUSCLE_TO_SLUGS[primaryMuscle] ?? []) {
       bySlug.set(slug, {
         slug,
-        color: "#9d8cf6",
-        styles: { fill: "#9d8cf6" },
+        color: shades.accent,
+        styles: { fill: shades.accent },
       });
     }
   }
@@ -131,7 +134,8 @@ export function MiniMuscleSilhouette({
   activeMuscles: Partial<Record<MuscleGroup, number>>;
   className?: string;
 }) {
-  const data = useMemo(() => buildBodyData({ activeMuscles }), [activeMuscles]);
+  const shades = useAccentShades();
+  const data = useMemo(() => buildBodyData({ activeMuscles, shades }), [activeMuscles, shades.accent]);
 
   return (
     <div
@@ -172,9 +176,11 @@ export function MuscleMap({
   frameless = false,
   hideLegend = false,
 }: MuscleMapProps) {
+  const shades = useAccentShades();
   const data = useMemo(
-    () => buildBodyData({ primaryMuscle, secondaryMuscles, activeMuscles }),
-    [primaryMuscle, secondaryMuscles, activeMuscles]
+    () => buildBodyData({ primaryMuscle, secondaryMuscles, activeMuscles, shades }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [primaryMuscle, secondaryMuscles, activeMuscles, shades.accent]
   );
 
   const visibleSecondary = secondaryMuscles.filter(
@@ -269,7 +275,7 @@ export function MuscleMap({
               )}
               {visibleSecondary.length > 0 && (
                 <span className="inline-flex items-center gap-1.5 text-[#a39a91]">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#8a4524] border border-accent/40" />
+                  <span className="w-2.5 h-2.5 rounded-sm border border-accent/40" style={{ backgroundColor: shades.dark }} />
                   Secondary: {visibleSecondary.map((m) => MUSCLE_GROUP_LABELS[m]).join(", ")}
                 </span>
               )}

@@ -558,7 +558,7 @@ export function BarcodeScannerModal({
                     <span className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-[3px] border-r-[3px] border-accent rounded-tr-xl" />
                     <span className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-[3px] border-l-[3px] border-accent rounded-bl-xl" />
                     <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-[3px] border-r-[3px] border-accent rounded-br-xl" />
-                    <div className="absolute inset-x-3 top-1/2 -translate-y-1/2 h-0.5 bg-accent shadow-[0_0_12px_#9d8cf6] animate-pulse" />
+                    <div className="absolute inset-x-3 top-1/2 -translate-y-1/2 h-0.5 bg-accent shadow-[0_0_12px_var(--color-accent)] animate-pulse" />
                   </div>
                   <div className="mt-3 rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
                     {looking ? "Looking up product..." : "Align barcode inside frame"}

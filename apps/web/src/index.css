@@ -190,7 +190,7 @@ input[type="number"] {
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
 }
 @keyframes set-flash {
-  0% { background-color: rgba(157, 140, 246, 0.28); }
+  0% { background-color: color-mix(in srgb, var(--color-accent) 28%, transparent); }
   100% { background-color: rgba(16, 185, 129, 0.12); }
 }
 @keyframes pulse-subtle {

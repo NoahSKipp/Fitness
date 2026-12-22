@@ -1,3 +1,4 @@
+import { useAccentShades } from "../../lib/appearance";
 import { cn } from "../ui/primitives";
 
 function ProgressBar({
@@ -87,6 +88,7 @@ export function MacroRings({
   const goal = Math.round(target.calories_kcal);
   const food = Math.round(totals.calories_kcal);
   const remaining = goal - food;
+  const accentRing = useAccentShades().accent;
   const isOver = remaining < 0;
   // Status colour: still eating (accent) -> on target (green) -> slightly over (amber) -> over (red)
   const status =
@@ -96,7 +98,8 @@ export function MacroRings({
       ? { ring: "#F59E0B", text: "text-[#FBBF24]" }
       : ratio >= 0.9
       ? { ring: "#34D399", text: "text-[#34D399]" }
-      : { ring: "#9d8cf6", text: "text-white" };
+      : { ring: accentRing, text: "text-white" };
+  const ringIsAccent = status.ring === accentRing;
 
   return (
     <div className="space-y-4 font-nutrition">
@@ -119,7 +122,7 @@ export function MacroRings({
           <div
             className={cn(
               "font-mono text-sm font-bold tabular-nums",
-              status.ring === "#9d8cf6" ? "text-white" : status.text
+              ringIsAccent ? "text-white" : status.text
             )}
           >
             {Math.abs(remaining).toLocaleString()}
