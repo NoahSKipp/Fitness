@@ -5,7 +5,7 @@
 ## Relationship to Hevy
 - **Code and assets:** no Hevy code, logos, icons or copy are used. The visual identity (ember accent, anvil mark, Figtree type, wordmark in Chakra Petch) is original; the layout follows common gym-logger conventions (set table, rest timer, history list) which are not protectable.
 - **Names:** app copy, API descriptions and README no longer describe the product as a clone. The only remaining "Hevy" strings are the CSV and API **import** features, with a non-affiliation note. Nominative use for compatibility is generally fine; keep it out of the store title, short description, icon and keywords.
-- **Exercise media:** the app draws its own exercise demos (`apps/web/src/lib/anim/`, a procedural mannequin driven by keyframes and two-bone IK), so no third-party images or GIFs are shipped or loaded. The old hot-linked datasets (ExerciseGymGifsDB has no licence; RepDB free tier needs attribution) are switched off in every build via `FEATURES.thirdPartyExerciseMedia`. Their URLs still sit in `exercise-media.ts` and the seed data and can be deleted.
+- **Exercise media:** exercise illustrations come from [Workout Guide](https://github.com/bryllim/workout-guide) by Bryl Lim (built on Everkinetic art), **CC BY-SA 4.0**, bundled unmodified in `apps/web/public/exercise-art/` together with `LICENSE-ASSETS` and `ATTRIBUTION.md`. The credit is shown in Settings > Privacy & Legal and under each demo. Keep the files unmodified; if they are edited (recoloured, merged) the adapted files must be published under CC BY-SA 4.0 and the change noted. Nothing is loaded from third-party hosts. The old hot-linked datasets (ExerciseGymGifsDB has no licence; RepDB free tier needs attribution) are switched off in every build via `FEATURES.thirdPartyExerciseMedia`. Their URLs still sit in `exercise-media.ts` and the seed data and can be deleted.
 - This is an engineering review, not legal advice. Run a trademark search on "Anvil" and the package `com.anvil.app` before launch.
 
 ## Play policy checklist
@@ -26,7 +26,7 @@
 1. Build with `.github/workflows/play-aab.yml` (manual) and install the bundle on a real device.
 2. Host the privacy policy and an account-deletion page; fill in the Data safety and Health Connect forms.
 3. Provide a demo server and test login.
-4. Exercise media: done, original animations (see above).
+4. Exercise media: done, CC BY-SA 4.0 illustrations bundled with credit (see above).
 5. Listing assets are in `docs/store-assets/` (512 icon, 1024x500 feature graphic).
 
 ## Not verified

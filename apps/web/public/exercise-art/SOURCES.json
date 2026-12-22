@@ -1,0 +1,182 @@
+{
+ "bench-press": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0042-tension.svg"
+ ],
+ "incline-bench-press": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0043-tension.svg"
+ ],
+ "incline-dumbbell-press": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0061-tension.svg"
+ ],
+ "dumbbell-bench-press": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0055-tension.svg"
+ ],
+ "decline-bench-press": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0051-tension.svg"
+ ],
+ "machine-chest-press": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0066-tension.svg"
+ ],
+ "cable-fly": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0048-tension.svg"
+ ],
+ "push-up": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0077-tension.svg"
+ ],
+ "lateral-raise": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0018-tension.svg"
+ ],
+ "upright-row": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0014-tension.svg"
+ ],
+ "deadlift": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0099-tension.svg"
+ ],
+ "romanian-deadlift": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0118-tension.svg"
+ ],
+ "barbell-row": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0026-tension.svg"
+ ],
+ "t-bar-row": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0029-tension.svg"
+ ],
+ "seated-row": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0025-tension.svg"
+ ],
+ "lat-pulldown": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0093-tension.svg"
+ ],
+ "close-grip-lat-pulldown": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0096-tension.svg"
+ ],
+ "straight-arm-pulldown": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0092-tension.svg"
+ ],
+ "pull-up": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0087-tension.svg"
+ ],
+ "chin-up": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0090-tension.svg"
+ ],
+ "squat": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0122-tension.svg"
+ ],
+ "front-squat": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0138-tension.svg"
+ ],
+ "hack-squat": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0123-tension.svg"
+ ],
+ "leg-press": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0127-tension.svg"
+ ],
+ "walking-lunge": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0121-tension.svg"
+ ],
+ "step-up": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0137-tension.svg"
+ ],
+ "leg-extension": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0142-tension.svg"
+ ],
+ "seated-leg-curl": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0119-tension.svg"
+ ],
+ "glute-bridge": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0109-tension.svg"
+ ],
+ "good-morning": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0101-tension.svg"
+ ],
+ "standing-calf-raise": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0282-tension.svg"
+ ],
+ "seated-calf-raise": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0279-tension.svg"
+ ],
+ "bicep-curl": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0224-tension.svg"
+ ],
+ "hammer-curl": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0227-tension.svg"
+ ],
+ "preacher-curl": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0236-tension.svg"
+ ],
+ "cable-curl": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0212-tension.svg"
+ ],
+ "tricep-pushdown": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0205-tension.svg"
+ ],
+ "skull-crusher": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0183-tension.svg"
+ ],
+ "close-grip-bench-press": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0049-tension.svg"
+ ],
+ "dip": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0172-tension.svg"
+ ],
+ "side-plank": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0113-tension.svg"
+ ],
+ "cable-crunch": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0288-tension.svg"
+ ],
+ "ab-wheel": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0285-tension.svg"
+ ],
+ "dumbbell-fly": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0056-tension.svg"
+ ],
+ "incline-cable-fly": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0060-tension.svg"
+ ],
+ "smith-machine-bench-press": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0078-tension.svg"
+ ],
+ "chest-dip": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0054-tension.svg"
+ ],
+ "inverted-row": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0086-tension.svg"
+ ],
+ "back-extension": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0103-tension.svg"
+ ],
+ "dumbbell-shrug": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0005-tension.svg"
+ ],
+ "smith-machine-squat": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0124-tension.svg"
+ ],
+ "lying-leg-curl": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0117-tension.svg"
+ ],
+ "reverse-lunge": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0129-tension.svg"
+ ],
+ "cable-kickback": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0112-tension.svg"
+ ],
+ "incline-dumbbell-curl": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0214-tension.svg"
+ ],
+ "concentration-curl": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0220-tension.svg"
+ ],
+ "ez-bar-curl": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0226-tension.svg"
+ ],
+ "rope-tricep-pushdown": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0206-tension.svg"
+ ],
+ "dumbbell-overhead-tricep-extension": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0194-tension.svg"
+ ],
+ "tricep-kickback": [
+  "https://github.com/everkinetic/data/blob/main/dist/svg/0204-tension.svg"
+ ]
+}

@@ -67,6 +67,16 @@ export function PrivacyLegalCard() {
           </div>
         </div>
 
+        <div className="rounded-xl bg-[#1d1a18] p-3 text-xs leading-relaxed text-[#a39a91]">
+          <p className="mb-1 text-sm font-semibold text-white">Credits</p>
+          <p>
+            Exercise illustrations: <a className="text-accent underline" href="https://github.com/bryllim/workout-guide" target="_blank" rel="noreferrer">Workout Guide</a> by Bryl Lim,
+            based on artwork from <a className="text-accent underline" href="https://github.com/everkinetic/data" target="_blank" rel="noreferrer">Everkinetic</a>,
+            licensed under <a className="text-accent underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.
+            The images are included unmodified.
+          </p>
+        </div>
+
         <div className="flex flex-wrap gap-2">
           {PRIVACY_POLICY_URL && (
             <a

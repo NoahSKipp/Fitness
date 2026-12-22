@@ -4,8 +4,7 @@ import { type MuscleGroup } from "@anvil/shared";
 import { resolveExerciseMedia } from "../../lib/exercise-media";
 import { cn } from "../ui/primitives";
 import { MuscleMap } from "./MuscleMap";
-import { ExerciseAnimation, ExerciseAnimationThumb } from "./ExerciseAnimation";
-import { animationFor } from "../../lib/anim/classify";
+import { ExerciseArt, ExerciseArtThumb, hasExerciseArt } from "./ExerciseArt";
 
 export function getExerciseInitials(name: string): string {
   const cleaned = name
@@ -40,10 +39,10 @@ export function ExerciseThumbnail({
     setFailed(false);
   }, [src]);
 
-  if ((!src || failed) && animationFor({ slug, name })) {
+  if ((!src || failed) && hasExerciseArt({ slug, name })) {
     return (
-      <ExerciseAnimationThumb
-        exercise={{ slug, name, primaryMuscle }}
+      <ExerciseArtThumb
+        exercise={{ slug, name }}
         className={cn("w-11 h-11 shrink-0", className)}
       />
     );
@@ -167,8 +166,8 @@ export function ExerciseDemoPlayer({
     setPlaying((p) => !p);
   };
 
-  if (usable.length === 0 && animationFor({ slug, name })) {
-    return <ExerciseAnimation exercise={{ slug, name, primaryMuscle }} />;
+  if (usable.length === 0 && hasExerciseArt({ slug, name })) {
+    return <ExerciseArt exercise={{ slug, name }} />;
   }
 
   if (usable.length === 0) {
