@@ -38,7 +38,7 @@ export function FoodSearchModal({
   const [tab, setTab] = useState<"search" | "recipes" | "quick" | "custom">("search");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [source, setSource] = useState<"all" | "custom" | "community" | "openfoodfacts" | "usda" | "bls">("all");
+  const [source, setSource] = useState<"all" | "custom" | "community" | "openfoodfacts" | "usda" | "bls" | "fatsecret" | "swissfood">("all");
   const [favOnly, setFavOnly] = useState(false);
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [qty, setQty] = useState("1");
@@ -455,6 +455,8 @@ export function FoodSearchModal({
                 <option value="openfoodfacts">OFF</option>
                 <option value="usda">USDA</option>
                 <option value="bls">BLS</option>
+                <option value="swissfood">Swiss</option>
+                <option value="fatsecret">FatSecret</option>
               </SelectNative>
             </div>
 
@@ -510,7 +512,7 @@ export function FoodSearchModal({
                                 : "neutral"
                             }
                           >
-                            {f.source === "openfoodfacts" ? "OFF" : f.source === "usda" ? "USDA" : f.source === "bls" ? "BLS" : f.source === "community" ? "Community" : "Mine"}
+                            {f.source === "openfoodfacts" ? "OFF" : f.source === "usda" ? "USDA" : f.source === "bls" ? "BLS" : f.source === "swissfood" ? "Swiss" : f.source === "fatsecret" ? "FatSecret" : f.source === "community" ? "Community" : "Mine"}
                           </Badge>
                         </div>
                         <div className="text-xs text-[#a39a91] font-mono tabular-nums mt-0.5 truncate">

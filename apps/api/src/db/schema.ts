@@ -30,6 +30,8 @@ export const foodSourceEnum = pgEnum("food_source", [
   "usda",
   "community",
   "bls",
+  "fatsecret",
+  "swissfood",
   "quick_add",
   "ai",
 ]);

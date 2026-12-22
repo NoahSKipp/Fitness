@@ -62,7 +62,7 @@ import { APP_MODES, useModeFlags } from "../lib/app-mode";
 import { FEATURES } from "../lib/build-channel";
 import { AndroidWidgetsCard } from "../components/settings/AndroidWidgetsCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
-import { FoodDatabasesCard } from "../components/settings/FoodDatabasesCard";
+import { FoodDatabasesCard, FoodProvidersCard } from "../components/settings/FoodDatabasesCard";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import { NutritionTargetCalculatorModal } from "../components/nutrition/NutritionTargetCalculatorModal";
 
@@ -1182,6 +1182,7 @@ export function SettingsPage({
                   <div className="text-sm font-semibold text-white">Food databases (Admin)</div>
                 </div>
                 <FoodDatabasesCard />
+                <FoodProvidersCard />
               </div>
             )}
 

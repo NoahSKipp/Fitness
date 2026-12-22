@@ -5,7 +5,7 @@ import { getConfig } from "../config.js";
 import { FOOD_REGIONS } from "@anvil/shared";
 
 export interface NormalizedExternalFood {
-  source: "openfoodfacts" | "usda";
+  source: "openfoodfacts" | "usda" | "fatsecret" | "swissfood";
   externalId: string;
   barcode: string | null;
   name: string;
@@ -194,8 +194,8 @@ export async function lookupOpenFoodFactsBarcode(
   return parseOffProduct({ ...data.product, code: data.product.code ?? clean }, regionInfo(region).lc);
 }
 
-export async function searchUsdaFoods(query: string): Promise<NormalizedExternalFood[]> {
-  const apiKey = getConfig().USDA_API_KEY || "DEMO_KEY";
+export async function searchUsdaFoods(query: string, keyOverride?: string): Promise<NormalizedExternalFood[]> {
+  const apiKey = keyOverride || getConfig().USDA_API_KEY || "DEMO_KEY";
   const url = `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${encodeURIComponent(
     apiKey
   )}&query=${encodeURIComponent(query)}&pageSize=12&dataType=Foundation,SR%20Legacy,Branded`;
@@ -391,8 +391,8 @@ export async function searchLocalFoods(
       conditions.push(eq(foods.source, "usda"));
     } else if (sourceFilter === "community") {
       conditions.push(eq(foods.source, "community"));
-    } else if (sourceFilter === "bls") {
-      conditions.push(eq(foods.source, "bls"));
+    } else if (sourceFilter === "bls" || sourceFilter === "fatsecret" || sourceFilter === "swissfood") {
+      conditions.push(eq(foods.source, sourceFilter));
     }
   }
   const first = q ? searchVariants(q.split(/\s+/)[0]) : [];
@@ -405,4 +405,165 @@ export async function searchLocalFoods(
     .where(and(...conditions))
     .orderBy(desc(foods.isFavorite), desc(startsWith), sql`length(${foods.name})`, desc(foods.updatedAt))
     .limit(60);
+}
+
+
+// ── Swiss Food Composition Database (BLV, free, no key) ───────────────────────
+const SWISS_BASE =
+  "https://api.webapp.prod.blv.foodcase-services.com/BLV_WebApp_WS/webresources/BLV-api";
+
+export async function searchSwissFoods(query: string, lc = "de"): Promise<NormalizedExternalFood[]> {
+  const lang = ["en", "de", "fr", "it"].includes(lc) ? lc : "en";
+  const list = (await fetchJsonWithTimeout(
+    `${SWISS_BASE}/foods?${new URLSearchParams({ search: query, limit: "8", offset: "0", lang })}`
+  )) as Array<{ id?: number; foodName?: string }> | null;
+  if (!Array.isArray(list)) return [];
+  const details = await Promise.all(
+    list.slice(0, 8).map(async (item) => {
+      if (item.id === undefined || !item.foodName) return null;
+      const d = (await fetchJsonWithTimeout(`${SWISS_BASE}/food/${item.id}?lang=${lang}`)) as {
+        id?: number;
+        name?: string;
+        values?: Array<{ value?: number; component?: { code?: string } }>;
+      } | null;
+      if (!d?.values) return null;
+      const byCode = new Map<string, number>();
+      for (const v of d.values) if (v.component?.code && typeof v.value === "number") byCode.set(v.component.code, v.value);
+      const pick = (...codes: string[]) => {
+        for (const c of codes) if (byCode.has(c)) return byCode.get(c)!;
+        return 0;
+      };
+      const kcal = pick("ENERCC");
+      const protein = pick("PROT625");
+      const carbs = pick("CHO");
+      const fat = pick("FAT");
+      if (kcal === 0 && protein === 0 && carbs === 0 && fat === 0) return null;
+      const food: NormalizedExternalFood = {
+        source: "swissfood",
+        externalId: String(item.id),
+        barcode: null,
+        name: (d.name || item.foodName).slice(0, 240),
+        brand: "Swiss Food DB",
+        servingSize: 100,
+        servingUnit: "g",
+        caloriesKcal: Math.round(kcal),
+        proteinG: num(protein),
+        carbsG: num(carbs),
+        fatG: num(fat),
+        fiberG: num(pick("FIBT")),
+        sugarG: num(pick("SUGAR")),
+        sodiumMg: num(pick("NA")),
+        category: "Swiss Food DB",
+      };
+      return food;
+    })
+  );
+  return details.filter((x): x is NormalizedExternalFood => x !== null);
+}
+
+// ── FatSecret (needs admin-provided client id/secret) ─────────────────────────
+let fsToken: { key: string; token: string; expires: number } | null = null;
+
+async function fatSecretToken(clientId: string, clientSecret: string): Promise<string | null> {
+  const key = `${clientId}:${clientSecret.length}`;
+  if (fsToken && fsToken.key === key && fsToken.expires > Date.now() + 60_000) return fsToken.token;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch("https://oauth.fatsecret.com/connect/token", {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: "grant_type=client_credentials&scope=basic",
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { access_token?: string; expires_in?: number };
+    if (!data.access_token) return null;
+    fsToken = { key, token: data.access_token, expires: Date.now() + (data.expires_in ?? 3600) * 1000 };
+    return data.access_token;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Parses FatSecret's "Per 100g - Calories: 52kcal | Fat: 0.17g | Carbs: 13.81g | Protein: 0.26g". */
+export function parseFatSecretDescription(desc: string) {
+  const m = /^Per\s+(.+?)\s+-\s+(.*)$/i.exec(desc.trim());
+  if (!m) return null;
+  const grab = (label: string) => {
+    const r = new RegExp(`${label}:\\s*([\\d.]+)`, "i").exec(m[2]);
+    return r ? parseFloat(r[1]) : 0;
+  };
+  const portion = /^([\d.]+)\s*(g|ml)$/i.exec(m[1].replace(/\s+/g, ""));
+  return {
+    servingSize: portion ? parseFloat(portion[1]) : 1,
+    servingUnit: portion ? portion[2].toLowerCase() : "serving",
+    servingLabel: portion ? null : m[1].slice(0, 80),
+    kcal: grab("Calories"),
+    fat: grab("Fat"),
+    carbs: grab("Carbs"),
+    protein: grab("Protein"),
+  };
+}
+
+export async function searchFatSecret(
+  query: string,
+  clientId: string,
+  clientSecret: string
+): Promise<NormalizedExternalFood[]> {
+  const token = await fatSecretToken(clientId, clientSecret);
+  if (!token) return [];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(
+      `https://platform.fatsecret.com/rest/foods/search/v1?${new URLSearchParams({
+        search_expression: query,
+        format: "json",
+        max_results: "15",
+      })}`,
+      { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, signal: controller.signal }
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      foods?: { food?: Array<Record<string, unknown>> | Record<string, unknown> };
+    };
+    const raw = data.foods?.food;
+    const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    const out: NormalizedExternalFood[] = [];
+    for (const f of list) {
+      const id = String(f.food_id ?? "");
+      const name = String(f.food_name ?? "").trim();
+      const parsed = parseFatSecretDescription(String(f.food_description ?? ""));
+      if (!id || !name || !parsed) continue;
+      out.push({
+        source: "fatsecret",
+        externalId: id,
+        barcode: null,
+        name: name.slice(0, 240),
+        brand: f.brand_name ? String(f.brand_name).slice(0, 120) : "FatSecret",
+        servingSize: parsed.servingSize,
+        servingUnit: parsed.servingUnit,
+        caloriesKcal: Math.round(parsed.kcal),
+        proteinG: num(parsed.protein),
+        carbsG: num(parsed.carbs),
+        fatG: num(parsed.fat),
+        fiberG: 0,
+        sugarG: 0,
+        sodiumMg: 0,
+        servingLabel: parsed.servingLabel,
+        category: "FatSecret",
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
 }

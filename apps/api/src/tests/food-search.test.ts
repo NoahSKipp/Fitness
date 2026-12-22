@@ -55,3 +55,14 @@ describe("local search against seeded DB", () => {
     expect(multi[0].name).toMatch(/Chicken breast, raw/);
   });
 });
+
+import { parseFatSecretDescription } from "../services/food-providers.js";
+describe("FatSecret description parser", () => {
+  it("parses per-100g and per-serving descriptions", () => {
+    const a = parseFatSecretDescription("Per 100g - Calories: 52kcal | Fat: 0.17g | Carbs: 13.81g | Protein: 0.26g");
+    expect(a).toMatchObject({ servingSize: 100, servingUnit: "g", kcal: 52, fat: 0.17, carbs: 13.81, protein: 0.26 });
+    const b = parseFatSecretDescription("Per 1 medium - Calories: 95kcal | Fat: 0.31g | Carbs: 25.13g | Protein: 0.47g");
+    expect(b).toMatchObject({ servingSize: 1, servingUnit: "serving", kcal: 95, servingLabel: "1 medium" });
+    expect(parseFatSecretDescription("garbage")).toBeNull();
+  });
+});

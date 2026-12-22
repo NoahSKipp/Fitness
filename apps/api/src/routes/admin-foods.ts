@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/client.js";
 import { users } from "../db/schema.js";
+import { getFoodProviderAdminView, updateFoodProviderConfig } from "../services/food-provider-config.js";
 import { BLS_OFFICIAL_URL, getBlsInfo, getBlsStatus, startBlsImport } from "../services/bls-import.js";
 
 async function requireAdmin(request: FastifyRequest, reply: FastifyReply): Promise<boolean> {
@@ -35,6 +36,58 @@ export const adminFoodsRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       if (!(await requireAdmin(request, reply))) return;
       return { databases: [await getBlsInfo()], default_bls_url: BLS_OFFICIAL_URL };
+    }
+  );
+
+  app.get(
+    "/providers",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Admin"],
+        summary: "Admin-only: online food search providers (enabled state, key status; secrets never returned)",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    async (request, reply) => {
+      if (!(await requireAdmin(request, reply))) return;
+      return getFoodProviderAdminView();
+    }
+  );
+
+  app.put(
+    "/providers",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Admin"],
+        summary: "Admin-only: enable providers and store API keys (encrypted)",
+        security: [{ bearerAuth: [] }],
+        body: z.object({
+          openfoodfacts: z.object({ enabled: z.boolean().optional() }).optional(),
+          swissfood: z.object({ enabled: z.boolean().optional() }).optional(),
+          usda: z
+            .object({
+              enabled: z.boolean().optional(),
+              api_key: z.string().max(200).optional(),
+              clear_key: z.boolean().optional(),
+            })
+            .optional(),
+          fatsecret: z
+            .object({
+              enabled: z.boolean().optional(),
+              client_id: z.string().max(200).optional(),
+              client_secret: z.string().max(300).optional(),
+              clear: z.boolean().optional(),
+            })
+            .optional(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      if (!(await requireAdmin(request, reply))) return;
+      await updateFoodProviderConfig(request.body);
+      return getFoodProviderAdminView();
     }
   );
 

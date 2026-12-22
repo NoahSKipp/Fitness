@@ -9,9 +9,12 @@ import {
   cacheExternalFoods,
   lookupOpenFoodFactsBarcode,
   searchLocalFoods,
+  searchFatSecret,
   searchOpenFoodFacts,
+  searchSwissFoods,
   searchUsdaFoods,
 } from "../services/food-providers.js";
+import { getFoodProviderConfig } from "../services/food-provider-config.js";
 
 function serializeFood(f: typeof foods.$inferSelect) {
   return {
@@ -56,7 +59,7 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
         security: [{ bearerAuth: [] }],
         querystring: z.object({
           q: z.string().default(""),
-          source: z.enum(["all", "custom", "community", "openfoodfacts", "usda", "bls"]).default("all"),
+          source: z.enum(["all", "custom", "community", "openfoodfacts", "usda", "bls", "fatsecret", "swissfood"]).default("all"),
           region: z.string().max(8).optional(),
           remote: z
             .union([z.boolean(), z.enum(["true", "false"])])
@@ -78,12 +81,22 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
 
       let externalSaved: (typeof foods.$inferSelect)[] = [];
       if (remote && q.trim().length >= 2 && source !== "custom" && source !== "bls") {
+        const cfg = await getFoodProviderConfig();
         const tasks: Promise<Awaited<ReturnType<typeof searchOpenFoodFacts>>>[] = [];
-        if (source === "all" || source === "openfoodfacts") {
-          tasks.push(searchOpenFoodFacts(q.trim(), region));
+        const term = q.trim();
+        if (cfg.openfoodfacts.enabled && (source === "all" || source === "openfoodfacts")) {
+          tasks.push(searchOpenFoodFacts(term, region));
         }
-        if ((source === "all" && (region === "world" || region === "us" || region === "ca")) || source === "usda") {
-          tasks.push(searchUsdaFoods(q.trim()));
+        if (cfg.usda.enabled && ((source === "all" && (region === "world" || region === "us" || region === "ca")) || source === "usda")) {
+          tasks.push(searchUsdaFoods(term, cfg.usda.apiKey));
+        }
+        if (source === "all") {
+          if (cfg.swissfood.enabled && ["de", "at", "ch"].includes(region)) {
+            tasks.push(searchSwissFoods(term, "de"));
+          }
+          if (cfg.fatsecret.enabled) {
+            tasks.push(searchFatSecret(term, cfg.fatsecret.clientId, cfg.fatsecret.clientSecret));
+          }
         }
         const fetched = (await Promise.allSettled(tasks)).flatMap((r) =>
           r.status === "fulfilled" ? r.value : []
