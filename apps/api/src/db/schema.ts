@@ -663,9 +663,45 @@ export const postLikes = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    reaction: text("reaction").notNull().default("like"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [uniqueIndex("post_likes_post_user_uq").on(table.postId, table.userId)]
+);
+
+export const challenges = pgTable(
+  "challenges",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    /** workouts | volume | sets | active_days */
+    metric: text("metric").notNull(),
+    startDate: text("start_date").notNull(),
+    endDate: text("end_date").notNull(),
+    inviteCode: text("invite_code").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("challenges_invite_code_uq").on(table.inviteCode)]
+);
+
+export const challengeMembers = pgTable(
+  "challenge_members",
+  {
+    challengeId: uuid("challenge_id")
+      .notNull()
+      .references(() => challenges.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("challenge_members_uq").on(table.challengeId, table.userId),
+    index("challenge_members_user_idx").on(table.userId),
+  ]
 );
 
 export const postComments = pgTable(

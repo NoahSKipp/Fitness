@@ -480,6 +480,8 @@ export interface SocialPost {
   } | null;
   like_count: number;
   liked_by_me: boolean;
+  reactions?: Record<string, number>;
+  my_reaction?: string | null;
   comment_count: number;
   recent_comments: SocialComment[];
 }
@@ -521,4 +523,28 @@ export interface PublicProfile {
   friendship_status: "self" | "following" | "pending_outgoing" | "none";
   friendship_id: string | null;
   posts: SocialPost[];
+}
+
+export type ReactionId = "like" | "fire" | "strong" | "clap" | "trophy";
+
+export interface ChallengeStanding {
+  user_id: string;
+  display_name: string;
+  username: string | null;
+  avatar_url: string | null;
+  score: number;
+  rank: number;
+}
+
+export interface Challenge {
+  id: string;
+  title: string;
+  metric: "workouts" | "volume" | "sets" | "active_days";
+  start_date: string;
+  end_date: string;
+  invite_code: string;
+  is_owner: boolean;
+  status: "upcoming" | "active" | "finished";
+  standings: ChallengeStanding[];
+  my_rank: number | null;
 }

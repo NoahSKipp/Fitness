@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
-import { Flame, Heart, StickyNote, Trophy } from "lucide-react";
+import { Flame, Heart, Share2, StickyNote, Trophy } from "lucide-react";
 import { MUSCLE_GROUP_LABELS, formatDuration, formatWeight, type MuscleGroup } from "@anvil/shared";
 import type { SocialPost, SocialPostExercise } from "../../lib/types";
 import { Modal } from "../ui/primitives";
+import { cardFromPost } from "../../lib/share-card";
+import { ShareCardModal } from "./ShareCardModal";
 import { ExerciseThumbnail } from "../workout/ExerciseMedia";
 import { HeartRateTimelineChart } from "../workout/HeartRateTimelineChart";
 
@@ -46,6 +48,8 @@ export function WorkoutDetailModal({
   unit: "kg" | "lb";
 }) {
   const [allMuscles, setAllMuscles] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareData = useMemo(() => cardFromPost(title, workout, unit), [title, workout, unit]);
 
   const split = useMemo(() => {
     const m = new Map<string, number>();
@@ -72,6 +76,16 @@ export function WorkoutDetailModal({
       bodyClassName="px-0 sm:px-0 py-0"
     >
       <div className="px-4 py-4 space-y-6">
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.06] cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5" /> Share card
+          </button>
+        </div>
+        <ShareCardModal open={shareOpen} onOpenChange={setShareOpen} data={shareData} />
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
           <Stat label="Time">{formatDuration(workout.duration_seconds)}</Stat>
           <Stat label="Volume">

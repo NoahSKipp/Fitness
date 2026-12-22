@@ -399,7 +399,7 @@ describe("Anvil v0.2.0 Features", () => {
       headers: { authorization: `Bearer ${memberToken}` },
     });
     expect(likeRes.statusCode).toBe(200);
-    expect(likeRes.json()).toEqual({ liked: true, like_count: 1 });
+    expect(likeRes.json()).toMatchObject({ liked: true, like_count: 1, my_reaction: "like" });
 
     // Member comments on post
     const comRes = await app.inject({

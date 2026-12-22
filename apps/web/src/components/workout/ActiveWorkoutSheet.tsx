@@ -207,11 +207,7 @@ function SortableActiveExercise({
   return (
     <div
       ref={setNodeRef}
-      style={{
-        ...style,
-        borderLeftColor: ssColor,
-        borderLeftWidth: ssColor ? 4 : 1,
-      }}
+      style={style}
       className={cn(
         "bg-[#151311] border border-white/[0.07] overflow-hidden",
         tightTop ? "rounded-t-lg" : "rounded-t-2xl",
@@ -1136,6 +1132,7 @@ export function ActiveWorkoutSheet({
                         {workout.exercises.map((ex, i) => {
                           const prev = workout.exercises[i - 1];
                           const next = workout.exercises[i + 1];
+                          const inSs = ex.superset_id !== null && ex.superset_id !== undefined;
                           const tightTop =
                             ex.superset_id !== null &&
                             ex.superset_id !== undefined &&
@@ -1148,8 +1145,44 @@ export function ActiveWorkoutSheet({
                             <div
                               key={ex.clientId ?? ex.exercise_id + i}
                               data-ex-index={i}
-                              className={cn("scroll-mt-44", tightTop ? "mt-1.5" : i > 0 ? "mt-4" : "")}
+                              className={cn(
+                                "scroll-mt-44",
+                                inSs && "relative pl-3.5",
+                                tightTop ? "mt-1.5" : i > 0 ? "mt-4" : ""
+                              )}
                             >
+                              {inSs && (
+                                <>
+                                  {/* bracket: one continuous rail per superset group, with arms at both ends */}
+                                  <div
+                                    aria-hidden
+                                    className={cn(
+                                      "absolute left-0 w-[5px]",
+                                      !tightTop && "rounded-t-full",
+                                      !tightBottom && "rounded-b-full"
+                                    )}
+                                    style={{
+                                      backgroundColor: SUPERSET_COLORS[Math.abs(ex.superset_id!) % SUPERSET_COLORS.length],
+                                      top: tightTop ? -6 : 0,
+                                      bottom: tightBottom ? -6 : 0,
+                                    }}
+                                  />
+                                  {!tightTop && (
+                                    <div
+                                      aria-hidden
+                                      className="absolute left-0 top-0 h-[5px] w-3 rounded-r-full"
+                                      style={{ backgroundColor: SUPERSET_COLORS[Math.abs(ex.superset_id!) % SUPERSET_COLORS.length] }}
+                                    />
+                                  )}
+                                  {!tightBottom && (
+                                    <div
+                                      aria-hidden
+                                      className="absolute bottom-0 left-0 h-[5px] w-3 rounded-r-full"
+                                      style={{ backgroundColor: SUPERSET_COLORS[Math.abs(ex.superset_id!) % SUPERSET_COLORS.length] }}
+                                    />
+                                  )}
+                                </>
+                              )}
                               <SortableActiveExercise
                                 ex={ex}
                                 exIndex={i}

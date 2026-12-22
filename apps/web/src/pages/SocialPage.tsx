@@ -10,6 +10,7 @@ import {
   Lock,
   MessageCircle,
   Search,
+  SmilePlus,
   Send,
   Trash2,
   UserCheck,
@@ -33,6 +34,7 @@ import type {
   PublicProfile,
   SocialComment,
   SocialPost,
+  ReactionId,
   SocialUser,
 } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";
@@ -61,11 +63,20 @@ import { WorkoutDetailModal } from "../components/social/WorkoutDetailModal";
 import { FriendsNutritionSection } from "../components/social/FriendNutrition";
 import { CompareModal, ProfileStatsPanel } from "../components/social/ProfileStats";
 import { AvatarUploader } from "../components/social/AvatarUploader";
+import { ChallengesPanel } from "../components/social/ChallengesPanel";
 import {
   BlockedUsersList,
   SafetyDialog,
   type ReportTarget,
 } from "../components/social/SafetyDialog";
+
+const REACTIONS: Array<{ id: ReactionId; emoji: string; label: string }> = [
+  { id: "like", emoji: "❤️", label: "Like" },
+  { id: "fire", emoji: "🔥", label: "Fire" },
+  { id: "strong", emoji: "💪", label: "Strong" },
+  { id: "clap", emoji: "👏", label: "Clap" },
+  { id: "trophy", emoji: "🏆", label: "Trophy" },
+];
 
 function timeAgo(iso: string): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
@@ -99,6 +110,7 @@ function WorkoutPostCard({
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [liking, setLiking] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [copying, setCopying] = useState(false);
   const [togglingVis, setTogglingVis] = useState(false);
 
@@ -122,10 +134,11 @@ function WorkoutPostCard({
     }
   };
 
-  const handleLike = async () => {
+  const handleLike = async (reaction?: ReactionId) => {
     setLiking(true);
+    setPickerOpen(false);
     try {
-      await apiPost(`/api/v1/social/posts/${post.id}/like`);
+      await apiPost(`/api/v1/social/posts/${post.id}/like`, reaction ? { reaction } : undefined);
       onRefresh();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Failed to update like", "error");
@@ -455,7 +468,11 @@ function WorkoutPostCard({
           <button
             type="button"
             disabled={liking}
-            onClick={handleLike}
+            onClick={() => handleLike(post.my_reaction ? (post.my_reaction as ReactionId) : "like")}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setPickerOpen(true);
+            }}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
               post.liked_by_me
@@ -463,9 +480,53 @@ function WorkoutPostCard({
                 : "text-[#a39a91] hover:text-white hover:bg-white/[0.06]"
             )}
           >
-            <Heart className={cn("w-4 h-4", post.liked_by_me && "fill-[#FB7185]")} />
+            {post.my_reaction && post.my_reaction !== "like" ? (
+              <span className="text-base leading-none">{REACTIONS.find((r) => r.id === post.my_reaction)?.emoji}</span>
+            ) : (
+              <Heart className={cn("w-4 h-4", post.liked_by_me && "fill-[#FB7185]")} />
+            )}
             <span className="tabular-nums">{post.like_count}</span>
           </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              aria-label="Choose a reaction"
+              onClick={() => setPickerOpen((o) => !o)}
+              className="inline-flex items-center rounded-lg px-2 py-1.5 text-[#a39a91] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+            >
+              <SmilePlus className="w-4 h-4" />
+            </button>
+            {pickerOpen && (
+              <div className="absolute bottom-full left-0 z-20 mb-2 flex gap-1 rounded-2xl border border-white/10 bg-[#1d1a17] p-1.5 shadow-xl animate-slide-down">
+                {REACTIONS.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    title={r.label}
+                    onClick={() => handleLike(r.id)}
+                    className={cn(
+                      "rounded-xl px-2 py-1 text-xl hover:bg-white/10 cursor-pointer",
+                      post.my_reaction === r.id && "bg-white/10"
+                    )}
+                  >
+                    {r.emoji}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {Object.keys(post.reactions ?? {}).length > 0 && (
+            <div className="flex items-center gap-1 pl-1 text-xs text-[#a39a91]" aria-label="Reactions">
+              {REACTIONS.filter((r) => (post.reactions?.[r.id] ?? 0) > 0 && r.id !== "like").map((r) => (
+                <span key={r.id} className="inline-flex items-center gap-0.5 rounded-full bg-white/[0.06] px-1.5 py-0.5">
+                  {r.emoji}
+                  <span className="tabular-nums">{post.reactions![r.id]}</span>
+                </span>
+              ))}
+            </div>
+          )}
 
           <button
             type="button"
@@ -566,7 +627,7 @@ export function SocialPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const [tab, setTab] = useState<"feed" | "friends" | "profile">("feed");
+  const [tab, setTab] = useState<"feed" | "friends" | "challenges" | "profile">("feed");
   const [compareWith, setCompareWith] = useState<SocialUser | null>(null);
   const [feedScope, setFeedScope] = useState<"friends" | "all" | "mine">("friends");
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
@@ -715,11 +776,14 @@ export function SocialPage() {
         items={[
           { id: "feed", label: "Feed" },
           { id: "friends", label: incomingCount > 0 ? `Following (${incomingCount})` : "Following" },
+          { id: "challenges", label: "Challenges" },
           { id: "profile", label: "My Profile" },
         ]}
         value={tab}
         onChange={setTab}
       />
+
+      {tab === "challenges" && <ChallengesPanel />}
 
       {/* FEED TAB */}
       {tab === "feed" && (

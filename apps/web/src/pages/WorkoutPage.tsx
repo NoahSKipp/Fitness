@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
@@ -45,6 +45,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Share2,
   Trash2,
 } from "lucide-react";
 import {
@@ -54,7 +55,10 @@ import {
   SUPERSET_COLORS,
   formatDuration,
   formatWeight,
+  type MuscleGroup,
 } from "@anvil/shared";
+import { cardFromWorkout } from "../lib/share-card";
+import { ShareCardModal } from "../components/social/ShareCardModal";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../lib/api";
 import type { Exercise, Routine, RoutineFolder, Workout } from "../lib/types";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
@@ -120,6 +124,9 @@ export function WorkoutPage({
   const [editingFolder, setEditingFolder] = useState<RoutineFolder | null>(null);
 
   const [exSearch, setExSearch] = useState("");
+  const [histSearch, setHistSearch] = useState("");
+  const [histFilter, setHistFilter] = useState<"all" | "prs" | MuscleGroup>("all");
+  const [shareWorkout, setShareWorkout] = useState<Workout | null>(null);
   const [exMuscle, setExMuscle] = useState("");
 
   const { data: foldersData } = useQuery({
@@ -146,7 +153,7 @@ export function WorkoutPage({
 
   const { data: historyData } = useQuery({
     queryKey: ["workouts", "history"],
-    queryFn: () => apiGet<{ workouts: Workout[] }>("/api/v1/workouts?limit=30"),
+    queryFn: () => apiGet<{ workouts: Workout[] }>("/api/v1/workouts?limit=100"),
     enabled: section === "history",
   });
 
@@ -178,6 +185,28 @@ export function WorkoutPage({
       setTimeout(() => setRefreshing(false), 350);
     }
   };
+
+  const historyFilters = useMemo(() => {
+    const muscles = new Map<string, number>();
+    for (const w of historyData?.workouts ?? [])
+      for (const e of w.exercises) muscles.set(e.primary_muscle, (muscles.get(e.primary_muscle) ?? 0) + 1);
+    const top = Array.from(muscles.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([m]) => m as MuscleGroup);
+    return [
+      { id: "all" as const, label: "All" },
+      { id: "prs" as const, label: "With PRs" },
+      ...top.map((m) => ({ id: m, label: MUSCLE_GROUP_LABELS[m] })),
+    ];
+  }, [historyData]);
+
+  const filteredHistory = useMemo(() => {
+    const q = histSearch.trim().toLowerCase();
+    return (historyData?.workouts ?? []).filter((w) => {
+      if (histFilter === "prs" && w.personal_records.length === 0) return false;
+      if (histFilter !== "all" && histFilter !== "prs" && !w.exercises.some((e) => e.primary_muscle === histFilter)) return false;
+      if (!q) return true;
+      return w.title.toLowerCase().includes(q) || w.exercises.some((e) => e.exercise_name.toLowerCase().includes(q));
+    });
+  }, [historyData, histSearch, histFilter]);
 
   const folders = foldersData?.folders ?? [];
   const routines = routinesData?.routines ?? [];
@@ -651,6 +680,40 @@ export function WorkoutPage({
 
       {section === "history" && (
         <div className="space-y-3">
+          <ShareCardModal
+            open={shareWorkout !== null}
+            onOpenChange={(o) => !o && setShareWorkout(null)}
+            data={shareWorkout ? cardFromWorkout(shareWorkout, unit) : null}
+          />
+          {(historyData?.workouts ?? []).length > 0 && (
+            <div className="space-y-2">
+              <div className="relative">
+                <Search className="w-4 h-4 text-[#8a8178] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  value={histSearch}
+                  onChange={(e) => setHistSearch(e.target.value)}
+                  placeholder="Search workouts or exercises..."
+                  className="w-full rounded-xl border border-white/10 bg-[#151311] py-2.5 pl-9 pr-3 text-sm text-white placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/50"
+                />
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+                {historyFilters.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setHistFilter(f.id)}
+                    className={cn(
+                      "shrink-0 rounded-full px-3 py-1 text-xs font-semibold cursor-pointer transition-colors",
+                      histFilter === f.id ? "bg-accent text-on-accent" : "bg-white/[0.06] text-[#a39a91] hover:text-white"
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              {filteredHistory.length === 0 && <p className="py-6 text-center text-sm text-[#8a8178]">No workouts match.</p>}
+            </div>
+          )}
           {(historyData?.workouts ?? []).length === 0 ? (
             <EmptyState
               icon={<Dumbbell className="w-6 h-6" />}
@@ -658,7 +721,7 @@ export function WorkoutPage({
               description="Start a workout above and complete your first session to see PRs and history here."
             />
           ) : (
-            (historyData?.workouts ?? []).map((w, wIdx) => {
+            filteredHistory.map((w, wIdx) => {
               const isExpanded = expandedWorkouts[w.id] ?? wIdx === 0;
               return (
                 <Card key={w.id} className="overflow-hidden">
@@ -711,6 +774,14 @@ export function WorkoutPage({
                           }}
                         >
                           <RotateCcw className="w-3.5 h-3.5 text-[#34D399]" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          title="Share card"
+                          onClick={() => setShareWorkout(w)}
+                        >
+                          <Share2 className="w-3.5 h-3.5 text-[#a39a91]" />
                         </Button>
                         <Button
                           size="icon"

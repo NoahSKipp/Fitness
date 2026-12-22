@@ -114,14 +114,22 @@ async function enrichPosts(
 
   const postIds = postRows.map((p) => p.id);
   const likeRows = await db
-    .select({ postId: postLikes.postId, userId: postLikes.userId })
+    .select({ postId: postLikes.postId, userId: postLikes.userId, reaction: postLikes.reaction })
     .from(postLikes)
     .where(inArray(postLikes.postId, postIds));
   const likeCounts = new Map<string, number>();
   const likedByMe = new Set<string>();
+  const reactionCounts = new Map<string, Record<string, number>>();
+  const myReaction = new Map<string, string>();
   for (const l of likeRows) {
     likeCounts.set(l.postId, (likeCounts.get(l.postId) ?? 0) + 1);
-    if (l.userId === viewerId) likedByMe.add(l.postId);
+    const rc = reactionCounts.get(l.postId) ?? {};
+    rc[l.reaction] = (rc[l.reaction] ?? 0) + 1;
+    reactionCounts.set(l.postId, rc);
+    if (l.userId === viewerId) {
+      likedByMe.add(l.postId);
+      myReaction.set(l.postId, l.reaction);
+    }
   }
 
   const commentRows = await db
@@ -402,6 +410,8 @@ async function enrichPosts(
     workout: p.workoutId ? workoutMap.get(p.workoutId) ?? null : null,
     like_count: likeCounts.get(p.id) ?? 0,
     liked_by_me: likedByMe.has(p.id),
+    reactions: reactionCounts.get(p.id) ?? {},
+    my_reaction: myReaction.get(p.id) ?? null,
     comment_count: commentCounts.get(p.id) ?? 0,
     recent_comments: (recentComments.get(p.id) ?? []).reverse(),
   }));
@@ -643,9 +653,10 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: [app.authenticate([], { jwtOnly: true })],
       schema: {
         tags: ["Social"],
-        summary: "Toggle like on a workout post",
+        summary: "Toggle a reaction (like, fire, strong, clap, trophy) on a workout post",
         security: [{ bearerAuth: [] }],
         params: z.object({ id: z.uuid() }),
+        body: z.object({ reaction: z.enum(["like", "fire", "strong", "clap", "trophy"]).optional() }).nullish(),
       },
     },
     async (request, reply) => {
@@ -662,27 +673,33 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(404).send({ error: "not_found", message: "Post not found." });
       }
 
+      const reaction = request.body?.reaction ?? "like";
       const [existing] = await db
-        .select({ id: postLikes.id })
+        .select({ id: postLikes.id, reaction: postLikes.reaction })
         .from(postLikes)
         .where(and(eq(postLikes.postId, postId), eq(postLikes.userId, me)))
         .limit(1);
 
       let liked: boolean;
-      if (existing) {
+      if (existing && existing.reaction === reaction) {
         await db.delete(postLikes).where(eq(postLikes.id, existing.id));
         liked = false;
+      } else if (existing) {
+        await db.update(postLikes).set({ reaction }).where(eq(postLikes.id, existing.id));
+        liked = true;
       } else {
-        await db.insert(postLikes).values({ postId, userId: me });
+        await db.insert(postLikes).values({ postId, userId: me, reaction });
         liked = true;
       }
 
-      const [{ cnt }] = await db
-        .select({ cnt: sql<number>`count(*)::int` })
+      const rows = await db
+        .select({ reaction: postLikes.reaction })
         .from(postLikes)
         .where(eq(postLikes.postId, postId));
+      const reactions: Record<string, number> = {};
+      for (const r of rows) reactions[r.reaction] = (reactions[r.reaction] ?? 0) + 1;
 
-      return { liked, like_count: cnt };
+      return { liked, like_count: rows.length, my_reaction: liked ? reaction : null, reactions };
     }
   );
 
