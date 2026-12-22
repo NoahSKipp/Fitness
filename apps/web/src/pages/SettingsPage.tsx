@@ -621,6 +621,23 @@ export function SettingsPage({
                   placeholder="athlete_name"
                 />
               </div>
+              <div>
+                <Label>Sex (for strength rank standards)</Label>
+                <SelectNative
+                  value={user?.sex ?? ""}
+                  onChange={(e) =>
+                    void patchPreference(
+                      { sex: (e.target.value || null) as "male" | "female" | null },
+                      "Saved. Strength ranks use this to pick the standards."
+                    )
+                  }
+                >
+                  <option value="">Not set</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </SelectNative>
+                <p className="text-xs text-[#8a8178] mt-1">Only used to calculate your lift ranks and badges.</p>
+              </div>
               <div className="sm:col-span-2">
                 <Label>Profile Bio</Label>
                 <Textarea
