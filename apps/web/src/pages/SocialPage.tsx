@@ -52,6 +52,7 @@ import {
   Modal,
   PageHeader,
   SegmentedTabs,
+  SelectNative,
   Textarea,
   cn,
   useToast,
@@ -61,7 +62,7 @@ import { ExerciseThumbnail } from "../components/workout/ExerciseMedia";
 import { HeartRateTimelineChart } from "../components/workout/HeartRateTimelineChart";
 import { WorkoutDetailModal } from "../components/social/WorkoutDetailModal";
 import { FriendsNutritionSection } from "../components/social/FriendNutrition";
-import { CompareModal, ProfileStatsPanel } from "../components/social/ProfileStats";
+import { CompareModal, ProfileMediaStrip, ProfileStatsPanel } from "../components/social/ProfileStats";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import { ChallengesPanel } from "../components/social/ChallengesPanel";
 import {
@@ -788,26 +789,17 @@ export function SocialPage() {
       {/* FEED TAB */}
       {tab === "feed" && (
         <div className="space-y-4">
-          <div className="flex items-center gap-1.5">
-            {([
-              { id: "friends", label: "Following" },
-              { id: "all", label: "Discover All" },
-              { id: "mine", label: "Mine" },
-            ] as const).map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => setFeedScope(s.id)}
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs font-medium border transition-colors cursor-pointer",
-                  feedScope === s.id
-                    ? "bg-accent/20 border-accent/45 text-accent-soft"
-                    : "bg-[#151311] border-white/[0.07] text-[#a39a91] hover:text-white"
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
+          <div className="flex justify-end">
+            <SelectNative
+              aria-label="Feed"
+              value={feedScope}
+              onChange={(e) => setFeedScope(e.target.value as typeof feedScope)}
+              className="h-9 w-auto rounded-lg py-0 pl-3 pr-8 text-sm"
+            >
+              <option value="friends">Following</option>
+              <option value="all">Discover all</option>
+              <option value="mine">Mine</option>
+            </SelectNative>
           </div>
 
           {feedLoading ? (
@@ -1253,6 +1245,7 @@ export function SocialPage() {
           <div className="py-10 text-center text-xs text-[#8a8178]">Loading profile...</div>
         ) : (
           <div className="space-y-4">
+            {!viewedProfile.profile_locked && <ProfileMediaStrip posts={viewedProfile.posts} />}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3.5 min-w-0">
                 <UserAvatar

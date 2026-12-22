@@ -690,29 +690,28 @@ export function WorkoutPage({
           />
           {(historyData?.workouts ?? []).length > 0 && (
             <div className="space-y-2">
-              <div className="relative">
-                <Search className="w-4 h-4 text-[#8a8178] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  value={histSearch}
-                  onChange={(e) => setHistSearch(e.target.value)}
-                  placeholder="Search workouts or exercises..."
-                  className="w-full rounded-xl border border-white/10 bg-[#151311] py-2.5 pl-9 pr-3 text-sm text-white placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/50"
-                />
-              </div>
-              <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
-                {historyFilters.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setHistFilter(f.id)}
-                    className={cn(
-                      "shrink-0 rounded-full px-3 py-1 text-xs font-semibold cursor-pointer transition-colors",
-                      histFilter === f.id ? "bg-accent text-on-accent" : "bg-white/[0.06] text-[#a39a91] hover:text-white"
-                    )}
-                  >
-                    {f.label}
-                  </button>
-                ))}
+              <div className="flex gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="w-4 h-4 text-[#8a8178] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={histSearch}
+                    onChange={(e) => setHistSearch(e.target.value)}
+                    placeholder="Search workouts or exercises..."
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#151311] pl-9 pr-3 text-sm text-white placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/50"
+                  />
+                </div>
+                <SelectNative
+                  aria-label="Filter workouts"
+                  value={histFilter}
+                  onChange={(e) => setHistFilter(e.target.value as typeof histFilter)}
+                  className="h-10 w-auto max-w-[9.5rem] shrink-0 rounded-xl py-0 pl-3 pr-8 text-sm"
+                >
+                  {historyFilters.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.label}
+                    </option>
+                  ))}
+                </SelectNative>
               </div>
               {filteredHistory.length === 0 && <p className="py-6 text-center text-sm text-[#8a8178]">No workouts match.</p>}
             </div>

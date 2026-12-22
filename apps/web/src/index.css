@@ -102,20 +102,13 @@
     letter-spacing: -0.015em;
   }
 
-  /* Custom slim dark scrollbars */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+  /* No visible scrollbars anywhere; scrolling still works by touch, wheel and keyboard */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(255, 245, 235, 0.12);
-    border-radius: 9999px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 245, 235, 0.22);
+  *::-webkit-scrollbar {
+    display: none;
   }
 }
 

@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Scale } from "lucide-react";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { RANK_LIFT_LABELS, formatWeight, type RankLift, type RankTier } from "@anvil/shared";
 import { apiGet } from "../../lib/api";
-import type { PublicProfile, SocialUser } from "../../lib/types";
+import type { PublicProfile, SocialPost, SocialUser } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";
 import { RankBadge } from "../ui/RankBadge";
 import { Card, Modal } from "../ui/primitives";
@@ -12,6 +13,44 @@ function compact(n: number) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`;
   if (n >= 10_000) return `${Math.round(n / 1000)}k`;
   return Math.round(n).toLocaleString();
+}
+
+/** Photos from the user's posts, newest first, shown above the profile header. */
+export function ProfileMediaStrip({ posts }: { posts: SocialPost[] }) {
+  const [open, setOpen] = useState<SocialPost | null>(null);
+  const withPhotos = posts.filter((p) => p.photo_url);
+  if (withPhotos.length === 0) return null;
+  return (
+    <>
+      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Posted photos">
+        {withPhotos.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => setOpen(p)}
+            className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-white/[0.05] cursor-pointer"
+            aria-label={`Photo from ${p.title}`}
+          >
+            <img src={p.photo_url!} alt="" loading="lazy" className="h-full w-full object-cover" />
+          </button>
+        ))}
+      </div>
+      <Modal
+        open={open !== null}
+        onOpenChange={(o) => !o && setOpen(null)}
+        title={open?.title ?? "Photo"}
+        description={open ? new Date(open.created_at).toLocaleDateString() : undefined}
+        maxWidth="max-w-lg"
+      >
+        {open?.photo_url && <img src={open.photo_url} alt={open.title} className="w-full rounded-xl" />}
+        {open?.caption && <p className="mt-3 text-sm text-[#d8d0c8]">{open.caption}</p>}
+      </Modal>
+    </>
+  );
+}
+
+function weekLabel(iso: string): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
 function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
@@ -38,7 +77,7 @@ export function ProfileStatsPanel({
 }) {
   const s = profile.stats;
   const weeks = (s.weekly_hours ?? []).map((w) => ({
-    label: w.week_start.slice(5),
+    label: w.week_start,
     hours: w.hours,
   }));
   const total12 = weeks.reduce((a, w) => a + w.hours, 0);
@@ -68,20 +107,38 @@ export function ProfileStatsPanel({
             <div className="text-[11px] text-[#8a8178]">Hours per week · last 12 weeks</div>
             <div className="text-[11px] text-[#8a8178]">Best {best.toFixed(1)} h</div>
           </div>
-          <div className="h-24 mt-1">
+          <div className="h-36 mt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weeks} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                <XAxis dataKey="label" hide />
+              <BarChart data={weeks} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
+                <XAxis
+                  dataKey="label"
+                  tickFormatter={weekLabel}
+                  interval={2}
+                  tick={{ fontSize: 10, fill: "#8a8178" }}
+                  axisLine={false}
+                  tickLine={false}
+                  minTickGap={12}
+                />
+                <YAxis
+                  width={30}
+                  tick={{ fontSize: 10, fill: "#8a8178" }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickCount={3}
+                  allowDecimals
+                  tickFormatter={(v) => `${v}h`}
+                />
                 <Tooltip
                   cursor={{ fill: "rgba(255,255,255,0.05)" }}
                   contentStyle={{ background: "#14120f", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, fontSize: 12 }}
                   formatter={(v) => [`${v} h`, "Training"]}
-                  labelFormatter={(l) => `Week of ${l}`}
+                  labelFormatter={(l) => `Week of ${weekLabel(String(l))}`}
                 />
                 <Bar dataKey="hours" fill="var(--color-accent)" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
+          <div className="mt-1 text-center text-[10px] text-[#6f675f]">Week starting · hours trained</div>
         </div>
       </Card>
 

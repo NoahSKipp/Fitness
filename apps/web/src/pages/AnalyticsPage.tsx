@@ -106,25 +106,20 @@ function isoDate(d: Date): string {
 /** Hevy-style weekly body graphic: week navigation, day chips, heat map and sets per muscle. */
 const BODY_PERIODS = [7, 14, 30, 60, 90] as const;
 
-function PeriodPills({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+function PeriodSelect({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
-    <div className="flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Body map period">
+    <SelectNative
+      aria-label="Body map period"
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      className="h-9 w-auto shrink-0 rounded-lg py-0 pl-3 pr-8 text-sm"
+    >
       {BODY_PERIODS.map((n) => (
-        <button
-          key={n}
-          type="button"
-          role="tab"
-          aria-selected={value === n}
-          onClick={() => onChange(n)}
-          className={cn(
-            "shrink-0 rounded-full px-3 py-1 text-xs font-semibold cursor-pointer transition-colors",
-            value === n ? "bg-accent text-on-accent" : "bg-white/[0.06] text-[#a39a91] hover:text-white"
-          )}
-        >
-          {n} days
-        </button>
+        <option key={n} value={n}>
+          {n === 7 ? "7 days" : `Last ${n} days`}
+        </option>
       ))}
-    </div>
+    </SelectNative>
   );
 }
 
@@ -184,7 +179,9 @@ function BodyDistribution() {
 
   return (
     <Card className="p-4 space-y-4">
-      <PeriodPills value={period} onChange={setPeriod} />
+      <div className="flex justify-end">
+        <PeriodSelect value={period} onChange={setPeriod} />
+      </div>
       <div className="flex items-center justify-between">
         <button type="button" aria-label="Previous week" disabled={rolling} onClick={() => setWeekOffset((w) => w - 1)} className="p-2 text-accent cursor-pointer disabled:opacity-0">
           <ChevronLeft className="w-5 h-5" />
@@ -690,8 +687,10 @@ export function AnalyticsPage() {
 
 
       <Card className="p-4 space-y-3">
-        <h2 className="text-sm font-semibold text-white">Body graphic of the last {bodyPeriod} days</h2>
-        <PeriodPills value={bodyPeriod} onChange={setBodyPeriod} />
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-white">Body graphic</h2>
+          <PeriodSelect value={bodyPeriod} onChange={setBodyPeriod} />
+        </div>
         {bodyPeriod <= 14 && <div className="grid grid-cols-7 gap-1.5">
           {(muscleDays?.days ?? []).map((d) => {
             const on = selectedSet.has(d.date);
