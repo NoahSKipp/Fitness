@@ -12,9 +12,9 @@ async function load(channel?: "play" | "selfhost") {
 }
 
 describe("resolveExerciseMedia build-channel policy", () => {
-  it("self-host builds keep the bundled demo media", async () => {
+  it("no build hot-links third-party datasets (we ship our own animations)", async () => {
     const { resolveExerciseMedia } = await load("selfhost");
-    expect(resolveExerciseMedia("Barbell Bench Press", [], "barbell-bench-press").length).toBeGreaterThan(0);
+    expect(resolveExerciseMedia("Barbell Bench Press", [], "barbell-bench-press")).toEqual([]);
   });
 
   it("play builds drop every third-party dataset URL", async () => {

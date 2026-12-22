@@ -193,6 +193,8 @@ export function ExercisePickerModal({
           <div className="relative shrink-0">
             <ExerciseThumbnail
               name={ex.name}
+              slug={ex.slug}
+              primaryMuscle={ex.primary_muscle}
               imageUrls={ex.image_urls}
               className={cn(
                 "w-11 h-11",

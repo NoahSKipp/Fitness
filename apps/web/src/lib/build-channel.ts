@@ -18,6 +18,9 @@ export const FEATURES = {
   inAppApkUpdater: !IS_PLAY_BUILD,
   /** Wireless-ADB sideloading of the watch app is not allowed on Play. */
   watchSideloadInstaller: !IS_PLAY_BUILD,
-  /** Hot-linked third-party exercise GIF datasets (licence unverified). */
-  thirdPartyExerciseMedia: !IS_PLAY_BUILD,
+  /**
+   * Hot-linked third-party exercise GIF datasets (licences unverified or unlicensed).
+   * Off everywhere: the app ships its own original animations instead.
+   */
+  thirdPartyExerciseMedia: false,
 } as const;

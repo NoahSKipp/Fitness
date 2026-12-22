@@ -5,7 +5,7 @@
 ## Relationship to Hevy
 - **Code and assets:** no Hevy code, logos, icons or copy are used. The visual identity (ember accent, anvil mark, Figtree type, wordmark in Chakra Petch) is original; the layout follows common gym-logger conventions (set table, rest timer, history list) which are not protectable.
 - **Names:** app copy, API descriptions and README no longer describe the product as a clone. The only remaining "Hevy" strings are the CSV and API **import** features, with a non-affiliation note. Nominative use for compatibility is generally fine; keep it out of the store title, short description, icon and keywords.
-- **Exercise media:** GIFs are hot-linked from community GitHub datasets whose licences were not verified. The naming matches ExerciseDB conventions. They are **excluded from the Play flavor** (`VITE_BUILD_CHANNEL=play`). Replace them with licensed or self-made media before enabling.
+- **Exercise media:** the app draws its own exercise demos (`apps/web/src/lib/anim/`, a procedural mannequin driven by keyframes and two-bone IK), so no third-party images or GIFs are shipped or loaded. The old hot-linked datasets (ExerciseGymGifsDB has no licence; RepDB free tier needs attribution) are switched off in every build via `FEATURES.thirdPartyExerciseMedia`. Their URLs still sit in `exercise-media.ts` and the seed data and can be deleted.
 - This is an engineering review, not legal advice. Run a trademark search on "Anvil" and the package `com.anvil.app` before launch.
 
 ## Play policy checklist
@@ -26,7 +26,7 @@
 1. Build with `.github/workflows/play-aab.yml` (manual) and install the bundle on a real device.
 2. Host the privacy policy and an account-deletion page; fill in the Data safety and Health Connect forms.
 3. Provide a demo server and test login.
-4. Replace or license exercise media if you want it in the Play build.
+4. Exercise media: done, original animations (see above).
 5. Listing assets are in `docs/store-assets/` (512 icon, 1024x500 feature graphic).
 
 ## Not verified
