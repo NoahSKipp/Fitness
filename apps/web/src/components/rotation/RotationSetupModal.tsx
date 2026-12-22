@@ -1,12 +1,28 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, BedDouble, FolderOpen, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BedDouble, ChevronDown, ChevronRight, FolderOpen, Plus, X } from "lucide-react";
 import { todayIsoDate } from "@anvil/shared";
 import { apiGet } from "../../lib/api";
 import { defaultRotation } from "../../lib/rotation";
 import type { Routine, RoutineFolder, RoutineRotation } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";
 import { Button, Label, Modal, SelectNative, cn, useToast } from "../ui/primitives";
+
+function RoutineRow({ r, onAdd, indent }: { r: Routine; onAdd: () => void; indent?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onAdd}
+      className={cn("flex w-full items-center gap-3 py-2.5 pr-3 text-left hover:bg-white/[0.04] cursor-pointer", indent ? "pl-11" : "pl-3")}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm text-white">{r.name}</span>
+        <span className="block text-xs text-[#8a8178]">{r.exercises.length} exercises</span>
+      </span>
+      <Plus className="w-4 h-4 text-[#a39a91]" />
+    </button>
+  );
+}
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -27,6 +43,7 @@ export function RotationSetupModal({
   const [slots, setSlots] = useState<Array<string | null>>([]);
   const [reset, setReset] = useState<RoutineRotation["reset"]>({ enabled: false, type: "weekly", weekday: 0, idle_days: 7 });
   const [saving, setSaving] = useState(false);
+  const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({});
 
   const { data: foldersData } = useQuery({
     queryKey: ["routine-folders"],
@@ -51,14 +68,11 @@ export function RotationSetupModal({
       return next;
     });
 
-  const fromFolder = (folderId: string) => {
-    const list = routines.filter((r) => r.folder_id === folderId).sort((a, b) => a.sort_order - b.sort_order);
-    if (list.length === 0) {
-      toast("That folder has no routines yet", "info");
-      return;
-    }
-    setSlots(list.map((r) => r.id));
-  };
+  const groups = folders
+    .map((f) => ({ id: f.id, name: f.name, routines: routines.filter((r) => r.folder_id === f.id).sort((a, b) => a.sort_order - b.sort_order) }))
+    .filter((g) => g.routines.length > 0);
+  const folderIds = new Set(folders.map((f) => f.id));
+  const unfiled = routines.filter((r) => !r.folder_id || !folderIds.has(r.folder_id));
 
   const save = async () => {
     if (!slots.some((s) => s !== null)) {
@@ -102,26 +116,6 @@ export function RotationSetupModal({
         </p>
 
         <section className="space-y-2">
-          <Label>Start from a folder</Label>
-          {folders.length === 0 ? (
-            <p className="text-xs text-[#8a8178]">No folders yet. Pick individual routines below.</p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {folders.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => fromFolder(f.id)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-[#d8d0c8] hover:bg-white/10 cursor-pointer"
-                >
-                  <FolderOpen className="w-3.5 h-3.5" /> {f.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="space-y-2">
           <Label>Cycle ({slots.length} {slots.length === 1 ? "day" : "days"})</Label>
           {slots.length === 0 && <p className="text-xs text-[#8a8178]">Empty. Add routines or a folder.</p>}
           <ol className="space-y-1.5">
@@ -146,24 +140,58 @@ export function RotationSetupModal({
               );
             })}
           </ol>
-          <div className="flex flex-wrap gap-1.5 pt-1">
+        </section>
+
+        <section className="space-y-2">
+          <Label>Add to the cycle</Label>
+          <div className="overflow-hidden rounded-2xl border border-white/[0.08] divide-y divide-white/[0.06]">
             <button
               type="button"
               onClick={() => setSlots((c) => [...c, null])}
-              className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-400/10 cursor-pointer"
+              className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-white/[0.04] cursor-pointer"
             >
-              <BedDouble className="w-3.5 h-3.5" /> Rest day
+              <BedDouble className="w-4 h-4 text-sky-300" />
+              <span className="flex-1 text-sm font-semibold text-sky-300">Rest day</span>
+              <Plus className="w-4 h-4 text-[#a39a91]" />
             </button>
-            {routines.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setSlots((c) => [...c, r.id])}
-                className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-[#d8d0c8] hover:bg-white/10 cursor-pointer"
-              >
-                <Plus className="w-3 h-3" /> {r.name}
-              </button>
+            {groups.map((g) => {
+              const isOpen = openFolders[g.id] ?? false;
+              return (
+                <div key={g.id}>
+                  <div className="flex items-center gap-1 pr-2 hover:bg-white/[0.04]">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFolders((o) => ({ ...o, [g.id]: !isOpen }))}
+                      className="flex flex-1 items-center gap-3 px-3 py-2.5 text-left cursor-pointer"
+                      aria-expanded={isOpen}
+                    >
+                      {isOpen ? <ChevronDown className="w-4 h-4 text-[#a39a91]" /> : <ChevronRight className="w-4 h-4 text-[#a39a91]" />}
+                      <FolderOpen className="w-4 h-4 text-accent" />
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{g.name}</span>
+                      <span className="text-xs text-[#8a8178]">{g.routines.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSlots((c) => [...c, ...g.routines.map((r) => r.id)])}
+                      className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-[#d8d0c8] hover:bg-white/10 cursor-pointer"
+                    >
+                      Add all
+                    </button>
+                  </div>
+                  {isOpen && (
+                    <div className="bg-black/20">
+                      {g.routines.map((r) => (
+                        <RoutineRow key={r.id} r={r} onAdd={() => setSlots((c) => [...c, r.id])} indent />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {unfiled.map((r) => (
+              <RoutineRow key={r.id} r={r} onAdd={() => setSlots((c) => [...c, r.id])} />
             ))}
+            {routines.length === 0 && <p className="px-3 py-3 text-xs text-[#8a8178]">No routines yet. Create some on the Workout page first.</p>}
           </div>
         </section>
 
