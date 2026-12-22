@@ -10,6 +10,19 @@
     <link rel="icon" type="image/svg+xml" href="/icons/logo.svg" />
     <link rel="alternate icon" type="image/png" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script>
+      try {
+        var a = JSON.parse(localStorage.getItem("anvil-appearance") || "null");
+        var m = a && a.mode;
+        var light = m === "light" || (m === "system" && matchMedia("(prefers-color-scheme: light)").matches);
+        if (light) {
+          document.documentElement.dataset.theme = "light";
+          document.documentElement.classList.remove("dark");
+          document.documentElement.style.colorScheme = "light";
+          document.documentElement.style.background = "#f6f3ef";
+        }
+      } catch (e) {}
+    </script>
     <title>Anvil</title>
   </head>
   <body class="bg-canvas text-ink antialiased selection:bg-accent/30 selection:text-white">

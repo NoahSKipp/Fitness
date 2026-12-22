@@ -237,7 +237,7 @@ export function ExerciseDetailModal({
                           type="monotone"
                           dataKey={metric}
                           name={METRICS.find((m) => m.id === metric)?.label}
-                          stroke="#9d8cf6"
+                          stroke="var(--color-accent)"
                           strokeWidth={2}
                           dot={{ r: 3 }}
                         />

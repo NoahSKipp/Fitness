@@ -1,0 +1,120 @@
+// Generates src/light-theme.css: remaps the dark palette's hard-coded colors for
+// html[data-theme="light"]. Run after adding new hard-coded colors:  node scripts/gen-light-theme.mjs
+import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const SRC = new URL("../src/", import.meta.url).pathname;
+const files = [];
+(function walk(d) {
+  for (const f of readdirSync(d)) {
+    const p = join(d, f);
+    if (statSync(p).isDirectory()) walk(p);
+    else if (/\.(tsx|ts)$/.test(f)) files.push(p);
+  }
+})(SRC);
+
+const INK = "28, 25, 22";
+const TEXT = {
+  "#a39a91": "#6b625a", "#8a8178": "#7a7168", "#6f675f": "#8c8279", "#867d74": "#7a7168", "#7a7168": "#7a7168",
+  "#ece7e1": "#2a2622", "#d8d0c8": "#3a342e", "#f6f3ef": "#1c1916", "#4b5563": "#8c8279",
+  "#34d399": "#047857", "#10b981": "#047857", "#fbbf24": "#b45309", "#f59e0b": "#b45309",
+  "#fb7185": "#e11d48", "#f43f5e": "#e11d48", "#fda4af": "#be123c", "#f87171": "#dc2626", "#ef4444": "#dc2626",
+  "#22d3ee": "#0e7490", "#06b6d4": "#0e7490", "#2563eb": "#1d4ed8",
+  white: "#1c1916",
+};
+const SURFACE = {
+  "#0a0908": "#f6f3ef", "#100f0d": "#f6f3ef", "#0d0c0a": "#efebe5", "#151311": "#ffffff",
+  "#1d1a18": "#ece7e1", "#282421": "#e2ddd5", "#2e2a26": "#d9d3ca", "#48484a": "#cfc8be",
+};
+const VARIANT = { hover: ":hover", focus: ":focus", "focus-visible": ":focus-visible", active: ":active", placeholder: "::placeholder" };
+const BP = { sm: "640px", md: "768px", lg: "1024px", xl: "1280px" };
+
+const tokens = new Set();
+const re = /(?:[a-z-]+:)*(?:text|bg|border|divide|from|to|via|ring|placeholder|fill|stroke|shadow)-(?:\[#[0-9a-fA-F]{6}\]|white|black)(?:\/(?:\[[0-9.]+\]|\d+))?/g;
+for (const f of files) for (const m of readFileSync(f, "utf8").matchAll(re)) tokens.add(m[0]);
+
+const esc = (s) => s.replace(/[^a-zA-Z0-9_-]/g, (c) => "\\" + c);
+const out = [];
+const skipped = [];
+for (const tok of [...tokens].sort()) {
+  const parts = tok.split(":");
+  const base = parts.pop();
+  const mods = parts;
+  const m = /^(text|bg|border|divide|from|to|via|ring|placeholder|fill|stroke|shadow)-(\[#[0-9a-fA-F]{6}\]|white|black)(?:\/(\[[0-9.]+\]|\d+))?$/.exec(base);
+  if (!m) continue;
+  const [, kind, colorRaw, alphaRaw] = m;
+  const hex = colorRaw.startsWith("[") ? colorRaw.slice(1, -1).toLowerCase() : colorRaw;
+  if (hex === "black") continue;
+  let alpha = alphaRaw ? (alphaRaw.startsWith("[") ? parseFloat(alphaRaw.slice(1, -1)) : parseInt(alphaRaw, 10) / 100) : 1;
+  const isText = kind === "text" || kind === "placeholder" || kind === "fill" || kind === "stroke";
+  let value;
+  if (hex === "white") {
+    if (kind === "bg" && !alphaRaw) continue; // solid white backgrounds (switch knobs) stay white
+    value = isText ? (alpha < 1 ? `rgba(${INK}, ${alpha})` : TEXT.white) : `rgba(${INK}, ${Math.min(1, +(alpha * 1.1).toFixed(3))})`;
+  } else {
+    const map = isText ? TEXT : SURFACE;
+    const mapped = map[hex] ?? (isText ? null : TEXT[hex] && !SURFACE[hex] ? null : null);
+    if (!mapped) continue;
+    value = alpha < 1 ? `color-mix(in srgb, ${mapped} ${Math.round(alpha * 100)}%, transparent)` : mapped;
+  }
+  // Build selector
+  let media = null;
+  let pseudo = "";
+  let group = "";
+  let ok = true;
+  for (const mod of mods) {
+    if (BP[mod]) media = BP[mod];
+    else if (VARIANT[mod]) pseudo += VARIANT[mod];
+    else if (mod === "group-hover") group = ":hover";
+    else ok = false;
+  }
+  if (!ok) { skipped.push(tok); continue; }
+  const sel = `html[data-theme="light"] ${group ? `.group${group} ` : ""}.${esc(tok)}${pseudo}`;
+  const prop =
+    kind === "text" ? "color" : kind === "bg" ? "background-color" : kind === "border" ? "border-color" :
+    kind === "placeholder" ? "color" : kind === "fill" ? "fill" : kind === "stroke" ? "stroke" : null;
+  let decl;
+  if (kind === "divide") {
+    out.push({ media, css: `html[data-theme="light"] .${esc(tok)} > :not(:last-child) { border-color: ${value}; }` });
+    continue;
+  } else if (kind === "ring") decl = `--tw-ring-color: ${value};`;
+  else if (kind === "from") decl = `--tw-gradient-from: ${value};`;
+  else if (kind === "to") decl = `--tw-gradient-to: ${value};`;
+  else if (kind === "via") decl = `--tw-gradient-via: ${value};`;
+  else if (kind === "shadow") continue;
+  else decl = `${prop}: ${value};`;
+  out.push({ media, css: `${sel} { ${decl} }` });
+}
+
+const NAMED = { "amber-300": "#b45309", "amber-400": "#b45309", "rose-300": "#be123c", "rose-400": "#e11d48", "emerald-300": "#047857" };
+for (const [name, val] of Object.entries(NAMED)) {
+  out.push({ media: null, css: `html[data-theme="light"] .text-${name} { color: ${val}; }` });
+}
+
+const plain = out.filter((o) => !o.media).map((o) => o.css);
+const media = Object.entries(BP).map(([k, w]) => {
+  const rules = out.filter((o) => o.media === w).map((o) => "  " + o.css);
+  return rules.length ? `@media (min-width: ${w}) {\n${rules.join("\n")}\n}` : "";
+});
+
+const header = `/* GENERATED by scripts/gen-light-theme.mjs. Do not edit by hand. */
+html[data-theme="light"] {
+  --color-canvas: #f6f3ef;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ece7e1;
+  --color-surface-hover: #e2ddd5;
+  --color-border-subtle: rgba(28, 25, 22, 0.1);
+  --color-border-strong: rgba(28, 25, 22, 0.2);
+  --color-ink: #1c1916;
+  --color-ink-muted: #6b625a;
+  --color-ink-faint: #8c8279;
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-danger: #dc2626;
+  --color-cyan: #0e7490;
+}
+html[data-theme="light"] body { background-color: var(--color-canvas); color: var(--color-ink); }
+html[data-theme="light"] ::selection { color: #1c1916; }
+`;
+writeFileSync(new URL("../src/light-theme.css", import.meta.url), [header, ...plain, ...media].join("\n") + "\n");
+console.log(`rules: ${out.length}, skipped variants: ${skipped.length}`, skipped.slice(0, 15));

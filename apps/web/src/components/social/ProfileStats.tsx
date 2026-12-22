@@ -78,7 +78,7 @@ export function ProfileStatsPanel({
                   formatter={(v) => [`${v} h`, "Training"]}
                   labelFormatter={(l) => `Week of ${l}`}
                 />
-                <Bar dataKey="hours" fill="#9d8cf6" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="hours" fill="var(--color-accent)" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

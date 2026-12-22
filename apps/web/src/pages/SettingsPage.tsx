@@ -15,6 +15,7 @@ import {
   Lock,
   LogOut,
   Plus,
+  Palette,
   Ruler,
   Shield,
   Smartphone,
@@ -62,6 +63,8 @@ import { APP_MODES, useModeFlags } from "../lib/app-mode";
 import { FEATURES } from "../lib/build-channel";
 import { AndroidWidgetsCard } from "../components/settings/AndroidWidgetsCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
+import { AppearanceCard } from "../components/settings/AppearanceCard";
+import { useAppearance } from "../lib/appearance";
 import { FoodDatabasesCard, FoodProvidersCard } from "../components/settings/FoodDatabasesCard";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import { NutritionTargetCalculatorModal } from "../components/nutrition/NutritionTargetCalculatorModal";
@@ -71,6 +74,7 @@ export type SettingsSectionId =
   | "mode"
   | "privacy"
   | "workouts"
+  | "appearance"
   | "units"
   | "nutrition"
   | "ai"
@@ -99,6 +103,7 @@ const SECTION_TITLES: Record<SettingsSectionId, string> = {
   mode: "What I Track",
   privacy: "Privacy & Social",
   workouts: "Workouts",
+  appearance: "Appearance",
   units: "Units",
   nutrition: "Nutrition Targets",
   ai: "AI Meal Parser",
@@ -124,6 +129,7 @@ export function SettingsPage({
   const clearWorkoutLocal = useActiveWorkoutStore((s) => s.clearLocal);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const appearance = useAppearance();
   const modeNow = useModeFlags().mode;
 
   const [activeSection, setActiveSection] = useState<SettingsSectionId | null>(
@@ -421,6 +427,12 @@ export function SettingsPage({
             label: "Workouts",
             icon: Dumbbell,
             hint: `${user?.default_rest_seconds ?? 90}s · ${(user?.rpe_mode ?? "rpe").toUpperCase()}`,
+          },
+          {
+            id: "appearance",
+            label: "Appearance",
+            icon: Palette,
+            hint: { system: "System", dark: "Dark", light: "Light" }[appearance.mode],
           },
           {
             id: "units",
@@ -869,6 +881,9 @@ export function SettingsPage({
             </div>
           </Card>
         );
+
+      case "appearance":
+        return <AppearanceCard />;
 
       case "units":
         return (
