@@ -427,7 +427,7 @@ describe("Anvil v0.2.0 Features", () => {
       headers: { authorization: `Bearer ${memberToken}` },
     });
     expect(profRes.statusCode).toBe(200);
-    expect(profRes.json().friendship_status).toBe("friends");
+    expect(profRes.json().friendship_status).toBe("following");
     expect(profRes.json().stats.total_workouts).toBeGreaterThanOrEqual(1);
     expect(profRes.json().posts.length).toBeGreaterThanOrEqual(1);
 

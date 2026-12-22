@@ -480,8 +480,14 @@ export interface SocialFriendEntry {
   user: SocialUser;
 }
 
+export interface SocialFollowerEntry extends SocialFriendEntry {
+  i_follow_back: boolean;
+}
+
 export interface FriendsResponse {
   friends: SocialFriendEntry[];
+  following: SocialFriendEntry[];
+  followers: SocialFollowerEntry[];
   incoming_requests: SocialFriendEntry[];
   outgoing_requests: SocialFriendEntry[];
   discover: SocialUser[];
@@ -495,9 +501,15 @@ export interface PublicProfile {
     total_workouts: number;
     total_volume_kg: number;
     friends_count: number;
+    followers_count: number;
+    following_count: number;
     weekly_workouts: number;
+    weekly_hours: Array<{ week_start: string; hours: number }>;
   };
-  friendship_status: "self" | "friends" | "pending_outgoing" | "pending_incoming" | "none";
+  lifts?: Array<{ lift: string; best_1rm_kg: number | null; tier: string | null }>;
+  follows_you?: boolean;
+  incoming_request_id?: string | null;
+  friendship_status: "self" | "following" | "pending_outgoing" | "none";
   friendship_id: string | null;
   posts: SocialPost[];
 }

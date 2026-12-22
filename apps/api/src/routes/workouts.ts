@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   ConvertWorkoutToRoutineSchema,
@@ -516,7 +516,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         summary: "Workout analytics summary (weekly muscle sets, volume, frequency, streaks, PRs)",
         security: [{ bearerAuth: [] }],
         querystring: z.object({
-          days: z.coerce.number().int().min(7).max(365).default(30),
+          days: z.coerce.number().int().min(7).max(3650).default(30),
         }),
       },
     },
@@ -670,8 +670,14 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         }))
         .sort((a, b) => b.sets_logged - a.sets_logged);
 
+      const [firstRow] = await db
+        .select({ first: sql<string | null>`to_char(min(${workouts.startTime}), 'YYYY-MM-DD')` })
+        .from(workouts)
+        .where(and(eq(workouts.userId, request.auth.userId), eq(workouts.status, "completed")));
+
       return {
         range_days: days,
+        first_workout_date: firstRow?.first ?? null,
         start_date: startDate,
         end_date: endDate,
         total_workouts: completedWorkouts.length,

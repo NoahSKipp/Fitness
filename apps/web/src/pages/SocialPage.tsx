@@ -58,6 +58,7 @@ import { UserAvatar } from "../components/layout/AppShell";
 import { ExerciseThumbnail } from "../components/workout/ExerciseMedia";
 import { HeartRateTimelineChart } from "../components/workout/HeartRateTimelineChart";
 import { FriendsNutritionSection } from "../components/social/FriendNutrition";
+import { CompareModal, ProfileStatsPanel } from "../components/social/ProfileStats";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import {
   BlockedUsersList,
@@ -319,40 +320,40 @@ function WorkoutPostCard({
       {/* Linked Workout Summary */}
       {post.workout && (
         <div className={cn("rounded-xl bg-[#0d0c0a] border border-white/[0.07] p-3.5 space-y-3", isPager && "shrink-0 w-full snap-center")}>
-          <div className={cn("grid gap-2 text-center", (post.workout.avg_heart_rate_bpm ? 1 : 0) + (post.workout.pr_count > 0 ? 1 : 0) === 2 ? "grid-cols-5" : (post.workout.avg_heart_rate_bpm || post.workout.pr_count > 0) ? "grid-cols-4" : "grid-cols-3")}>
+          <div className="flex flex-wrap items-end gap-x-5 gap-y-2.5 pb-1">
             <div>
-              <div className="text-xs text-[#8a8178]">Time</div>
-              <div className="font-mono text-sm font-bold text-white tabular-nums">
+              <div className="text-[11px] text-[#8a8178]">Time</div>
+              <div className="text-base font-bold text-white tabular-nums leading-tight">
                 {formatDuration(post.workout.duration_seconds)}
               </div>
             </div>
             <div>
-              <div className="text-xs text-[#8a8178]">Volume</div>
-              <div className="font-mono text-sm font-bold text-white tabular-nums">
+              <div className="text-[11px] text-[#8a8178]">Volume</div>
+              <div className="text-base font-bold text-white tabular-nums leading-tight">
                 {Math.round(formatWeight(post.workout.total_volume_kg, weightUnit)).toLocaleString()}{" "}
-                {weightUnit}
+                <span className="text-xs font-semibold text-[#a39a91]">{weightUnit}</span>
               </div>
             </div>
             <div>
-              <div className="text-xs text-[#8a8178]">Sets</div>
-              <div className="font-mono text-sm font-bold text-white tabular-nums">
+              <div className="text-[11px] text-[#8a8178]">Sets</div>
+              <div className="text-base font-bold text-white tabular-nums leading-tight">
                 {post.workout.total_sets}
               </div>
             </div>
             {post.workout.pr_count > 0 && (
               <div>
-                <div className="text-xs text-[#8a8178]">Records</div>
-                <div className="inline-flex items-center justify-center gap-1 font-mono text-sm font-bold text-amber-300 tabular-nums">
-                  <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                <div className="text-[11px] text-[#8a8178]">Records</div>
+                <div className="inline-flex items-center gap-1 text-base font-bold text-amber-300 tabular-nums leading-tight">
+                  <Trophy className="w-4 h-4 text-amber-400" />
                   {post.workout.pr_count}
                 </div>
               </div>
             )}
             {post.workout.avg_heart_rate_bpm ? (
               <div>
-                <div className="text-xs text-[#8a8178]">Avg HR</div>
-                <div className="inline-flex items-center justify-center gap-1 font-mono text-sm font-bold text-rose-300 tabular-nums">
-                  <Heart className="w-3 h-3 fill-rose-400 text-rose-400" />
+                <div className="text-[11px] text-[#8a8178]">Avg HR</div>
+                <div className="inline-flex items-center gap-1 text-base font-bold text-rose-300 tabular-nums leading-tight">
+                  <Heart className="w-3.5 h-3.5 fill-rose-400 text-rose-400" />
                   {post.workout.avg_heart_rate_bpm}
                 </div>
               </div>
@@ -542,6 +543,7 @@ export function SocialPage() {
   const { toast } = useToast();
 
   const [tab, setTab] = useState<"feed" | "friends" | "profile">("feed");
+  const [compareWith, setCompareWith] = useState<SocialUser | null>(null);
   const [feedScope, setFeedScope] = useState<"friends" | "all" | "mine">("friends");
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
@@ -651,18 +653,18 @@ export function SocialPage() {
 
   const sendFriendReq = async (targetUserId: string) => {
     try {
-      await apiPost("/api/v1/social/friends/request", { user_id: targetUserId });
-      toast("Friend request sent!", "success");
+      const res = await apiPost<{ status: string }>("/api/v1/social/friends/request", { user_id: targetUserId });
+      toast(res?.status === "pending" ? "Follow request sent" : "Following", "success");
       refreshSocial();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to send request", "error");
+      toast(err instanceof Error ? err.message : "Failed to follow", "error");
     }
   };
 
   const acceptFriendReq = async (friendshipId: string) => {
     try {
       await apiPost(`/api/v1/social/friends/${friendshipId}/accept`);
-      toast("Friend request accepted!", "success");
+      toast("Follow request approved", "success");
       refreshSocial();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Failed to accept request", "error");
@@ -672,7 +674,7 @@ export function SocialPage() {
   const removeFriendship = async (friendshipId: string) => {
     try {
       await apiDelete(`/api/v1/social/friends/${friendshipId}`);
-      toast("Friendship updated", "info");
+      toast("Updated", "info");
       refreshSocial();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Failed to update friendship", "error");
@@ -688,7 +690,7 @@ export function SocialPage() {
       <SegmentedTabs
         items={[
           { id: "feed", label: "Feed" },
-          { id: "friends", label: incomingCount > 0 ? `Friends (${incomingCount})` : "Friends" },
+          { id: "friends", label: incomingCount > 0 ? `Following (${incomingCount})` : "Following" },
           { id: "profile", label: "My Profile" },
         ]}
         value={tab}
@@ -700,7 +702,7 @@ export function SocialPage() {
         <div className="space-y-4">
           <div className="flex items-center gap-1.5">
             {([
-              { id: "friends", label: "Friends" },
+              { id: "friends", label: "Following" },
               { id: "all", label: "Discover All" },
               { id: "mine", label: "Mine" },
             ] as const).map((s) => (
@@ -788,7 +790,7 @@ export function SocialPage() {
                       </div>
                     </button>
                     <Button size="sm" variant="secondary" onClick={() => void sendFriendReq(u.id)}>
-                      <UserPlus className="w-3.5 h-3.5" /> Add
+                      <UserPlus className="w-3.5 h-3.5" /> Follow
                     </Button>
                   </div>
                 ))
@@ -799,7 +801,7 @@ export function SocialPage() {
           {(friendsData?.incoming_requests ?? []).length > 0 && (
             <Card className="p-4 space-y-2.5 border-accent/35">
               <div className="text-xs font-semibold text-accent-soft">
-                Incoming Requests ({friendsData!.incoming_requests.length})
+                Follow Requests ({friendsData!.incoming_requests.length})
               </div>
               {friendsData!.incoming_requests.map((req) => (
                 <div
@@ -821,13 +823,13 @@ export function SocialPage() {
                         {req.user.display_name}
                       </div>
                       <div className="text-xs text-[#8a8178]">
-                        {req.user.username ? `@${req.user.username}` : "Wants to connect"}
+                        {req.user.username ? `@${req.user.username}` : "Wants to follow you"}
                       </div>
                     </div>
                   </button>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <Button size="sm" onClick={() => void acceptFriendReq(req.friendship_id)}>
-                      <Check className="w-3.5 h-3.5" /> Accept
+                      <Check className="w-3.5 h-3.5" /> Approve
                     </Button>
                     <Button
                       size="icon"
@@ -846,14 +848,14 @@ export function SocialPage() {
 
           <Card className="p-4 space-y-2.5">
             <div className="text-xs font-semibold text-[#a39a91]">
-              Friends ({friendsData?.friends.length ?? 0})
+              Following ({friendsData?.following?.length ?? 0})
             </div>
-            {(friendsData?.friends ?? []).length === 0 ? (
+            {(friendsData?.following ?? []).length === 0 ? (
               <div className="text-xs text-[#8a8178] py-3">
-                No friends connected yet. Search or add athletes below.
+                You are not following anyone yet. Search or pick athletes below.
               </div>
             ) : (
-              friendsData!.friends.map((f) => (
+              friendsData!.following.map((f) => (
                 <div
                   key={f.friendship_id}
                   className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2.5"
@@ -882,12 +884,47 @@ export function SocialPage() {
                     variant="ghost"
                     onClick={() => void removeFriendship(f.friendship_id)}
                   >
-                    <UserMinus className="w-3.5 h-3.5 text-[#a39a91]" /> Remove
+                    <UserMinus className="w-3.5 h-3.5 text-[#a39a91]" /> Unfollow
                   </Button>
                 </div>
               ))
             )}
           </Card>
+
+          {(friendsData?.followers ?? []).length > 0 && (
+            <Card className="p-4 space-y-2.5">
+              <div className="text-xs font-semibold text-[#a39a91]">
+                Followers ({friendsData!.followers.length})
+              </div>
+              {friendsData!.followers.map((f) => (
+                <div
+                  key={f.friendship_id}
+                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProfileId(f.user.id)}
+                    className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+                  >
+                    <UserAvatar name={f.user.display_name} avatarUrl={f.user.avatar_url} size="sm" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-white truncate">{f.user.display_name}</div>
+                      <div className="text-xs text-[#8a8178] truncate">
+                        {f.user.username ? `@${f.user.username}` : f.user.bio ?? ""}
+                      </div>
+                    </div>
+                  </button>
+                  {f.i_follow_back ? (
+                    <span className="text-xs text-[#8a8178] shrink-0">Following</span>
+                  ) : (
+                    <Button size="sm" variant="secondary" onClick={() => void sendFriendReq(f.user.id)}>
+                      <UserPlus className="w-3.5 h-3.5" /> Follow back
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </Card>
+          )}
 
           {(friendsData?.outgoing_requests ?? []).length > 0 && (
             <Card className="p-4 space-y-2.5">
@@ -909,7 +946,7 @@ export function SocialPage() {
                       <div className="text-sm font-semibold text-white truncate">
                         {req.user.display_name}
                       </div>
-                      <div className="text-xs text-[#8a8178]">Request pending</div>
+                      <div className="text-xs text-[#8a8178]">Follow request pending</div>
                     </div>
                   </div>
                   <Button
@@ -950,7 +987,7 @@ export function SocialPage() {
                     </div>
                   </button>
                   <Button size="sm" variant="secondary" onClick={() => void sendFriendReq(u.id)}>
-                    <UserPlus className="w-3.5 h-3.5" /> Add
+                    <UserPlus className="w-3.5 h-3.5" /> Follow
                   </Button>
                 </div>
               ))}
@@ -1002,7 +1039,7 @@ export function SocialPage() {
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-white">Private Profile</div>
                   <div className="text-xs text-[#8a8178]">
-                    Default new workouts to private and hide your profile &amp; posts from non-friends.
+                    Default new workouts to private and hide your profile &amp; posts from non-followers.
                   </div>
                 </div>
               </div>
@@ -1043,9 +1080,9 @@ export function SocialPage() {
               </div>
             </Card>
             <Card className="p-3.5 text-center">
-              <div className="text-xs text-[#8a8178]">Friends</div>
+              <div className="text-xs text-[#8a8178]">Followers · Following</div>
               <div className="font-mono text-xl font-bold text-[#34D399] tabular-nums mt-1">
-                {friendsData?.friends.length ?? 0}
+                {friendsData?.followers?.length ?? 0} · {friendsData?.following?.length ?? 0}
               </div>
             </Card>
           </div>
@@ -1109,6 +1146,12 @@ export function SocialPage() {
         }}
       />
 
+      <CompareModal
+        other={compareWith}
+        weightUnit={weightUnit}
+        onClose={() => setCompareWith(null)}
+      />
+
       {/* FRIEND PROFILE MODAL */}
       <Modal
         open={Boolean(selectedProfileId)}
@@ -1162,12 +1205,16 @@ export function SocialPage() {
               <div className="shrink-0">
                 {viewedProfile.friendship_status === "none" && (
                   <Button size="sm" onClick={() => void sendFriendReq(viewedProfile.user.id)}>
-                    <UserPlus className="w-3.5 h-3.5" /> Add
+                    <UserPlus className="w-3.5 h-3.5" /> {viewedProfile.follows_you ? "Follow back" : "Follow"}
                   </Button>
                 )}
-                {viewedProfile.friendship_status === "pending_incoming" && viewedProfile.friendship_id && (
-                  <Button size="sm" onClick={() => void acceptFriendReq(viewedProfile.friendship_id!)}>
-                    <Check className="w-3.5 h-3.5" /> Accept
+                {viewedProfile.incoming_request_id && (
+                  <Button
+                    size="sm"
+                    className="mb-1.5"
+                    onClick={() => void acceptFriendReq(viewedProfile.incoming_request_id!)}
+                  >
+                    <Check className="w-3.5 h-3.5" /> Approve request
                   </Button>
                 )}
                 {viewedProfile.friendship_status === "pending_outgoing" && viewedProfile.friendship_id && (
@@ -1176,16 +1223,16 @@ export function SocialPage() {
                     variant="secondary"
                     onClick={() => void removeFriendship(viewedProfile.friendship_id!)}
                   >
-                    Pending
+                    Requested
                   </Button>
                 )}
-                {viewedProfile.friendship_status === "friends" && viewedProfile.friendship_id && (
+                {viewedProfile.friendship_status === "following" && viewedProfile.friendship_id && (
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => void removeFriendship(viewedProfile.friendship_id!)}
                   >
-                    <UserCheck className="w-3.5 h-3.5 text-[#34D399]" /> Friends
+                    <UserCheck className="w-3.5 h-3.5 text-[#34D399]" /> Following
                   </Button>
                 )}
                 {viewedProfile.friendship_status !== "self" && (
@@ -1214,37 +1261,16 @@ export function SocialPage() {
                 </div>
                 <div className="text-sm font-semibold text-white">This Profile is Private</div>
                 <div className="text-xs text-[#a39a91]">
-                  Add them as a friend to see their workouts and stats.
+                  Follow them to see their workouts and stats. They need to approve your request.
                 </div>
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-4 gap-2 text-center">
-                  <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-2.5">
-                    <div className="text-xs text-[#8a8178]">Workouts</div>
-                    <div className="font-mono text-sm font-bold text-white tabular-nums">
-                      {viewedProfile.stats.total_workouts}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-2.5">
-                    <div className="text-xs text-[#8a8178]">Volume</div>
-                    <div className="font-mono text-sm font-bold text-white tabular-nums">
-                      {Math.round(formatWeight(viewedProfile.stats.total_volume_kg, weightUnit)).toLocaleString()}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-2.5">
-                    <div className="text-xs text-[#8a8178]">Friends</div>
-                    <div className="font-mono text-sm font-bold text-white tabular-nums">
-                      {viewedProfile.stats.friends_count}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-2.5">
-                    <div className="text-xs text-[#8a8178]">This Week</div>
-                    <div className="font-mono text-sm font-bold text-[#34D399] tabular-nums">
-                      {viewedProfile.stats.weekly_workouts}
-                    </div>
-                  </div>
-                </div>
+                <ProfileStatsPanel
+                  profile={viewedProfile}
+                  weightUnit={weightUnit}
+                  onCompare={() => setCompareWith(viewedProfile.user)}
+                />
 
                 <div className="space-y-3">
                   {viewedProfile.posts.length === 0 ? (

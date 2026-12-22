@@ -25,7 +25,7 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
         summary: "Unified daily timeline correlating calories, protein, body weight, workout volume, and strength",
         security: [{ bearerAuth: [] }],
         querystring: z.object({
-          days: z.coerce.number().int().min(7).max(365).default(30),
+          days: z.coerce.number().int().min(7).max(3650).default(30),
           exercise_id: z.uuid().optional(),
         }),
       },

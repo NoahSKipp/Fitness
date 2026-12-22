@@ -85,7 +85,24 @@ interface ExerciseProgression {
 
 export function AnalyticsPage() {
   const unit = useAuthStore((s) => s.user?.weight_unit ?? "kg");
-  const [days, setDays] = useState(30);
+  const [range, setRange] = useState<"7" | "30" | "90" | "365" | "all">("30");
+  const { data: firstInfo } = useQuery({
+    queryKey: ["analytics", "first-workout"],
+    queryFn: () => apiGet<{ first_workout_date: string | null }>("/api/v1/workouts/analytics/summary?days=7"),
+    staleTime: 10 * 60_000,
+  });
+  const days =
+    range === "all"
+      ? Math.min(
+          3650,
+          Math.max(
+            30,
+            firstInfo?.first_workout_date
+              ? Math.ceil((Date.now() - Date.parse(firstInfo.first_workout_date)) / 86400_000) + 1
+              : 365
+          )
+        )
+      : Number(range);
   const [selectedExId, setSelectedExId] = useState<string>("");
 
   const { data: summary } = useQuery({
@@ -158,9 +175,10 @@ export function AnalyticsPage() {
               { id: "30", label: "30D" },
               { id: "90", label: "90D" },
               { id: "365", label: "1Y" },
+              { id: "all", label: "All" },
             ]}
-            value={String(days)}
-            onChange={(id) => setDays(Number(id))}
+            value={range}
+            onChange={(id) => setRange(id as typeof range)}
           />
         }
       />
@@ -170,7 +188,7 @@ export function AnalyticsPage() {
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="p-4">
-          <div className="text-xs text-[#a39a91]">Workouts ({days === 365 ? "1Y" : `${days}d`})</div>
+          <div className="text-xs text-[#a39a91]">Workouts ({range === "all" ? "all time" : days === 365 ? "1Y" : `${days}d`})</div>
           <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
             {summary?.total_workouts ?? 0}
           </div>

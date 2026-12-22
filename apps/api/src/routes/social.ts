@@ -47,25 +47,48 @@ function serializePublicUser(u: {
   };
 }
 
+/** Ids of the athletes this user follows (accepted). Directional: requester follows addressee. */
 async function getAcceptedFriendIds(userId: string): Promise<string[]> {
   const db = getDb();
   const rows = await db
-    .select({
-      requesterId: friendships.requesterId,
-      addresseeId: friendships.addresseeId,
-    })
+    .select({ id: friendships.addresseeId })
     .from(friendships)
-    .where(
-      and(
-        eq(friendships.status, "accepted"),
-        or(eq(friendships.requesterId, userId), eq(friendships.addresseeId, userId))
-      )
-    );
-  const ids = new Set<string>();
-  for (const r of rows) {
-    ids.add(r.requesterId === userId ? r.addresseeId : r.requesterId);
+    .where(and(eq(friendships.status, "accepted"), eq(friendships.requesterId, userId)));
+  return rows.map((r) => r.id);
+}
+
+async function countFollowers(userId: string): Promise<number> {
+  const db = getDb();
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(friendships)
+    .where(and(eq(friendships.status, "accepted"), eq(friendships.addresseeId, userId)));
+  return row?.n ?? 0;
+}
+
+/** Training hours per week for the last `weeks` weeks, oldest first (Monday-based weeks). */
+async function getWeeklyHours(userId: string, weeks: number) {
+  const db = getDb();
+  const since = new Date(Date.now() - weeks * 7 * 86400_000);
+  const rows = await db
+    .select({
+      week: sql<string>`to_char(date_trunc('week', ${workouts.startTime}), 'YYYY-MM-DD')`,
+      seconds: sql<number>`coalesce(sum(${workouts.durationSeconds}), 0)::int`,
+    })
+    .from(workouts)
+    .where(and(eq(workouts.userId, userId), eq(workouts.status, "completed"), gte(workouts.startTime, since)))
+    .groupBy(sql`date_trunc('week', ${workouts.startTime})`);
+  const map = new Map(rows.map((r) => [r.week, r.seconds]));
+  const out: Array<{ week_start: string; hours: number }> = [];
+  const now = new Date();
+  const day = (now.getUTCDay() + 6) % 7; // Monday = 0
+  const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - day));
+  for (let i = weeks - 1; i >= 0; i--) {
+    const d = new Date(monday.getTime() - i * 7 * 86400_000);
+    const key = d.toISOString().slice(0, 10);
+    out.push({ week_start: key, hours: Math.round(((map.get(key) ?? 0) / 3600) * 10) / 10 });
   }
-  return Array.from(ids);
+  return out;
 }
 
 async function enrichPosts(
@@ -878,7 +901,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: [app.authenticate([], { jwtOnly: true })],
       schema: {
         tags: ["Social"],
-        summary: "List friends, incoming/outgoing requests, and discoverable athletes",
+        summary: "Following, followers, follow requests, and discoverable athletes",
         security: [{ bearerAuth: [] }],
       },
     },
@@ -911,22 +934,27 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
           : [];
       const userMap = new Map(otherUsers.map((u) => [u.id, serializePublicUser(u)]));
 
-      const friends = [];
+      const following: Array<{ friendship_id: string; user: ReturnType<typeof serializePublicUser> }> = [];
+      const followers: Array<{ friendship_id: string; user: ReturnType<typeof serializePublicUser>; i_follow_back: boolean }> = [];
       const incoming = [];
       const outgoing = [];
       const excludedDiscover = new Set<string>([me]);
+      const iFollow = new Set(
+        relRows.filter((r) => r.requesterId === me && r.status === "accepted").map((r) => r.addresseeId)
+      );
 
       for (const r of relRows) {
         const otherId = r.requesterId === me ? r.addresseeId : r.requesterId;
-        excludedDiscover.add(otherId);
         const profile = userMap.get(otherId);
         if (!profile) continue;
-        if (r.status === "accepted") {
-          friends.push({ friendship_id: r.id, user: profile });
-        } else if (r.status === "pending" && r.addresseeId === me) {
+        if (r.requesterId === me) {
+          excludedDiscover.add(otherId);
+          if (r.status === "accepted") following.push({ friendship_id: r.id, user: profile });
+          else if (r.status === "pending") outgoing.push({ friendship_id: r.id, user: profile });
+        } else if (r.status === "accepted") {
+          followers.push({ friendship_id: r.id, user: profile, i_follow_back: iFollow.has(otherId) });
+        } else if (r.status === "pending") {
           incoming.push({ friendship_id: r.id, user: profile });
-        } else if (r.status === "pending" && r.requesterId === me) {
-          outgoing.push({ friendship_id: r.id, user: profile });
         }
       }
 
@@ -948,7 +976,9 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         .map(serializePublicUser);
 
       return {
-        friends,
+        friends: following,
+        following,
+        followers,
         incoming_requests: incoming,
         outgoing_requests: outgoing,
         discover,
@@ -1003,7 +1033,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: [app.authenticate([], { jwtOnly: true })],
       schema: {
         tags: ["Social"],
-        summary: "Send a friend request (auto-accepts if inverse pending request exists)",
+        summary: "Follow an athlete (instant for public profiles, needs approval for private ones)",
         security: [{ bearerAuth: [] }],
         body: z.object({ user_id: z.uuid() }),
       },
@@ -1024,32 +1054,28 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       const [existing] = await db
         .select()
         .from(friendships)
-        .where(
-          or(
-            and(eq(friendships.requesterId, me), eq(friendships.addresseeId, targetId)),
-            and(eq(friendships.requesterId, targetId), eq(friendships.addresseeId, me))
-          )
-        )
+        .where(and(eq(friendships.requesterId, me), eq(friendships.addresseeId, targetId)))
         .limit(1);
-
       if (existing) {
-        if (existing.status === "accepted") {
-          return { friendship_id: existing.id, status: "accepted" };
-        }
-        if (existing.addresseeId === me && existing.status === "pending") {
-          const [accepted] = await db
-            .update(friendships)
-            .set({ status: "accepted", updatedAt: new Date() })
-            .where(eq(friendships.id, existing.id))
-            .returning();
-          return { friendship_id: accepted.id, status: accepted.status };
-        }
         return { friendship_id: existing.id, status: existing.status };
+      }
+
+      const [target] = await db
+        .select({ isPrivate: users.isPrivate })
+        .from(users)
+        .where(eq(users.id, targetId))
+        .limit(1);
+      if (!target) {
+        return reply.code(404).send({ error: "not_found", message: "Athlete not found." });
       }
 
       const [created] = await db
         .insert(friendships)
-        .values({ requesterId: me, addresseeId: targetId, status: "pending" })
+        .values({
+          requesterId: me,
+          addresseeId: targetId,
+          status: target.isPrivate ? "pending" : "accepted",
+        })
         .returning();
 
       return reply.code(201).send({ friendship_id: created.id, status: created.status });
@@ -1117,6 +1143,111 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
   );
 
   app.get(
+    "/compare/:userId",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Social"],
+        summary: "Compare your stats and big-lift 1RMs with another athlete you can see",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ userId: z.uuid() }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const me = request.auth.userId;
+      const otherId = request.params.userId;
+      if (otherId === me) {
+        return reply.code(400).send({ error: "invalid_request", message: "Pick another athlete to compare with." });
+      }
+      const [other] = await db
+        .select({
+          id: users.id,
+          displayName: users.displayName,
+          username: users.username,
+          bio: users.bio,
+          avatarUrl: users.avatarUrl,
+          isPrivate: users.isPrivate,
+        })
+        .from(users)
+        .where(eq(users.id, otherId))
+        .limit(1);
+      if (!other || (await isBlockedEitherWay(me, otherId))) {
+        return reply.code(404).send({ error: "not_found", message: "Athlete not found." });
+      }
+      if (other.isPrivate) {
+        const [rel] = await db
+          .select({ id: friendships.id })
+          .from(friendships)
+          .where(
+            and(
+              eq(friendships.requesterId, me),
+              eq(friendships.addresseeId, otherId),
+              eq(friendships.status, "accepted")
+            )
+          )
+          .limit(1);
+        if (!rel) {
+          return reply.code(403).send({ error: "private", message: "This profile is private." });
+        }
+      }
+      const [meRow] = await db
+        .select({
+          id: users.id,
+          displayName: users.displayName,
+          username: users.username,
+          bio: users.bio,
+          avatarUrl: users.avatarUrl,
+        })
+        .from(users)
+        .where(eq(users.id, me))
+        .limit(1);
+
+      const summarize = async (uid: string) => {
+        const [agg] = await db
+          .select({
+            workouts: sql<number>`count(*)::int`,
+            volume: sql<number>`coalesce(sum(${workouts.totalVolumeKg}), 0)::float`,
+            seconds: sql<number>`coalesce(sum(${workouts.durationSeconds}), 0)::float`,
+            sets: sql<number>`coalesce(sum(${workouts.totalSets}), 0)::int`,
+          })
+          .from(workouts)
+          .where(and(eq(workouts.userId, uid), eq(workouts.status, "completed")));
+        const [wk] = await db
+          .select({ n: sql<number>`count(*)::int` })
+          .from(workouts)
+          .where(
+            and(
+              eq(workouts.userId, uid),
+              eq(workouts.status, "completed"),
+              gte(workouts.startTime, new Date(Date.now() - 30 * 86400_000))
+            )
+          );
+        const ranks = await computeRanks(db, uid);
+        return {
+          workouts: agg.workouts,
+          volume_kg: Math.round(agg.volume),
+          hours: Math.round((agg.seconds / 3600) * 10) / 10,
+          sets: agg.sets,
+          workouts_last_30d: wk.n,
+          bodyweight_kg: ranks.bodyweight_kg,
+          lifts: ranks.lifts.map((l) => ({
+            lift: l.lift,
+            best_1rm_kg: l.best_1rm_kg === null ? null : Math.round(l.best_1rm_kg * 10) / 10,
+            ratio: l.rank?.ratio ?? null,
+            tier: l.rank?.tier ?? null,
+          })),
+        };
+      };
+
+      return {
+        me: { user: serializePublicUser(meRow), ...(await summarize(me)) },
+        them: { user: serializePublicUser(other), ...(await summarize(otherId)) },
+      };
+    }
+  );
+
+  app.get(
     "/profile/:userId",
     {
       preHandler: [app.authenticate([], { jwtOnly: true })],
@@ -1148,12 +1279,13 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(404).send({ error: "not_found", message: "Athlete not found." });
       }
 
-      let status: "self" | "friends" | "pending_outgoing" | "pending_incoming" | "none" =
-        targetId === me ? "self" : "none";
+      let status: "self" | "following" | "pending_outgoing" | "none" = targetId === me ? "self" : "none";
       let friendshipId: string | null = null;
+      let incomingRequestId: string | null = null;
+      let followsYou = false;
 
       if (targetId !== me) {
-        const [rel] = await db
+        const rels = await db
           .select()
           .from(friendships)
           .where(
@@ -1161,17 +1293,20 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
               and(eq(friendships.requesterId, me), eq(friendships.addresseeId, targetId)),
               and(eq(friendships.requesterId, targetId), eq(friendships.addresseeId, me))
             )
-          )
-          .limit(1);
-        if (rel) {
-          friendshipId = rel.id;
-          if (rel.status === "accepted") status = "friends";
-          else if (rel.requesterId === me) status = "pending_outgoing";
-          else status = "pending_incoming";
+          );
+        for (const rel of rels) {
+          if (rel.requesterId === me) {
+            friendshipId = rel.id;
+            status = rel.status === "accepted" ? "following" : "pending_outgoing";
+          } else if (rel.status === "accepted") {
+            followsYou = true;
+          } else {
+            incomingRequestId = rel.id;
+          }
         }
       }
 
-      const profileLocked = Boolean(target.isPrivate) && status !== "self" && status !== "friends";
+      const profileLocked = Boolean(target.isPrivate) && status !== "self" && status !== "following";
 
       const [{ totalWorkouts, totalVolumeKg }] = await db
         .select({
@@ -1193,7 +1328,8 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
           )
         );
 
-      const friendIds = await getAcceptedFriendIds(targetId);
+      const followingCount = (await getAcceptedFriendIds(targetId)).length;
+      const followersCount = await countFollowers(targetId);
 
       const posts = profileLocked
         ? []
@@ -1201,7 +1337,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
             const visFilter =
               status === "self"
                 ? and(eq(workoutPosts.userId, targetId), isNotNull(workoutPosts.workoutId))
-                : status === "friends"
+                : status === "following"
                 ? and(
                     eq(workoutPosts.userId, targetId),
                     isNotNull(workoutPosts.workoutId),
@@ -1223,8 +1359,12 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
           })();
 
       let badges: Array<{ lift: string; tier: string }> = [];
+      let lifts: Array<{ lift: string; best_1rm_kg: number | null; tier: string | null }> = [];
+      let weeklyHours: Array<{ week_start: string; hours: number }> = [];
       if (!profileLocked) {
+        weeklyHours = await getWeeklyHours(targetId, 12);
         const ranks = await computeRanks(db, targetId);
+        lifts = ranks.lifts.map((l) => ({ lift: l.lift, best_1rm_kg: l.best_1rm_kg, tier: l.rank?.tier ?? null }));
         badges = ranks.selected.flatMap((lift) => {
           const r = ranks.lifts.find((l) => l.lift === lift)?.rank;
           return r?.tier ? [{ lift, tier: r.tier }] : [];
@@ -1238,11 +1378,17 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         stats: {
           total_workouts: profileLocked ? 0 : totalWorkouts,
           total_volume_kg: profileLocked ? 0 : Math.round(totalVolumeKg),
-          friends_count: friendIds.length,
+          friends_count: followingCount,
+          followers_count: followersCount,
+          following_count: followingCount,
           weekly_workouts: profileLocked ? 0 : weeklyWorkouts,
+          weekly_hours: weeklyHours,
         },
+        lifts,
         friendship_status: status,
         friendship_id: friendshipId,
+        follows_you: followsYou,
+        incoming_request_id: incomingRequestId,
         posts,
       };
     }

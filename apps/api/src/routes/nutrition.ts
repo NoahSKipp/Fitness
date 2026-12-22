@@ -238,11 +238,12 @@ async function friendNutritionDay(db: Database, userId: string, date: string) {
 }
 
 async function sharingFriends(db: Database, me: string) {
+  // People I follow (accepted) who opted in to share their nutrition
   const rel = await db
     .select()
     .from(friendships)
-    .where(and(eq(friendships.status, "accepted"), or(eq(friendships.requesterId, me), eq(friendships.addresseeId, me))));
-  const ids = rel.map((r) => (r.requesterId === me ? r.addresseeId : r.requesterId));
+    .where(and(eq(friendships.status, "accepted"), eq(friendships.requesterId, me)));
+  const ids = rel.map((r) => r.addresseeId);
   if (ids.length === 0) return [];
   const blocked = new Set(await getBlockedPeerIds(me));
   const rows = await db
