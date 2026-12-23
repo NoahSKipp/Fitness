@@ -141,6 +141,13 @@
       "when": 1798900000000,
       "tag": "0019_hevy_crosspost",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1799000000000,
+      "tag": "0020_exercise_notes",
+      "breakpoints": true
     }
   ]
 }

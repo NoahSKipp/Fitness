@@ -2,6 +2,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database } from "../db/client.js";
 import {
   exercises,
+  userExerciseNotes,
   userHevySettings,
   workoutExercises,
   workoutPosts,
@@ -321,6 +322,12 @@ export async function crosspostWorkoutToHevy(
     const templates = await loadTemplates(userId, settings.apiKey, f);
     const match = buildExerciseMatcher(templates);
 
+    const noteRows = await db
+      .select({ exerciseId: userExerciseNotes.exerciseId, note: userExerciseNotes.note })
+      .from(userExerciseNotes)
+      .where(eq(userExerciseNotes.userId, userId));
+    const privateNotes = new Map(noteRows.map((r) => [r.exerciseId, r.note]));
+
     const hevyExercises = [];
     for (const { we, ex } of weRows) {
       const templateId = await resolveTemplateId(userId, settings.apiKey, ex as OurExercise, templates, match, f);
@@ -340,7 +347,10 @@ export async function crosspostWorkoutToHevy(
         exercise_template_id: templateId,
         superset_id: we.supersetId ?? null,
         // Hevy deprecated `notes` in favour of `pinned_notes`.
-        pinned_notes: we.notes?.trim() ? [{ content: we.notes.trim().slice(0, 10000) }] : [],
+        // The shared note first, then your private note (Hevy keeps pinned notes private to you).
+        pinned_notes: [we.notes, privateNotes.get(we.exerciseId)]
+          .filter((n): n is string => !!n?.trim())
+          .map((n) => ({ content: n.trim().slice(0, 10000) })),
         sets,
       });
     }

@@ -115,9 +115,11 @@ function AutoGrowTextarea({
   onChange,
   placeholder,
   className,
+  onBlur,
 }: {
   value: string;
   onChange: (v: string) => void;
+  onBlur?: () => void;
   placeholder?: string;
   className?: string;
 }) {
@@ -135,12 +137,61 @@ function AutoGrowTextarea({
       value={value}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value.replace(/\n/g, " "))}
+      onBlur={onBlur}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.preventDefault();
       }}
       enterKeyHint="done"
       className={cn("block w-full resize-none overflow-hidden", className)}
     />
+  );
+}
+
+/** A note only you can see. It is pinned to the exercise and shows up every time you do it. */
+function PrivateExerciseNote({ exerciseId }: { exerciseId: string }) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { data } = useQuery({
+    queryKey: ["exercise-notes"],
+    queryFn: () => apiGet<{ notes: Record<string, string> }>("/api/v1/exercises/notes"),
+    staleTime: 5 * 60_000,
+  });
+  const saved = data?.notes[exerciseId] ?? "";
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? saved;
+
+  const commit = async () => {
+    if (draft === null || draft.trim() === saved.trim()) {
+      setDraft(null);
+      return;
+    }
+    const note = draft.trim();
+    try {
+      await apiPut(`/api/v1/exercises/${exerciseId}/note`, { note });
+      queryClient.setQueryData<{ notes: Record<string, string> }>(["exercise-notes"], (old) => {
+        const notes = { ...(old?.notes ?? {}) };
+        if (note) notes[exerciseId] = note;
+        else delete notes[exerciseId];
+        return { notes };
+      });
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not save your note", "error");
+    } finally {
+      setDraft(null);
+    }
+  };
+
+  return (
+    <div className="relative">
+      <AutoGrowTextarea
+        placeholder="Private note (only you see it, shown every time)..."
+        value={value}
+        onChange={(v) => setDraft(v)}
+        onBlur={() => void commit()}
+        className="min-h-8 rounded-xl border border-dashed border-white/10 bg-[#0d0c0a] px-3 py-2 pr-8 text-xs leading-snug text-white placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/50"
+      />
+      <Lock className="pointer-events-none absolute right-2.5 top-2.5 h-3 w-3 text-[#7a7168]" />
+    </div>
   );
 }
 
@@ -374,13 +425,15 @@ function SortableActiveExercise({
           </DropdownMenu.Root>
         </div>
 
-        {/* Dedicated Exercise Notes Row */}
+        {/* Shared note: appears on your post, so everyone who can see the workout can read it. */}
         <AutoGrowTextarea
-          placeholder="Add notes here..."
+          placeholder="Note for this workout (visible on your post)..."
           value={ex.notes ?? ""}
           onChange={(v) => updateExerciseField(exIndex, { notes: v })}
           className="min-h-8 rounded-xl border border-white/10 bg-[#0d0c0a] px-3 py-2 text-xs leading-snug text-white placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/50"
         />
+
+        <PrivateExerciseNote exerciseId={ex.exercise_id} />
 
         {/* Rest timer pill row */}
         <div className="flex items-center gap-2">

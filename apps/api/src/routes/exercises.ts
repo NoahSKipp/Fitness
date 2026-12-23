@@ -15,6 +15,7 @@ import { getDb } from "../db/client.js";
 import {
   exercises,
   personalRecords,
+  userExerciseNotes,
   workoutExercises,
   workoutSets,
   workouts,
@@ -52,6 +53,61 @@ function slugify(name: string): string {
 
 export const exercisesRoutes: FastifyPluginAsync = async (fastify) => {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
+
+  // Private per-exercise notes: only the owner ever receives them (never part of posts or the feed).
+  app.get(
+    "/notes",
+    {
+      preHandler: [app.authenticate(["workouts:read"])],
+      schema: { tags: ["Exercises"], summary: "Your private exercise notes", security: [{ bearerAuth: [] }] },
+    },
+    async (request) => {
+      const rows = await getDb()
+        .select({ exerciseId: userExerciseNotes.exerciseId, note: userExerciseNotes.note })
+        .from(userExerciseNotes)
+        .where(eq(userExerciseNotes.userId, request.auth.userId));
+      return { notes: Object.fromEntries(rows.map((r) => [r.exerciseId, r.note])) };
+    }
+  );
+
+  app.put(
+    "/:id/note",
+    {
+      preHandler: [app.authenticate(["workouts:write"])],
+      schema: {
+        tags: ["Exercises"],
+        summary: "Set or clear your private note on an exercise",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.string().uuid() }),
+        body: z.object({ note: z.string().max(5000) }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const { id } = request.params;
+      const [ex] = await db
+        .select({ id: exercises.id })
+        .from(exercises)
+        .where(and(eq(exercises.id, id), or(isNull(exercises.userId), eq(exercises.userId, request.auth.userId))))
+        .limit(1);
+      if (!ex) return reply.status(404).send({ error: "not_found", message: "Exercise not found" });
+      const note = request.body.note.trim();
+      if (note === "") {
+        await db
+          .delete(userExerciseNotes)
+          .where(and(eq(userExerciseNotes.userId, request.auth.userId), eq(userExerciseNotes.exerciseId, id)));
+        return { exercise_id: id, note: "" };
+      }
+      await db
+        .insert(userExerciseNotes)
+        .values({ userId: request.auth.userId, exerciseId: id, note })
+        .onConflictDoUpdate({
+          target: [userExerciseNotes.userId, userExerciseNotes.exerciseId],
+          set: { note, updatedAt: new Date() },
+        });
+      return { exercise_id: id, note };
+    }
+  );
 
   app.get(
     "/",

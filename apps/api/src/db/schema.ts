@@ -418,6 +418,23 @@ export const exercises = pgTable(
   ]
 );
 
+/** A private note a user pins to an exercise; it shows up every time they do that exercise. */
+export const userExerciseNotes = pgTable(
+  "user_exercise_notes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+    note: text("note").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("user_exercise_notes_uq").on(table.userId, table.exerciseId)]
+);
+
 export const routineFolders = pgTable(
   "routine_folders",
   {
