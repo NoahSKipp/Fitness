@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Flame, Heart, Share2, StickyNote, Trophy } from "lucide-react";
+import { Flame, Heart, Pencil, Share2, StickyNote, Trophy } from "lucide-react";
 import { MUSCLE_GROUP_LABELS, formatDuration, formatWeight, type MuscleGroup } from "@anvil/shared";
 import type { SocialPost, SocialPostExercise } from "../../lib/types";
 import { Modal } from "../ui/primitives";
@@ -40,12 +40,15 @@ export function WorkoutDetailModal({
   title,
   workout,
   unit,
+  onEdit,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   workout: PostWorkout;
   unit: "kg" | "lb";
+  /** Set for your own workouts: opens the editor. */
+  onEdit?: () => void;
 }) {
   const [allMuscles, setAllMuscles] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -76,7 +79,16 @@ export function WorkoutDetailModal({
       bodyClassName="px-0 sm:px-0 py-0"
     >
       <div className="px-4 py-4 space-y-6">
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.06] cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" /> Edit workout
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShareOpen(true)}

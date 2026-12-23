@@ -17,6 +17,7 @@ import {
   Plus,
   Palette,
   Ruler,
+  RefreshCw,
   Shield,
   Smartphone,
   Sparkles,
@@ -55,6 +56,7 @@ import {
   useToast,
 } from "../components/ui/primitives";
 import { HevyImportExportCard } from "../components/settings/HevyImportExportCard";
+import { HevyCrosspostCard } from "../components/settings/HevyCrosspostCard";
 import { HealthConnectCard } from "../components/settings/HealthConnectCard";
 import { WearOsCard } from "../components/settings/WearOsCard";
 import { PrivacyLegalCard } from "../components/settings/PrivacyLegalCard";
@@ -82,6 +84,7 @@ export type SettingsSectionId =
   | "health"
   | "widgets"
   | "data"
+  | "hevy"
   | "api"
   | "updates"
   | "legal";
@@ -111,6 +114,7 @@ const SECTION_TITLES: Record<SettingsSectionId, string> = {
   health: "Health Connect",
   widgets: "Home Screen Widgets",
   data: "Export & Import Data",
+  hevy: "Hevy Crosspost",
   api: "API Keys & Developer",
   updates: FEATURES.inAppApkUpdater ? "App Updates & Server" : "Server & About",
   legal: "Privacy & Legal",
@@ -484,6 +488,11 @@ export function SettingsPage({
             id: "data",
             label: "Export & Import Data",
             icon: ArrowUpDown,
+          },
+          {
+            id: "hevy",
+            label: "Hevy Crosspost",
+            icon: RefreshCw,
           },
           {
             id: "api",
@@ -1330,6 +1339,9 @@ export function SettingsPage({
 
       case "data":
         return <HevyImportExportCard />;
+
+      case "hevy":
+        return <HevyCrosspostCard />;
 
       case "api":
         return (

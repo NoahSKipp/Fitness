@@ -176,7 +176,7 @@ export function EditWorkoutModal({
     }
     setSaving(true);
     try {
-      await apiPut(`/api/v1/workouts/${workout.id}`, {
+      const res = await apiPut<{ hevy?: { status: string; error?: string | null } }>(`/api/v1/workouts/${workout.id}`, {
         title: title.trim(),
         description: description.trim() || null,
         gym: gym.trim() || null,
@@ -205,6 +205,8 @@ export function EditWorkoutModal({
         queryClient.invalidateQueries({ queryKey: [key] });
       }
       toast("Workout updated, PRs recalculated", "success");
+      if (res.hevy?.status === "synced") toast("Hevy updated too", "success");
+      else if (res.hevy?.status === "failed") toast(`Hevy update failed: ${res.hevy.error ?? "unknown error"}`, "error");
       onOpenChange(false);
     } catch (err) {
       toast(err instanceof Error ? err.message : "Could not save changes", "error");

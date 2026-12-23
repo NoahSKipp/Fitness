@@ -134,6 +134,13 @@
       "when": 1798800000000,
       "tag": "0018_gyms",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798900000000,
+      "tag": "0019_hevy_crosspost",
+      "breakpoints": true
     }
   ]
 }

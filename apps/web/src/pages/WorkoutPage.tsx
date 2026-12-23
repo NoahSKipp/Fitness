@@ -47,6 +47,7 @@ import {
   Search,
   Share2,
   Trash2,
+  Upload,
 } from "lucide-react";
 import {
   EQUIPMENT_LABELS,
@@ -130,6 +131,11 @@ export function WorkoutPage({
   const [histFilter, setHistFilter] = useState<"all" | "prs" | MuscleGroup>("all");
   const [shareWorkout, setShareWorkout] = useState<Workout | null>(null);
   const [editWorkout, setEditWorkout] = useState<Workout | null>(null);
+  const { data: hevySettings } = useQuery({
+    queryKey: ["settings", "hevy"],
+    queryFn: () => apiGet<{ enabled: boolean; has_key: boolean }>("/api/v1/settings/hevy"),
+    staleTime: 60_000,
+  });
   const [exMuscle, setExMuscle] = useState("");
 
   const { data: foldersData } = useQuery({
@@ -784,6 +790,28 @@ export function WorkoutPage({
                         >
                           <RotateCcw className="w-3.5 h-3.5 text-[#34D399]" />
                         </Button>
+                        {hevySettings?.has_key && w.hevy_sync_status !== "synced" && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            title={w.hevy_sync_status === "failed" ? `Retry sending to Hevy (${w.hevy_sync_error ?? "failed"})` : "Send to Hevy"}
+                            onClick={async () => {
+                              try {
+                                const r = await apiPost<{ hevy: { status: string; error?: string | null } }>(
+                                  `/api/v1/workouts/${w.id}/hevy-sync`,
+                                  {}
+                                );
+                                queryClient.invalidateQueries({ queryKey: ["workouts"] });
+                                if (r.hevy.status === "synced") toast("Sent to Hevy", "success");
+                                else toast(`Hevy: ${r.hevy.error ?? "failed"}`, "error");
+                              } catch (err) {
+                                toast(err instanceof Error ? err.message : "Could not send to Hevy", "error");
+                              }
+                            }}
+                          >
+                            <Upload className={cn("w-3.5 h-3.5", w.hevy_sync_status === "failed" ? "text-[#FB7185]" : "text-[#a39a91]")} />
+                          </Button>
+                        )}
                         <Button
                           size="icon"
                           variant="ghost"

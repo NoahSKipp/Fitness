@@ -1,8 +1,16 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { UpdateAiSettingsSchema } from "@anvil/shared";
 import { getDb } from "../db/client.js";
+import {
+  getHevySettings,
+  maskKey,
+  saveHevySettings,
+  testHevyKey,
+  type HevyCrosspostError,
+} from "../services/hevy-crosspost.js";
 import { serverSettings, userAiSettings, users } from "../db/schema.js";
 import { decryptSecret, encryptSecret, maskSecret } from "../services/crypto.js";
 import {
@@ -67,8 +75,85 @@ async function buildAiSettingsPayload(userId: string) {
   };
 }
 
+const UpdateHevySettingsSchema = z.object({
+  enabled: z.boolean().optional(),
+  api_key: z.string().trim().min(10).max(200).optional(),
+  clear_api_key: z.boolean().optional(),
+});
+
+async function hevyPayload(userId: string) {
+  const s = await getHevySettings(getDb(), userId);
+  return { enabled: s.enabled && !!s.apiKey, has_key: !!s.apiKey, key_preview: maskKey(s.apiKey) };
+}
+
 export const settingsRoutes: FastifyPluginAsync = async (fastify) => {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
+
+  app.get(
+    "/hevy",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: { tags: ["Settings"], summary: "Hevy crosspost settings (the key is never returned)", security: [{ bearerAuth: [] }] },
+    },
+    async (request) => hevyPayload(request.auth.userId)
+  );
+
+  app.put(
+    "/hevy",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Settings"],
+        summary: "Turn Hevy crossposting on or off and store the user's Hevy API key",
+        security: [{ bearerAuth: [] }],
+        body: UpdateHevySettingsSchema,
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const b = request.body;
+      const current = await getHevySettings(db, request.auth.userId);
+      let apiKey: string | null | undefined;
+      if (b.clear_api_key) apiKey = null;
+      else if (b.api_key) {
+        try {
+          await testHevyKey(b.api_key);
+        } catch (err) {
+          const e = err as HevyCrosspostError;
+          return reply.code(e.statusCode === 429 ? 429 : 400).send({ error: "hevy_key_rejected", message: e.message });
+        }
+        apiKey = b.api_key;
+      }
+      const hasKey = apiKey === undefined ? !!current.apiKey : !!apiKey;
+      if (b.enabled && !hasKey) {
+        return reply.code(400).send({ error: "hevy_key_missing", message: "Add your Hevy API key first." });
+      }
+      await saveHevySettings(db, request.auth.userId, {
+        enabled: b.clear_api_key ? false : b.enabled,
+        apiKey,
+      });
+      return hevyPayload(request.auth.userId);
+    }
+  );
+
+  app.post(
+    "/hevy/test",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: { tags: ["Settings"], summary: "Check the stored Hevy API key against Hevy", security: [{ bearerAuth: [] }] },
+    },
+    async (request, reply) => {
+      const s = await getHevySettings(getDb(), request.auth.userId);
+      if (!s.apiKey) return reply.code(400).send({ error: "hevy_key_missing", message: "Add your Hevy API key first." });
+      try {
+        const r = await testHevyKey(s.apiKey);
+        return { ok: true, name: r.name };
+      } catch (err) {
+        const e = err as HevyCrosspostError;
+        return reply.code(400).send({ error: "hevy_key_rejected", message: e.message });
+      }
+    }
+  );
 
   app.get(
     "/ai",

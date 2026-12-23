@@ -946,6 +946,11 @@ export function ActiveWorkoutSheet({
           : "Workout saved & posted to feed!",
         "success"
       );
+      if (result.hevy?.status === "synced") {
+        toast(result.hevy.error ?? "Also logged in Hevy", result.hevy.error ? "info" : "success");
+      } else if (result.hevy?.status === "failed") {
+        toast(`Saved, but Hevy crosspost failed: ${result.hevy.error ?? "unknown error"}. Retry from History.`, "error");
+      }
     } catch (err) {
       toast(err instanceof Error ? err.message : "Could not finish workout", "error");
     } finally {

@@ -133,6 +133,52 @@ describe("editing completed workouts", () => {
     expect(bad.statusCode).toBe(400);
   });
 
+  it("moves and trims heart-rate samples when the times change", async () => {
+    const start = await app.inject({
+      method: "POST",
+      url: "/api/v1/workouts/active",
+      headers: { authorization: `Bearer ${tokenA}` },
+      payload: { title: "HR day" },
+    });
+    const id = start.json().workout.id as string;
+    const t0 = Date.now() - 2 * 3600_000;
+    const at = (min: number) => new Date(t0 + min * 60_000).toISOString();
+    await app.inject({
+      method: "PUT",
+      url: `/api/v1/workouts/active/${id}`,
+      headers: { authorization: `Bearer ${tokenA}` },
+      payload: { start_time: at(0) },
+    });
+    await app.inject({
+      method: "POST",
+      url: `/api/v1/workouts/active/${id}/finish`,
+      headers: { authorization: `Bearer ${tokenA}` },
+      payload: {
+        title: "HR day",
+        end_time: at(60),
+        duration_seconds: 3600,
+        heart_rate_samples: [
+          { timestamp: at(5), bpm: 100 },
+          { timestamp: at(20), bpm: 140 },
+          { timestamp: at(50), bpm: 160 },
+        ],
+        exercises: [{ exercise_id: benchId, sets: [{ set_index: 0, weight_kg: 50, reps: 5, is_completed: true }] }],
+      },
+    });
+    // Shorten the workout to 30 minutes: the 50-minute sample no longer belongs to it.
+    const res = await app.inject({
+      method: "PUT",
+      url: `/api/v1/workouts/${id}`,
+      headers: { authorization: `Bearer ${tokenA}` },
+      payload: { end_time: at(30) },
+    });
+    expect(res.statusCode).toBe(200);
+    const w = res.json().workout;
+    expect(w.heart_rate_samples).toHaveLength(2);
+    expect(w.max_heart_rate_bpm).toBe(140);
+    expect(w.avg_heart_rate_bpm).toBe(120);
+  });
+
   it("does not let another user edit it", async () => {
     const { id } = await logWorkout();
     const res = await app.inject({

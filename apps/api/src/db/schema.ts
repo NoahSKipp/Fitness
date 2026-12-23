@@ -191,6 +191,18 @@ export const userAiSettings = pgTable("user_ai_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+/** Opt-in crossposting of finished workouts to the user's own Hevy account (Hevy public API, needs Hevy PRO). */
+export const userHevySettings = pgTable("user_hevy_settings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  enabled: boolean("enabled").notNull().default(false),
+  apiKeyEncrypted: text("api_key_encrypted"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 // 2. Nutrition, Hydration & Body Metrics 
 export const nutritionGoals = pgTable(
   "nutrition_goals",
@@ -503,6 +515,10 @@ export const workouts = pgTable(
     activeCaloriesKcal: integer("active_calories_kcal"),
     wearDeviceName: text("wear_device_name"),
     gymName: text("gym_name"),
+    hevyWorkoutId: text("hevy_workout_id"),
+    hevySyncStatus: text("hevy_sync_status"),
+    hevySyncError: text("hevy_sync_error"),
+    hevySyncedAt: timestamp("hevy_synced_at", { withTimezone: true }),
     heartRateSamples: jsonb("heart_rate_samples").$type<Array<{ timestamp: string; bpm: number }> | null>(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

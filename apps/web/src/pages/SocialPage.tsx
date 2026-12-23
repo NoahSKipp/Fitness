@@ -35,6 +35,7 @@ import type {
   SocialPost,
   ReactionId,
   SocialUser,
+  Workout,
 } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";
 import type { RankTier } from "@anvil/shared";
@@ -60,6 +61,7 @@ import { UserAvatar } from "../components/layout/AppShell";
 import { ExerciseThumbnail } from "../components/workout/ExerciseMedia";
 import { HeartRateTimelineChart } from "../components/workout/HeartRateTimelineChart";
 import { WorkoutDetailModal } from "../components/social/WorkoutDetailModal";
+import { EditWorkoutModal } from "../components/workout/EditWorkoutModal";
 import { FriendsNutritionSection } from "../components/social/FriendNutrition";
 import { CompareModal, ProfileMediaStrip, ProfileStatsPanel } from "../components/social/ProfileStats";
 import { AvatarUploader } from "../components/social/AvatarUploader";
@@ -202,6 +204,17 @@ function WorkoutPostCard({
   const descriptionText = post.caption || post.workout?.description || null;
   const [showAllEx, setShowAllEx] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [editing, setEditing] = useState<Workout | null>(null);
+  const openEditor = async () => {
+    if (!post.workout) return;
+    try {
+      const r = await apiGet<{ workout: Workout }>(`/api/v1/workouts/${post.workout.id}`);
+      setDetailOpen(false);
+      setEditing(r.workout);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not open the workout", "error");
+    }
+  };
   const [page, setPage] = useState(0);
   const isPager = Boolean(post.photo_url && post.workout);
   const hasHr = Boolean(
@@ -464,8 +477,16 @@ function WorkoutPostCard({
           title={post.title}
           workout={post.workout}
           unit={weightUnit}
+          onEdit={post.author.id === currentUserId ? openEditor : undefined}
         />
       )}
+      <EditWorkoutModal
+        workout={editing}
+        open={editing !== null}
+        onOpenChange={(o) => {
+          if (!o) setEditing(null);
+        }}
+      />
 
       {/* Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">

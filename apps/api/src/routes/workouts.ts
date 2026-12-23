@@ -40,6 +40,7 @@ import {
   createRoutineFromWorkout,
   syncRoutineFromWorkout,
 } from "../services/routine-sync.js";
+import { crosspostWorkoutToHevy } from "../services/hevy-crosspost.js";
 import { exportHevyCsvForUser, importHevyCsvForUser } from "../services/hevy-csv.js";
 import { HevyApiError, fetchHevyWorkouts, hevyWorkoutsToCsv } from "../services/hevy-api.js";
 import {
@@ -275,6 +276,9 @@ export async function hydrateWorkouts(
       active_calories_kcal: w.activeCaloriesKcal ?? null,
       wear_device_name: w.wearDeviceName ?? null,
       gym: w.gymName ?? null,
+      hevy_sync_status: w.hevySyncStatus ?? null,
+      hevy_sync_error: w.hevySyncError ?? null,
+      hevy_workout_id: w.hevyWorkoutId ?? null,
       heart_rate_samples: w.heartRateSamples ?? null,
       exercise_timeline: buildExerciseTimeline(w.startTime, w.durationSeconds, exList),
       personal_records: prs,
@@ -1137,10 +1141,14 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         { visibility: b.visibility, isPrivate: b.is_private, photoUrl: b.photo_url }
       );
 
-      const [hydrated] = await hydrateWorkouts(db, [finalRow]);
+      const hevy = await crosspostWorkoutToHevy(db, request.auth.userId, existing.id);
+      const [hydrated] = await hydrateWorkouts(db, [
+        (await db.select().from(workouts).where(eq(workouts.id, existing.id)).limit(1))[0] ?? finalRow,
+      ]);
 
       return reply.send({
         workout: hydrated,
+        hevy,
         new_prs: newPrs,
         routine_diff_detected: routineDiffDetected,
         routine_diff_summary: routineDiffSummary,
@@ -1454,6 +1462,25 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         if (b.description !== undefined) updates.description = b.description;
         if (b.gym !== undefined) updates.gymName = b.gym ? b.gym : null;
 
+        // Keep heart-rate data in step with the new times: move the samples with the start time,
+        // drop the ones that now fall outside the workout, and recompute avg/min/max.
+        const oldSamples = (existing.heartRateSamples ?? null) as Array<{ timestamp: string; bpm: number }> | null;
+        if (oldSamples && oldSamples.length > 0 && (timesChanged || b.duration_seconds !== undefined)) {
+          const shift = startTime.getTime() - existing.startTime.getTime();
+          const windowEnd = startTime.getTime() + durationSeconds * 1000;
+          const kept = oldSamples
+            .map((smp) => ({ timestamp: new Date(Date.parse(smp.timestamp) + shift).toISOString(), bpm: smp.bpm }))
+            .filter((smp) => {
+              const t = Date.parse(smp.timestamp);
+              return t >= startTime.getTime() && t <= windowEnd;
+            });
+          const hr = computeHeartRateSummary(kept);
+          updates.heartRateSamples = hr.heartRateSamples;
+          updates.avgHeartRateBpm = hr.avgHeartRateBpm;
+          updates.maxHeartRateBpm = hr.maxHeartRateBpm;
+          updates.minHeartRateBpm = hr.minHeartRateBpm;
+        }
+
         if (b.exercises && exMap) {
           const totals = await replaceWorkoutExercises(
             tx as unknown as Database,
@@ -1484,9 +1511,41 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         await recalculatePersonalRecordsForExercises(db, request.auth.userId, affected);
       }
 
+      const hevy = existing.hevyWorkoutId
+        ? await crosspostWorkoutToHevy(db, request.auth.userId, existing.id)
+        : { status: "skipped" as const };
       const [row] = await db.select().from(workouts).where(eq(workouts.id, existing.id)).limit(1);
       const [hydrated] = await hydrateWorkouts(db, [row]);
-      return reply.send({ workout: hydrated });
+      return reply.send({ workout: hydrated, hevy });
+    }
+  );
+
+  app.post(
+    "/:id/hevy-sync",
+    {
+      preHandler: [app.authenticate(["workouts:write"])],
+      schema: {
+        tags: ["Workouts"],
+        summary: "Send (or re-send) a completed workout to the user's Hevy account",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.uuid() }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const [row] = await db
+        .select({ id: workouts.id })
+        .from(workouts)
+        .where(and(eq(workouts.id, request.params.id), eq(workouts.userId, request.auth.userId)))
+        .limit(1);
+      if (!row) return reply.code(404).send({ error: "not_found", message: "Workout not found." });
+      const hevy = await crosspostWorkoutToHevy(db, request.auth.userId, row.id, { force: true });
+      if (hevy.status === "skipped") {
+        return reply.code(400).send({ error: "hevy_not_configured", message: "Add your Hevy API key in Settings first." });
+      }
+      const [w] = await db.select().from(workouts).where(eq(workouts.id, row.id)).limit(1);
+      const [hydrated] = await hydrateWorkouts(db, [w]);
+      return reply.send({ workout: hydrated, hevy });
     }
   );
 

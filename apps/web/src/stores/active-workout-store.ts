@@ -24,6 +24,12 @@ import {
 } from "../lib/wear-sync";
 import { useAuthStore } from "./auth-store";
 
+export interface HevyCrosspostResult {
+  status: "synced" | "failed" | "skipped";
+  error?: string | null;
+  hevy_workout_id?: string | null;
+}
+
 export interface FinishResult {
   workout: Workout;
   new_prs: PersonalRecord[];
@@ -32,6 +38,7 @@ export interface FinishResult {
   routine_updated: boolean;
   post_id?: string | null;
   post_visibility?: "public" | "friends" | "private" | null;
+  hevy?: HevyCrosspostResult;
 }
 
 interface ActiveWorkoutState {

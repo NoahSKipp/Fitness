@@ -217,6 +217,9 @@ export interface Workout {
   active_calories_kcal?: number | null;
   wear_device_name?: string | null;
   gym?: string | null;
+  hevy_sync_status?: "synced" | "failed" | null;
+  hevy_sync_error?: string | null;
+  hevy_workout_id?: string | null;
   heart_rate_samples?: HeartRateSample[];
   exercise_timeline?: ExerciseTimelineSegment[];
   personal_records: PersonalRecord[];
