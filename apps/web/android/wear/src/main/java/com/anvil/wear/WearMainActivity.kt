@@ -905,7 +905,7 @@ private fun ActiveWorkoutScreen(
                         below = "${formatWeightCompact(weightNow + weightStepKg, workout.weightUnit)} ${workout.weightUnit}",
                         onDecrease = { WearWorkoutRepository.adjustCurrentSet(-weightStepKg, 0) },
                         onIncrease = { WearWorkoutRepository.adjustCurrentSet(weightStepKg, 0) },
-                        modifier = Modifier.width(78.dp)
+                        modifier = Modifier.width(98.dp)
                     )
                     WheelPicker(
                         above = if (repsNow > 0) "×${repsNow - 1}" else "",
@@ -913,7 +913,7 @@ private fun ActiveWorkoutScreen(
                         below = "×${repsNow + 1}",
                         onDecrease = { WearWorkoutRepository.adjustCurrentSet(0.0, -1) },
                         onIncrease = { WearWorkoutRepository.adjustCurrentSet(0.0, 1) },
-                        modifier = Modifier.width(60.dp)
+                        modifier = Modifier.width(72.dp)
                     )
                 }
             }
@@ -1289,27 +1289,31 @@ private fun WheelPicker(
         Text(
             text = above.ifEmpty { " " },
             color = TextMuted,
-            fontSize = 9.sp,
+            fontSize = 12.sp,
             maxLines = 1,
-            modifier = Modifier.clickable(onClick = onDecrease)
+            modifier = Modifier
+                .clickable(onClick = onDecrease)
+                .padding(vertical = 2.dp)
         )
         Text(
             text = current,
             color = Color.White,
-            fontSize = 14.sp,
+            fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             modifier = Modifier
                 .padding(vertical = 1.dp)
-                .border(1.dp, Ember, RoundedCornerShape(8.dp))
-                .padding(horizontal = 6.dp, vertical = 2.dp)
+                .border(2.dp, Ember, RoundedCornerShape(10.dp))
+                .padding(horizontal = 8.dp, vertical = 3.dp)
         )
         Text(
             text = below,
             color = TextMuted,
-            fontSize = 9.sp,
+            fontSize = 12.sp,
             maxLines = 1,
-            modifier = Modifier.clickable(onClick = onIncrease)
+            modifier = Modifier
+                .clickable(onClick = onIncrease)
+                .padding(vertical = 2.dp)
         )
     }
 }

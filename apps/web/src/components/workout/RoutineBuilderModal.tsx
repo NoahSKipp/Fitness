@@ -306,16 +306,9 @@ function SortableExerciseCard({
                   className="h-9 text-center font-mono text-xs tabular-nums px-1"
                 />
               ) : (
-                <Input
-                  type="number"
-                  placeholder="10"
-                  value={s.target_reps ?? ""}
-                  onChange={(e) =>
-                    updateSet(sIdx, {
-                      target_reps: e.target.value === "" ? null : parseInt(e.target.value, 10) || 0,
-                    })
-                  }
-                  className="h-9 text-center font-mono text-xs tabular-nums px-1"
+                <RepsTargetInput
+                  value={s}
+                  onChange={(patch) => updateSet(sIdx, patch)}
                 />
               )}
               {uiPrefs.showRpe && (
@@ -372,6 +365,8 @@ function SortableExerciseCard({
                   set_type: "normal",
                   target_weight_kg: last?.target_weight_kg ?? null,
                   target_reps: last?.target_reps ?? 10,
+                  target_reps_min: last?.target_reps_min ?? null,
+                  target_reps_max: last?.target_reps_max ?? null,
                   target_distance_km: last?.target_distance_km ?? null,
                   target_duration_seconds: last?.target_duration_seconds ?? null,
                   target_rpe: last?.target_rpe ?? null,
@@ -384,6 +379,59 @@ function SortableExerciseCard({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Reps target for one set: "10" for a fixed number or "6-8" for a rep range. */
+function repsLabel(s: { target_reps: number | null; target_reps_min?: number | null; target_reps_max?: number | null }): string {
+  if (s.target_reps_min != null && s.target_reps_max != null && s.target_reps_max > s.target_reps_min) {
+    return `${s.target_reps_min}-${s.target_reps_max}`;
+  }
+  return s.target_reps != null ? String(s.target_reps) : "";
+}
+
+function parseRepsTarget(text: string): { target_reps: number | null; target_reps_min: number | null; target_reps_max: number | null } | null {
+  const t = text.trim();
+  if (t === "") return { target_reps: null, target_reps_min: null, target_reps_max: null };
+  const range = /^(\d{1,3})\s*[-–—]\s*(\d{1,3})$/.exec(t);
+  if (range) {
+    const lo = parseInt(range[1], 10);
+    const hi = parseInt(range[2], 10);
+    if (hi > lo) return { target_reps: lo, target_reps_min: lo, target_reps_max: hi };
+    return { target_reps: lo, target_reps_min: null, target_reps_max: null };
+  }
+  if (/^\d{1,3}$/.test(t)) return { target_reps: parseInt(t, 10), target_reps_min: null, target_reps_max: null };
+  return null; // still typing, e.g. "6-"
+}
+
+function RepsTargetInput({
+  value,
+  onChange,
+}: {
+  value: { target_reps: number | null; target_reps_min?: number | null; target_reps_max?: number | null };
+  onChange: (patch: { target_reps: number | null; target_reps_min: number | null; target_reps_max: number | null }) => void;
+}) {
+  const shown = repsLabel(value);
+  const [draft, setDraft] = useState(shown);
+  useEffect(() => {
+    // Follow outside changes (e.g. a copied set) but not our own half-typed text.
+    setDraft((d) => (parseRepsTarget(d) && repsLabel({ target_reps: null, ...(parseRepsTarget(d) as object) }) === shown ? d : shown));
+  }, [shown]);
+  return (
+    <Input
+      type="text"
+      inputMode="text"
+      placeholder="6-8"
+      aria-label="Target reps or rep range"
+      value={draft}
+      onChange={(e) => {
+        const text = e.target.value.replace(/[^0-9\-–—\s]/g, "");
+        setDraft(text);
+        const parsed = parseRepsTarget(text);
+        if (parsed) onChange(parsed);
+      }}
+      className="h-9 text-center font-mono text-xs tabular-nums px-1"
+    />
   );
 }
 
@@ -467,6 +515,8 @@ export function RoutineBuilderModal({
       set_type: s.set_type,
       target_weight_kg: s.target_weight_kg,
       target_reps: s.target_reps,
+      target_reps_min: s.target_reps_min ?? null,
+      target_reps_max: s.target_reps_max ?? null,
       target_distance_km: s.target_distance_km ?? null,
       target_duration_seconds: s.target_duration_seconds ?? null,
       target_rpe: s.target_rpe,
@@ -489,6 +539,8 @@ export function RoutineBuilderModal({
           set_type: s.set_type,
           target_weight_kg: s.target_weight_kg,
           target_reps: s.target_reps,
+          target_reps_min: s.target_reps_min ?? null,
+          target_reps_max: s.target_reps_max ?? null,
           target_distance_km: s.target_distance_km ?? null,
           target_duration_seconds: s.target_duration_seconds ?? null,
           target_rpe: s.target_rpe,
@@ -559,6 +611,8 @@ export function RoutineBuilderModal({
             set_type: s.set_type,
             target_weight_kg: s.target_weight_kg,
             target_reps: s.target_reps,
+            target_reps_min: s.target_reps_min ?? null,
+            target_reps_max: s.target_reps_max ?? null,
             target_distance_km: s.target_distance_km ?? null,
             target_duration_seconds: s.target_duration_seconds ?? null,
             target_rpe: s.target_rpe,

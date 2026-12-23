@@ -9,7 +9,7 @@ import {
   type ProgressionSession,
   type ProgressionSuggestion,
 } from "../../lib/progression";
-import type { WorkoutExercise } from "../../lib/types";
+import type { Routine, WorkoutExercise } from "../../lib/types";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { cn } from "../ui/primitives";
 
@@ -42,15 +42,36 @@ export function ProgressionChip({
     enabled: eligible,
   });
 
+  // A rep range set in the routine (e.g. 6-8) wins over the built-in guess.
+  const routineId = useActiveWorkoutStore((s) => s.workout?.routine_id ?? null);
+  const { data: routinesData } = useQuery({
+    queryKey: ["routines", false],
+    queryFn: () => apiGet<{ routines: Routine[] }>("/api/v1/routines"),
+    staleTime: 60_000,
+    enabled: eligible && routineId !== null,
+  });
+  const routineRange = useMemo(() => {
+    const routine = routinesData?.routines.find((r) => r.id === routineId);
+    const rex = routine?.exercises.find((e) => e.exercise_id === ex.exercise_id);
+    const sets = (rex?.sets ?? []).filter(
+      (x) => x.set_type !== "warmup" && x.target_reps_min != null && x.target_reps_max != null && x.target_reps_max > x.target_reps_min
+    );
+    if (sets.length === 0) return null;
+    return {
+      min: Math.min(...sets.map((x) => x.target_reps_min as number)),
+      max: Math.max(...sets.map((x) => x.target_reps_max as number)),
+    };
+  }, [routinesData, routineId, ex.exercise_id]);
+
   const suggestion = useMemo(() => {
     if (!data?.sessions?.length) return null;
     return suggestProgression({
       sessions: data.sessions,
       unit,
-      repRange: defaultRepRange(ex.primary_muscle, ex.equipment),
+      repRange: routineRange ?? defaultRepRange(ex.primary_muscle, ex.equipment),
       step: defaultStep(ex.equipment, unit),
     });
-  }, [data, unit, ex.primary_muscle, ex.equipment]);
+  }, [data, unit, ex.primary_muscle, ex.equipment, routineRange]);
 
   if (!eligible || !suggestion) return null;
 
@@ -98,7 +119,7 @@ export function ProgressionChip({
             <p className="text-[#8a8178]">
               Est. 1RM {suggestion.e1rm} {unit}
               {suggestion.trend_pct !== null && ` · ${suggestion.trend_pct >= 0 ? "+" : ""}${suggestion.trend_pct}% vs recent`} · range{" "}
-              {suggestion.rep_range.min}-{suggestion.rep_range.max} · confidence {suggestion.confidence}
+              {suggestion.rep_range.min}-{suggestion.rep_range.max}{routineRange ? " (your routine)" : ""} · confidence {suggestion.confidence}
               {suggestion.status === "stalled" && " · plateau"}
             </p>
           </div>
