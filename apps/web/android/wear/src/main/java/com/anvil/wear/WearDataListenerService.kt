@@ -42,6 +42,7 @@ class WearDataListenerService : WearableListenerService() {
     private fun handleStatePayload(json: String) {
         WearWorkoutRepository.parseStateJson(json)
         WearWorkoutLauncher.onStateReceived(applicationContext, json)
+        RestAlert.schedule(applicationContext, WearWorkoutRepository.workout.value?.restTimerEndsAt)
         val hasSensorPerm = ContextCompat.checkSelfPermission(
             this,
             Manifest.permission.BODY_SENSORS
@@ -57,6 +58,7 @@ class WearDataListenerService : WearableListenerService() {
 
     private fun handleWorkoutFinished() {
         WearWorkoutRepository.clearWorkout()
+        RestAlert.cancel()
         WearWorkoutLauncher.onWorkoutFinished(applicationContext)
         try {
             WorkoutHeartRateService.stop(this)

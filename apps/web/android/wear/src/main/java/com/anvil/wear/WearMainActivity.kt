@@ -282,8 +282,12 @@ private fun AnvilWearApp() {
             }
         } else {
             val restEndsAt = currentWorkout.restTimerEndsAt
+            val appContext = LocalContext.current.applicationContext
+            LaunchedEffect(restEndsAt) { RestAlert.schedule(appContext, restEndsAt) }
             if (restEndsAt != null && restEndsAt > nowMs && activeSubView == ActiveSubView.LOGGER) {
+                val upEx = currentWorkout.exercises.getOrNull(currentWorkout.selectedExerciseIndex)
                 RestTimerScreen(
+                    nextUp = upEx?.let { "${it.name} · Set ${currentWorkout.selectedSetIndex + 1}" } ?: "",
                     endsAt = restEndsAt,
                     totalSeconds = (currentWorkout.restTimerTotalSeconds ?: 90).coerceAtLeast(1),
                     nowMs = nowMs,
@@ -1363,6 +1367,7 @@ private fun StepperPill(
 
 @Composable
 private fun RestTimerScreen(
+    nextUp: String,
     endsAt: Long,
     totalSeconds: Int,
     nowMs: Long,
@@ -1373,75 +1378,75 @@ private fun RestTimerScreen(
     val remainingSec = ((endsAt - nowMs + 999L) / 1000L).coerceAtLeast(0L)
     val progress = (remainingSec.toFloat() / totalSeconds.toFloat()).coerceIn(0f, 1f)
 
-    LaunchedEffect(remainingSec) {
-        if (remainingSec == 0L) {
-            vibrate(context, 180L)
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxSize().padding(5.dp), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(
             progress = progress,
             modifier = Modifier.fillMaxSize(),
             startAngle = 270f,
             endAngle = 270f,
             indicatorColor = Ember,
-            trackColor = CardDark,
-            strokeWidth = 6.dp
+            trackColor = ProgressTrack,
+            strokeWidth = 7.dp
         )
 
         Column(
+            modifier = Modifier.padding(horizontal = 26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (liveBpm != null) {
-                Text(
-                    text = "♥ $liveBpm",
-                    color = DangerRose,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
             Text(
-                text = "REST",
+                text = if (liveBpm != null) "REST  ·  ♥ $liveBpm" else "REST",
                 color = TextMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
             )
             Text(
                 text = formatClock(remainingSec),
                 color = Color.White,
-                fontSize = 30.sp,
+                fontSize = 40.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RestChip("-15") {
+            if (nextUp.isNotBlank()) {
+                Text(
+                    text = nextUp,
+                    color = EmberSoft,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RestChip("−15") {
                     WearWorkoutRepository.adjustRestLocal(-15)
                     scope.launch { WearWorkoutRepository.sendRestAction(context, "sub15") }
                 }
+                Text(
+                    text = "Skip",
+                    color = OnEmber,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Ember)
+                        .clickable {
+                            WearWorkoutRepository.skipRestLocal()
+                            scope.launch { WearWorkoutRepository.sendRestAction(context, "skip") }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 7.dp)
+                )
                 RestChip("+15") {
                     WearWorkoutRepository.adjustRestLocal(15)
                     scope.launch { WearWorkoutRepository.sendRestAction(context, "add15") }
                 }
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Skip",
-                color = Ember,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(CardDark)
-                    .clickable {
-                        WearWorkoutRepository.skipRestLocal()
-                        scope.launch { WearWorkoutRepository.sendRestAction(context, "skip") }
-                    }
-                    .padding(horizontal = 14.dp, vertical = 4.dp)
-            )
         }
     }
 }
@@ -1451,12 +1456,12 @@ private fun RestChip(label: String, onClick: () -> Unit) {
     Text(
         text = label,
         color = Color.White,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(CardDark)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(horizontal = 10.dp, vertical = 7.dp)
     )
 }
