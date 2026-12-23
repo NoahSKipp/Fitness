@@ -184,7 +184,7 @@ function SortableActiveExercise({
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
     id: ex.clientId ?? ex.exercise_id + exIndex,
   });
-  const style = { transform: CSS.Transform.toString(transform), transition };
+  const style = { transform: CSS.Translate.toString(transform), transition };
 
   const hasSuperset = ex.superset_id !== null && ex.superset_id !== undefined;
   const ssColor = hasSuperset

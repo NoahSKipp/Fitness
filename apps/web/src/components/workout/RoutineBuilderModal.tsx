@@ -75,7 +75,7 @@ function SortableExerciseCard({
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
     id: item.clientId,
   });
-  const style = { transform: CSS.Transform.toString(transform), transition };
+  const style = { transform: CSS.Translate.toString(transform), transition };
   const { prefs: uiPrefs } = useWorkoutPrefs();
   const rpeCols = uiPrefs.showRpe
     ? "grid-cols-[44px_1fr_1fr_1fr_32px]"

@@ -1070,7 +1070,7 @@ function DropSection({
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
         "space-y-2.5 rounded-2xl transition-shadow",
         active && "ring-2 ring-accent/60 bg-accent/[0.04]",
@@ -1105,7 +1105,7 @@ function SortableRoutineCard({
     id: r.id,
   });
   const style = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition,
   };
 
