@@ -39,7 +39,8 @@ function fakeHevy(opts: { templates?: Array<{ id: string; title: string }> } = {
     if (u.includes("/v1/exercise_templates?")) {
       return json({ page: 1, page_count: 1, exercise_templates: opts.templates ?? [] });
     }
-    if (u.endsWith("/v1/exercise_templates") && method === "POST") return json({ id: "CUSTOM1" });
+    // Hevy really answers this one with a bare, non-JSON id.
+    if (u.endsWith("/v1/exercise_templates") && method === "POST") return new Response("CUSTOM1", { status: 200 });
     if (u.endsWith("/v1/workouts") && method === "POST") return json({ workout: [{ id: "HEVY-W1" }] }, 201);
     if (u.includes("/images")) return json({}, 201);
     if (u.includes("/v1/workouts/HEVY-W1") && method === "PUT") return json({ workout: [{ id: "HEVY-W1" }] });

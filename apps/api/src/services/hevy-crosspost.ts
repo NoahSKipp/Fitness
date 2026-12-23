@@ -126,6 +126,19 @@ async function hevyError(res: Response, what: string): Promise<HevyCrosspostErro
   return new HevyCrosspostError(`Hevy ${what} failed (${res.status})${detail ? `: ${detail}` : ""}.`);
 }
 
+/** Reads a response as JSON, or as a bare string (e.g. a plain-text UUID) when it is not JSON. */
+export async function readLenient<T extends object>(res: Response): Promise<T | string> {
+  const text = (await res.text()).trim();
+  if (!text) return {} as T;
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (typeof parsed === "string") return parsed;
+    return (parsed ?? {}) as T;
+  } catch {
+    return text.replace(/^"|"$/g, "");
+  }
+}
+
 /** Full connection check: the key, the exercise list, and what the key may do. */
 export async function diagnoseHevy(apiKey: string, f: FetchLike = fetch) {
   const account = await testHevyKey(apiKey, f);
@@ -250,8 +263,9 @@ async function resolveTemplateId(
     f
   );
   if (!res.ok) throw await hevyError(res, `creating the custom exercise "${ex.name}"`);
-  const j = (await res.json()) as { id?: string | number; exercise_template?: { id?: string | number } };
-  const id = j.id ?? j.exercise_template?.id;
+  // Hevy answers with JSON in the spec, but in practice can return the bare id as plain text.
+  const j = await readLenient<{ id?: string | number; exercise_template?: { id?: string | number } }>(res);
+  const id = typeof j === "string" ? j : j.id ?? j.exercise_template?.id;
   if (id === undefined || id === null) {
     throw new HevyCrosspostError(`Hevy did not return an id for the new exercise "${ex.name}".`);
   }
@@ -376,7 +390,8 @@ export async function crosspostWorkoutToHevy(
       f
     );
     if (!res.ok) throw await hevyError(res, creating ? "workout upload" : "workout update");
-    const j = (await res.json()) as { workout?: Array<{ id?: string }> | { id?: string }; id?: string };
+    const parsed = await readLenient<{ workout?: Array<{ id?: string }> | { id?: string }; id?: string }>(res);
+    const j = typeof parsed === "string" ? { id: parsed } : parsed;
     const created = Array.isArray(j.workout) ? j.workout[0] : j.workout;
     const hevyId = w.hevyWorkoutId ?? created?.id ?? j.id ?? null;
     if (!hevyId) throw new HevyCrosspostError("Hevy accepted the workout but returned no id.");
