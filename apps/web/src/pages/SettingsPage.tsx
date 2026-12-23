@@ -618,7 +618,7 @@ export function SettingsPage({
               size="md"
             />
 
-            <div className="grid sm:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <Label>Display Name</Label>
                 <Input
@@ -1127,7 +1127,7 @@ export function SettingsPage({
                   )}
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>Provider</Label>
                     <SelectNative value={srvProvider} onChange={(e) => setSrvProvider(e.target.value as AiProvider)}>
@@ -1245,7 +1245,7 @@ export function SettingsPage({
 
               {showPersonalOverride && (
                 <div className="mt-3 space-y-3">
-                  <div className="grid sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <Label>Provider</Label>
                       <SelectNative value={aiProvider} onChange={(e) => setAiProvider(e.target.value as AiProvider)}>

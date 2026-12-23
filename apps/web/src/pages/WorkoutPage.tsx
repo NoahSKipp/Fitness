@@ -658,14 +658,14 @@ export function WorkoutPage({
               ))}
             </SelectNative>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {(exercisesData?.exercises ?? []).map((ex) => (
               <button
                 key={ex.id}
                 onClick={() => onOpenExerciseDetail(ex.id)}
-                className="flex items-center gap-3 text-left rounded-xl bg-[#151311] border border-white/[0.08] p-3 hover:border-accent/50 hover:bg-[#23201d] transition-colors cursor-pointer"
+                className="flex min-w-0 items-center gap-3 text-left rounded-xl bg-[#151311] border border-white/[0.08] p-3 hover:border-accent/50 hover:bg-[#23201d] transition-colors cursor-pointer"
               >
-                <ExerciseThumbnail name={ex.name} imageUrls={ex.image_urls} className="w-11 h-11" />
+                <ExerciseThumbnail name={ex.name} slug={ex.slug} imageUrls={ex.image_urls} className="w-11 h-11" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-sm font-semibold text-white truncate">{ex.name}</div>

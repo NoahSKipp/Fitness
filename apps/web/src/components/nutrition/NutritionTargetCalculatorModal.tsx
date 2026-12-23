@@ -239,7 +239,7 @@ export function NutritionTargetCalculatorModal({
         </div>
 
         {/* Goal & Rate */}
-        <div className="grid sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <Label>Goal</Label>
             <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0d0c0a] p-1 border border-white/[0.08]">
@@ -286,7 +286,7 @@ export function NutritionTargetCalculatorModal({
         </div>
 
         {/* Macro Ratio Controls */}
-        <div className="grid sm:grid-cols-2 gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5">
           <div>
             <div className="flex justify-between text-xs mb-1">
               <span className="text-[#a39a91]">Protein</span>

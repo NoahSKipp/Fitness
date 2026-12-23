@@ -1091,7 +1091,7 @@ export function SocialPage() {
               onChange={(url) => setProfAvatar(url)}
               size="lg"
             />
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Display Name</Label>
                 <Input value={profName} onChange={(e) => setProfName(e.target.value)} />

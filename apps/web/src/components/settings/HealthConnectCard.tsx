@@ -177,7 +177,7 @@ export function HealthConnectCard() {
             <div className="text-xs font-semibold text-[#a39a91]">
               Auto-Write to Health Connect
             </div>
-            <div className="grid sm:grid-cols-2 gap-2 text-xs text-[#d8d0c8]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#d8d0c8]">
               {([
                 ["autoWriteWorkouts", "Completed workouts"],
                 ["autoWriteNutrition", "Logged meals & macros"],
