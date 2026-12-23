@@ -11,6 +11,7 @@ import {
   MuscleGroupSchema,
   StartActiveWorkoutSchema,
   UpdateActiveWorkoutSchema,
+  UpdateCompletedWorkoutSchema,
   WorkoutStatusSchema,
   addDaysIsoDate,
   computeSetVolume,
@@ -26,6 +27,7 @@ import {
   routineSets,
   routines,
   workoutExercises,
+  workoutPosts,
   workoutSets,
   workouts,
 } from "../db/schema.js";
@@ -1382,6 +1384,107 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
       if (!row) {
         return reply.code(404).send({ error: "not_found", message: "Workout not found." });
       }
+      const [hydrated] = await hydrateWorkouts(db, [row]);
+      return reply.send({ workout: hydrated });
+    }
+  );
+
+  app.put(
+    "/:id",
+    {
+      preHandler: [app.authenticate(["workouts:write"])],
+      schema: {
+        tags: ["Workouts"],
+        summary: "Edit a completed workout (sets, reps, weights, exercises, title, notes, gym, times) and recalculate PRs",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.uuid() }),
+        body: UpdateCompletedWorkoutSchema,
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const [existing] = await db
+        .select()
+        .from(workouts)
+        .where(
+          and(
+            eq(workouts.id, request.params.id),
+            eq(workouts.userId, request.auth.userId),
+            eq(workouts.status, "completed")
+          )
+        )
+        .limit(1);
+      if (!existing) {
+        return reply.code(404).send({ error: "not_found", message: "Workout not found." });
+      }
+
+      const b = request.body;
+      const exMap = b.exercises
+        ? await resolveWorkoutExerciseIds(db, request.auth.userId, b.exercises)
+        : null;
+
+      const oldExerciseRows = await db
+        .select({ exerciseId: workoutExercises.exerciseId })
+        .from(workoutExercises)
+        .where(eq(workoutExercises.workoutId, existing.id));
+
+      const startTime = b.start_time ? new Date(b.start_time) : existing.startTime;
+      const endTime = b.end_time ? new Date(b.end_time) : existing.endTime ?? existing.startTime;
+      if (Number.isNaN(startTime.getTime()) || Number.isNaN(endTime.getTime())) {
+        return reply.code(400).send({ error: "bad_request", message: "Invalid start or end time." });
+      }
+      if (endTime.getTime() < startTime.getTime()) {
+        return reply.code(400).send({ error: "bad_request", message: "End time is before the start time." });
+      }
+      const timesChanged = b.start_time !== undefined || b.end_time !== undefined;
+      const durationSeconds =
+        b.duration_seconds ??
+        (timesChanged
+          ? Math.round((endTime.getTime() - startTime.getTime()) / 1000)
+          : existing.durationSeconds);
+
+      await db.transaction(async (tx) => {
+        const updates: Partial<typeof workouts.$inferInsert> = {
+          startTime,
+          endTime,
+          durationSeconds,
+          updatedAt: new Date(),
+        };
+        if (b.title !== undefined) updates.title = b.title;
+        if (b.description !== undefined) updates.description = b.description;
+        if (b.gym !== undefined) updates.gymName = b.gym ? b.gym : null;
+
+        if (b.exercises && exMap) {
+          const totals = await replaceWorkoutExercises(
+            tx as unknown as Database,
+            existing.id,
+            b.exercises,
+            exMap,
+            endTime
+          );
+          updates.totalVolumeKg = totals.totalVolumeKg;
+          updates.totalSets = totals.totalSets;
+        }
+
+        await tx.update(workouts).set(updates).where(eq(workouts.id, existing.id));
+
+        const postUpdates: Partial<typeof workoutPosts.$inferInsert> = {};
+        if (b.title !== undefined) postUpdates.title = b.title;
+        if (b.description !== undefined) postUpdates.caption = b.description?.trim() || null;
+        if (Object.keys(postUpdates).length > 0) {
+          await tx.update(workoutPosts).set(postUpdates).where(eq(workoutPosts.workoutId, existing.id));
+        }
+      });
+
+      if (b.exercises && exMap) {
+        const affected = [
+          ...oldExerciseRows.map((r) => r.exerciseId),
+          ...Array.from(exMap.values()).map((e) => e.id),
+        ];
+        await recalculatePersonalRecordsForExercises(db, request.auth.userId, affected);
+      }
+
+      const [row] = await db.select().from(workouts).where(eq(workouts.id, existing.id)).limit(1);
       const [hydrated] = await hydrateWorkouts(db, [row]);
       return reply.send({ workout: hydrated });
     }

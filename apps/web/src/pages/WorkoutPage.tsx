@@ -82,6 +82,7 @@ import {
 import { RoutineBuilderModal } from "../components/workout/RoutineBuilderModal";
 import { HevyRoutineImportModal } from "../components/workout/HevyRoutineImportModal";
 import { ExerciseThumbnail } from "../components/workout/ExerciseMedia";
+import { EditWorkoutModal } from "../components/workout/EditWorkoutModal";
 
 export function WorkoutPage({
   onOpenExerciseDetail,
@@ -128,6 +129,7 @@ export function WorkoutPage({
   const [histSearch, setHistSearch] = useState("");
   const [histFilter, setHistFilter] = useState<"all" | "prs" | MuscleGroup>("all");
   const [shareWorkout, setShareWorkout] = useState<Workout | null>(null);
+  const [editWorkout, setEditWorkout] = useState<Workout | null>(null);
   const [exMuscle, setExMuscle] = useState("");
 
   const { data: foldersData } = useQuery({
@@ -683,6 +685,11 @@ export function WorkoutPage({
 
       {section === "history" && (
         <div className="space-y-3">
+          <EditWorkoutModal
+            workout={editWorkout}
+            open={editWorkout !== null}
+            onOpenChange={(o) => !o && setEditWorkout(null)}
+          />
           <ShareCardModal
             open={shareWorkout !== null}
             onOpenChange={(o) => !o && setShareWorkout(null)}
@@ -776,6 +783,14 @@ export function WorkoutPage({
                           }}
                         >
                           <RotateCcw className="w-3.5 h-3.5 text-[#34D399]" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          title="Edit workout"
+                          onClick={() => setEditWorkout(w)}
+                        >
+                          <Edit2 className="w-3.5 h-3.5 text-[#a39a91]" />
                         </Button>
                         <Button
                           size="icon"

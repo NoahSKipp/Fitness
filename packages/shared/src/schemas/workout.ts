@@ -160,6 +160,16 @@ export const FinishActiveWorkoutSchema = z.object({
   exercises: z.array(WorkoutExerciseInputSchema).optional(),
 });
 
+export const UpdateCompletedWorkoutSchema = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+  description: z.string().max(4000).nullable().optional(),
+  gym: z.string().trim().max(120).nullable().optional(),
+  start_time: z.string().optional(),
+  end_time: z.string().optional(),
+  duration_seconds: z.number().int().min(0).max(86400).optional(),
+  exercises: z.array(WorkoutExerciseInputSchema).min(1).optional(),
+});
+
 export const ConvertWorkoutToRoutineSchema = z.object({
   name: z.string().min(1).max(200).optional(),
   folder_id: z.string().nullable().optional(),
