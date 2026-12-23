@@ -452,6 +452,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
           tracking_type: newEx.tracking_type,
           image_urls: newEx.image_urls ?? [],
           previous_sets: previousSets,
+          // The routine note described the old exercise; it makes no sense on the new one.
+          notes: null,
           // Replace the old exercise's numbers with this exercise's own previous performance
           sets: next[exerciseIndex].sets.map((s, j) => {
             const p = previousSets[j] ?? previousSets[previousSets.length - 1];
