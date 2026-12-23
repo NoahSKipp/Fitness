@@ -247,28 +247,23 @@ function WorkoutPostCard({
               type="button"
               disabled={togglingVis}
               onClick={() => void handleToggleVisibility()}
-              title={post.visibility === "private" ? "Click to make public" : "Click to make private"}
+              title={post.visibility === "private" ? "Private: tap to make public" : "Public: tap to make private"}
+              aria-label={post.visibility === "private" ? "Private post, tap to make public" : "Public post, tap to make private"}
               className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold border cursor-pointer transition-colors",
+                "inline-flex h-7 w-7 items-center justify-center rounded-full border cursor-pointer transition-colors",
                 post.visibility === "private"
                   ? "bg-amber-500/15 border-amber-500/30 text-amber-300 hover:bg-amber-500/25"
-                  : "bg-accent/15 border-accent/30 text-accent-soft hover:bg-accent/25"
+                  : "bg-white/[0.05] border-white/10 text-[#a39a91] hover:text-white hover:bg-white/10"
               )}
             >
-              {post.visibility === "private" ? (
-                <>
-                  <Lock className="w-3 h-3" /> Private
-                </>
-              ) : (
-                <>
-                  <Globe className="w-3 h-3" /> Public
-                </>
-              )}
+              {post.visibility === "private" ? <Lock className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5" />}
             </button>
+          ) : post.visibility === "private" ? (
+            <Lock className="w-3.5 h-3.5 text-amber-300" aria-label="Private" />
+          ) : post.visibility === "public" ? (
+            <Globe className="w-3.5 h-3.5 text-[#8a8178]" aria-label="Public" />
           ) : (
-            <Badge tone={post.visibility === "public" ? "blue" : post.visibility === "private" ? "amber" : "cyan"}>
-              {post.visibility}
-            </Badge>
+            <Users className="w-3.5 h-3.5 text-[#8a8178]" aria-label="Friends" />
           )}
           {post.author.id !== currentUserId && onReport && (
             <button

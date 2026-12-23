@@ -12,7 +12,7 @@ const isCapacitor = process.env.CAPACITOR_BUILD === "true";
 
 export default defineConfig({
   define: {
-    __APP_VERSION__: JSON.stringify(pkg.version ?? "0.42.5"),
+    __APP_VERSION__: JSON.stringify(pkg.version ?? "0.42.6"),
   },
   plugins: [
     react(),
