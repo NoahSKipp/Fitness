@@ -111,6 +111,12 @@ class WearMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestRequiredPermissions()
+        // One-time ask so future phone-started workouts open this app on their own.
+        val launchPrefs = getSharedPreferences("anvil_wear_launch", Context.MODE_PRIVATE)
+        if (!launchPrefs.getBoolean("asked_overlay", false) && !WearWorkoutLauncher.canOpenDirectly(this)) {
+            launchPrefs.edit().putBoolean("asked_overlay", true).apply()
+            WearWorkoutLauncher.requestOpenPermission(this)
+        }
         WearWorkoutRepository.loadCachedCatalog(applicationContext)
         hydrateLatestDataItems()
 

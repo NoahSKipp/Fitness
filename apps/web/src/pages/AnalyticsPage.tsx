@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Area,
@@ -262,7 +262,22 @@ function BodyDistribution() {
 type StatView = "sets" | "radar" | "body" | "lifts" | "volume" | "consistency" | "trend" | "records";
 
 export function AnalyticsPage() {
-  const [view, setView] = useState<StatView | null>(null);
+  const [view, setViewState] = useState<StatView | null>(null);
+  // Remember where the list was scrolled so Back returns there instead of the top.
+  const savedScroll = useRef<number | null>(null);
+  const setView = (next: StatView | null) => {
+    if (next !== null) {
+      savedScroll.current = window.scrollY;
+      window.scrollTo({ top: 0 });
+    }
+    setViewState(next);
+  };
+  useLayoutEffect(() => {
+    if (view === null && savedScroll.current !== null) {
+      window.scrollTo({ top: savedScroll.current });
+      savedScroll.current = null;
+    }
+  }, [view]);
   useBackHandler(view !== null, () => {
     setView(null);
     return true;
