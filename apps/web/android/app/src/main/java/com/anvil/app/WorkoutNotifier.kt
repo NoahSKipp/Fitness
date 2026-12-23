@@ -187,9 +187,9 @@ object WorkoutNotifier {
 
         if (resting) {
             // Live countdown (also drives the Android 16 status-bar chip)
-            b.setContentTitle("Rest")
-                .setContentText("Up next: ${s.exercise}")
-                .setStyle(NotificationCompat.BigTextStyle().bigText("Up next: ${s.exercise}\n${s.detail}"))
+            b.setContentTitle("Rest · next up")
+                .setContentText("${s.exercise} · ${s.detail}")
+                .setStyle(NotificationCompat.BigTextStyle().bigText("${s.exercise}\n${s.detail}"))
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setWhen(s.restEndsAt)
@@ -266,6 +266,56 @@ object WorkoutNotifier {
             NotificationManagerCompat.from(ctx).notify(DONE_ID, n)
         } catch (_: SecurityException) {
             // notifications not permitted
+        }
+    }
+
+    /**
+     * A set was completed on the watch. Rebuild the notification from the last state sent to the watch,
+     * so the rest countdown and "next up" are right even when the app UI is not running.
+     */
+    fun onWatchSetCompleted(ctx: Context, exerciseIndex: Int, setIndex: Int) {
+        try {
+            val raw = ctx.getSharedPreferences("anvil_wear_last_state", Context.MODE_PRIVATE).getString("json", null) ?: return
+            val p = JSONObject(raw)
+            val exs = p.optJSONArray("exercises") ?: return
+            val done = exs.optJSONObject(exerciseIndex)?.optJSONArray("sets")?.optJSONObject(setIndex) ?: return
+            done.put("isCompleted", true)
+            val restSeconds = exs.optJSONObject(exerciseIndex)?.optInt("restSeconds", 90) ?: 90
+            val unit = p.optString("weightUnit", "kg")
+
+            var nextName = ""
+            var detail = ""
+            outer@ for (i in 0 until exs.length()) {
+                val ex = exs.optJSONObject(i) ?: continue
+                val sets = ex.optJSONArray("sets") ?: continue
+                for (j in 0 until sets.length()) {
+                    val st = sets.optJSONObject(j) ?: continue
+                    if (st.optBoolean("isCompleted", false)) continue
+                    nextName = ex.optString("name", "Exercise")
+                    val w = if (st.has("weightKg") && !st.isNull("weightKg")) st.optDouble("weightKg") else null
+                    val r = if (st.has("reps") && !st.isNull("reps")) st.optInt("reps") else null
+                    val shown = if (w == null) null else if (unit == "lb") Math.round(w * 2.20462 * 2) / 2.0 else w
+                    val wText = shown?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() }
+                    detail = "Set ${j + 1} of ${sets.length()}" + when {
+                        wText != null && r != null -> " · $wText $unit × $r"
+                        r != null -> " · $r reps"
+                        else -> ""
+                    }
+                    break@outer
+                }
+            }
+            val old = loadState(ctx)
+            val started = try { java.time.Instant.parse(p.optString("startTime")).toEpochMilli() } catch (_: Exception) { old?.workoutStartedAt ?: 0L }
+            ctx.getSharedPreferences("anvil_wear_last_state", Context.MODE_PRIVATE).edit().putString("json", p.toString()).apply()
+            val now = System.currentTimeMillis()
+            if (nextName.isEmpty()) {
+                show(ctx, State(p.optString("title"), "All sets done", "Finish your workout when you're ready", 0L, 0, "", started))
+            } else {
+                val rest = restSeconds.coerceAtLeast(0)
+                show(ctx, State(p.optString("title"), nextName, detail, if (rest > 0) now + rest * 1000L else 0L, rest, "", started))
+            }
+        } catch (_: Exception) {
+            // best effort
         }
     }
 

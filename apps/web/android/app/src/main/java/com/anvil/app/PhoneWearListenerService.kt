@@ -34,6 +34,9 @@ class PhoneWearListenerService : WearableListenerService() {
 
         when (messageEvent.path) {
             "/anvil/watch/set_complete" -> {
+                if (json.optBoolean("completed", true)) {
+                    WorkoutNotifier.onWatchSetCompleted(applicationContext, json.optInt("exerciseIndex", 0), json.optInt("setIndex", 0))
+                }
                 if (WearSessionBuffer.activePlugin != null) {
                     WearSessionBuffer.emitSetCompleted(json)
                 } else {

@@ -33,6 +33,9 @@ object WearBackgroundBridge {
     }
 
     suspend fun pushWorkoutState(context: Context, json: String): Int {
+        // Remember the latest state so the phone notification can follow watch actions while the
+        // WebView is asleep.
+        context.getSharedPreferences("anvil_wear_last_state", Context.MODE_PRIVATE).edit().putString("json", json).apply()
         val sent = pushDataAndMessage(context, PATH_WORKOUT_STATE, json)
         openWatchAppForNewWorkout(context, json)
         return sent
