@@ -865,7 +865,7 @@ private fun ActiveWorkoutScreen(
                     "failure" -> " · F"
                     "dropset" -> " · D"
                     else -> ""
-                }
+                } + (if (set?.isCompleted == true) " ✓" else "")
                 Text(
                     text = "Set ${workout.selectedSetIndex + 1}/${ex.sets.size.coerceAtLeast(1)}$setTag",
                     color = EmberSoft,

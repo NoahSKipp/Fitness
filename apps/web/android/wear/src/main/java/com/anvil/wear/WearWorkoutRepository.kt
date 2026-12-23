@@ -85,6 +85,11 @@ object WearWorkoutRepository {
     private val _workout = MutableStateFlow<WearWorkoutState?>(null)
     val workout: StateFlow<WearWorkoutState?> = _workout.asStateFlow()
 
+    // Where the phone said "current set" last time. When it changes the phone moved on (e.g. a set was
+    // completed there), so the watch follows instead of staying on a stale set.
+    private var lastPhoneExIdx = -1
+    private var lastPhoneSetIdx = -1
+
     private val _catalog = MutableStateFlow<WearRoutinesCatalog?>(null)
     val catalog: StateFlow<WearRoutinesCatalog?> = _catalog.asStateFlow()
 
@@ -261,10 +266,14 @@ object WearWorkoutRepository {
 
         val rawExIdx = obj.optInt("currentExerciseIndex", 0)
         val rawSetIdx = obj.optInt("currentSetIndex", 0)
-        val chosenExIdx = (if (sameWorkout && prev != null) prev.selectedExerciseIndex else rawExIdx)
+        val phoneMoved = rawExIdx != lastPhoneExIdx || rawSetIdx != lastPhoneSetIdx
+        lastPhoneExIdx = rawExIdx
+        lastPhoneSetIdx = rawSetIdx
+        val keepWatchPosition = sameWorkout && prev != null && !phoneMoved
+        val chosenExIdx = (if (keepWatchPosition && prev != null) prev.selectedExerciseIndex else rawExIdx)
             .coerceIn(0, (exercises.size - 1).coerceAtLeast(0))
         val maxSet = (exercises.getOrNull(chosenExIdx)?.sets?.size ?: 1) - 1
-        val chosenSetIdx = (if (sameWorkout && prev != null) prev.selectedSetIndex else rawSetIdx)
+        val chosenSetIdx = (if (keepWatchPosition && prev != null) prev.selectedSetIndex else rawSetIdx)
             .coerceIn(0, maxSet.coerceAtLeast(0))
 
         val restEndsAt = if (obj.has("restTimerEndsAt") && !obj.isNull("restTimerEndsAt")) {
@@ -445,6 +454,8 @@ object WearWorkoutRepository {
     }
 
     fun clearWorkout() {
+        lastPhoneExIdx = -1
+        lastPhoneSetIdx = -1
         _workout.value = null
         _liveBpm.value = null
         _activeCalories.value = 0.0
