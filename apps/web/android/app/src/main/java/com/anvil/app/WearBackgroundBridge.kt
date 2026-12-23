@@ -33,7 +33,38 @@ object WearBackgroundBridge {
     }
 
     suspend fun pushWorkoutState(context: Context, json: String): Int {
-        return pushDataAndMessage(context, PATH_WORKOUT_STATE, json)
+        val sent = pushDataAndMessage(context, PATH_WORKOUT_STATE, json)
+        openWatchAppForNewWorkout(context, json)
+        return sent
+    }
+
+    /**
+     * Asks the watch to open the Anvil app the first time it hears about a workout. This is the
+     * supported phone-to-watch launch path (RemoteActivityHelper); no special permission is needed.
+     */
+    private suspend fun openWatchAppForNewWorkout(context: Context, json: String) {
+        try {
+            val id = JSONObject(json).optString("workoutId", "")
+            if (id.isBlank()) return
+            val prefs = context.getSharedPreferences("anvil_wear_remote", Context.MODE_PRIVATE)
+            if (prefs.getString("last_opened_workout", null) == id) return
+            prefs.edit().putString("last_opened_workout", id).apply()
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
+                .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+                .setData(Uri.parse("anvil://wear/workout"))
+            val helper = androidx.wear.remote.interactions.RemoteActivityHelper(context)
+            val nodes = Wearable.getNodeClient(context).connectedNodes.await()
+            for (node in nodes) {
+                try {
+                    // Returns a ListenableFuture; fire-and-forget is enough here.
+                    helper.startRemoteActivity(intent, node.id)
+                } catch (_: Exception) {
+                    // watch unreachable or app missing: the watch notification fallback still applies
+                }
+            }
+        } catch (_: Exception) {
+            // never let a launch failure affect syncing
+        }
     }
 
     suspend fun pushWorkoutFinished(context: Context, workoutId: String) {

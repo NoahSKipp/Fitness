@@ -28,37 +28,7 @@ object WearWorkoutLauncher {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val isNew = prefs.getString(KEY_LAST, null) != id
         if (isNew) prefs.edit().putString(KEY_LAST, id).apply()
-        // With "Display over other apps" granted, Android lets us open the app straight from the
-        // background. Without it the full-screen notification below is the best we can do.
-        if (isNew && canOpenDirectly(context)) {
-            try {
-                context.startActivity(
-                    Intent(context, WearMainActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                )
-            } catch (_: Exception) {
-                // fall through to the notification
-            }
-        }
         post(context, title.ifBlank { "Workout" }, fullScreen = isNew)
-    }
-
-    fun canOpenDirectly(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.M || android.provider.Settings.canDrawOverlays(context)
-
-    /** Opens the system screen where the user allows the watch app to open itself. */
-    fun requestOpenPermission(context: Context) {
-        if (canOpenDirectly(context)) return
-        try {
-            context.startActivity(
-                Intent(
-                    android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    android.net.Uri.parse("package:" + context.packageName)
-                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        } catch (_: Exception) {
-            // not available on this watch
-        }
     }
 
     fun onWorkoutFinished(context: Context) {
