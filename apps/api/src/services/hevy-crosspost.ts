@@ -339,7 +339,8 @@ export async function crosspostWorkoutToHevy(
       hevyExercises.push({
         exercise_template_id: templateId,
         superset_id: we.supersetId ?? null,
-        notes: we.notes ?? null,
+        // Hevy deprecated `notes` in favour of `pinned_notes`.
+        pinned_notes: we.notes?.trim() ? [{ content: we.notes.trim().slice(0, 10000) }] : [],
         sets,
       });
     }

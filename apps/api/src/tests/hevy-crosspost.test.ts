@@ -143,7 +143,7 @@ describe("Hevy crosspost", () => {
     expect(body.description).toBe("Good session\n\n📍 Iron Works");
     expect(body.is_private).toBe(false);
     expect(body.exercises).toHaveLength(2);
-    expect(body.exercises[0]).toMatchObject({ exercise_template_id: "T-BENCH", notes: "Paused reps" });
+    expect(body.exercises[0]).toMatchObject({ exercise_template_id: "T-BENCH", pinned_notes: [{ content: "Paused reps" }] });
     expect(body.exercises[0].sets).toHaveLength(2); // unfinished set is skipped
     expect(body.exercises[0].sets[0]).toMatchObject({ type: "warmup", weight_kg: 40, reps: 10 });
     expect(body.exercises[0].sets[1].rpe).toBe(8);
