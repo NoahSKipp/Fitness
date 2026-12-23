@@ -109,6 +109,41 @@ function getWorkingSetNumber(sets: WorkoutExercise["sets"], idx: number): number
   return Math.max(1, count);
 }
 
+/** Multi-line text field that grows with its content, so long notes stay readable. */
+function AutoGrowTextarea({
+  value,
+  onChange,
+  placeholder,
+  className,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  className?: string;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value.replace(/\n/g, " "))}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.preventDefault();
+      }}
+      enterKeyHint="done"
+      className={cn("block w-full resize-none overflow-hidden", className)}
+    />
+  );
+}
+
 function SortableActiveExercise({
   ex,
   exIndex,
@@ -340,11 +375,11 @@ function SortableActiveExercise({
         </div>
 
         {/* Dedicated Exercise Notes Row */}
-        <Input
+        <AutoGrowTextarea
           placeholder="Add notes here..."
           value={ex.notes ?? ""}
-          onChange={(e) => updateExerciseField(exIndex, { notes: e.target.value })}
-          className="h-8 text-xs bg-[#0d0c0a] border-white/[0.06]"
+          onChange={(v) => updateExerciseField(exIndex, { notes: v })}
+          className="min-h-8 rounded-xl border border-white/10 bg-[#0d0c0a] px-3 py-2 text-xs leading-snug text-white placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/50"
         />
 
         {/* Rest timer pill row */}
@@ -1136,11 +1171,11 @@ export function ActiveWorkoutSheet({
                       placeholder="Workout title"
                       className="w-full bg-transparent text-[18px] font-bold text-white placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/40 rounded-lg px-1 py-0.5"
                     />
-                    <input
+                    <AutoGrowTextarea
                       value={workout.description ?? ""}
-                      onChange={(e) => updateMeta({ description: e.target.value })}
+                      onChange={(v) => updateMeta({ description: v })}
                       placeholder="Workout notes (energy, sleep, pump)..."
-                      className="w-full bg-transparent text-[13px] text-[#a39a91] placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/40 rounded-lg px-1 py-0.5"
+                      className="bg-transparent text-[13px] leading-snug text-[#a39a91] placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/40 rounded-lg px-1 py-0.5"
                     />
                   </div>
 
