@@ -124,7 +124,7 @@ describe("Hevy crosspost", () => {
 
     const res = await app.inject({ method: "GET", url: "/api/v1/settings/hevy", headers: { authorization: `Bearer ${token}` } });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ enabled: true, has_key: true, key_preview: "••••3456" });
+    expect(res.json()).toMatchObject({ enabled: true, has_key: true, key_preview: "••••3456" });
   });
 
   it("sends the whole workout: sets, notes, privacy, gym and photo", async () => {

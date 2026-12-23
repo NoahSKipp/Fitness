@@ -8,6 +8,7 @@ interface HevySettings {
   enabled: boolean;
   has_key: boolean;
   key_preview: string | null;
+  last_sync?: { workout: string; status: string | null; error: string | null; at: string } | null;
 }
 
 export function HevyCrosspostCard() {
@@ -48,7 +49,7 @@ export function HevyCrosspostCard() {
     setBusy(true);
     try {
       const r = await apiPost<{ ok: boolean; name: string | null }>("/api/v1/settings/hevy/test", {});
-      toast(r.name ? `Connected to Hevy as ${r.name}` : "Hevy key works", "success");
+      toast(r.name ? `Connected to Hevy as ${r.name}` : "Hevy connection works", "success");
     } catch (err) {
       toast(err instanceof Error ? err.message : "Hevy rejected the key", "error");
     } finally {
@@ -124,6 +125,20 @@ export function HevyCrosspostCard() {
         </div>
         <Toggle checked={!!data?.enabled} disabled={!data?.has_key} onChange={setEnabled} ariaLabel="Crosspost to Hevy" />
       </div>
+
+      {data?.last_sync && (
+        <div
+          className={`rounded-xl p-3 text-xs leading-relaxed ${
+            data.last_sync.status === "failed" ? "bg-[#FB7185]/10 text-[#FDA4AF]" : "bg-[#1d1a18] text-[#a39a91]"
+          }`}
+        >
+          <p className="font-semibold text-white">
+            Last attempt: {data.last_sync.status === "failed" ? "failed" : "sent"} · {data.last_sync.workout}
+          </p>
+          <p>{new Date(data.last_sync.at).toLocaleString()}</p>
+          {data.last_sync.error && <p className="mt-1 break-words">{data.last_sync.error}</p>}
+        </div>
+      )}
 
       <div className="rounded-xl bg-[#1d1a18] p-3 text-xs leading-relaxed text-[#a39a91] space-y-1">
         <p className="font-semibold text-white">What gets sent</p>

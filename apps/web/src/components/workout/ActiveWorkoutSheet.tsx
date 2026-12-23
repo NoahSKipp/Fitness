@@ -948,6 +948,8 @@ export function ActiveWorkoutSheet({
       );
       if (result.hevy?.status === "synced") {
         toast(result.hevy.error ?? "Also logged in Hevy", result.hevy.error ? "info" : "success");
+      } else if (result.hevy?.status === "skipped" && result.hevy.reason === "no_sets") {
+        toast("Not sent to Hevy: it needs at least one completed set.", "info");
       } else if (result.hevy?.status === "failed") {
         toast(`Saved, but Hevy crosspost failed: ${result.hevy.error ?? "unknown error"}. Retry from History.`, "error");
       }

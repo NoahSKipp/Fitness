@@ -1,17 +1,18 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { UpdateAiSettingsSchema } from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import {
+  diagnoseHevy,
   getHevySettings,
   maskKey,
   saveHevySettings,
   testHevyKey,
   type HevyCrosspostError,
 } from "../services/hevy-crosspost.js";
-import { serverSettings, userAiSettings, users } from "../db/schema.js";
+import { serverSettings, userAiSettings, users, workouts } from "../db/schema.js";
 import { decryptSecret, encryptSecret, maskSecret } from "../services/crypto.js";
 import {
   getServerAiSetting,
@@ -82,8 +83,28 @@ const UpdateHevySettingsSchema = z.object({
 });
 
 async function hevyPayload(userId: string) {
-  const s = await getHevySettings(getDb(), userId);
-  return { enabled: s.enabled && !!s.apiKey, has_key: !!s.apiKey, key_preview: maskKey(s.apiKey) };
+  const db = getDb();
+  const s = await getHevySettings(db, userId);
+  const [last] = await db
+    .select({
+      title: workouts.title,
+      status: workouts.hevySyncStatus,
+      error: workouts.hevySyncError,
+      at: workouts.hevySyncedAt,
+      updatedAt: workouts.updatedAt,
+    })
+    .from(workouts)
+    .where(and(eq(workouts.userId, userId), isNotNull(workouts.hevySyncStatus)))
+    .orderBy(desc(workouts.updatedAt))
+    .limit(1);
+  return {
+    enabled: s.enabled && !!s.apiKey,
+    has_key: !!s.apiKey,
+    key_preview: maskKey(s.apiKey),
+    last_sync: last
+      ? { workout: last.title, status: last.status, error: last.error, at: (last.at ?? last.updatedAt).toISOString() }
+      : null,
+  };
 }
 
 export const settingsRoutes: FastifyPluginAsync = async (fastify) => {
@@ -146,8 +167,8 @@ export const settingsRoutes: FastifyPluginAsync = async (fastify) => {
       const s = await getHevySettings(getDb(), request.auth.userId);
       if (!s.apiKey) return reply.code(400).send({ error: "hevy_key_missing", message: "Add your Hevy API key first." });
       try {
-        const r = await testHevyKey(s.apiKey);
-        return { ok: true, name: r.name };
+        const r = await diagnoseHevy(s.apiKey);
+        return { ok: true, name: r.name, exercise_pages: r.exercise_pages };
       } catch (err) {
         const e = err as HevyCrosspostError;
         return reply.code(400).send({ error: "hevy_key_rejected", message: e.message });

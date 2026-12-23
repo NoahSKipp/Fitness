@@ -26,6 +26,7 @@ import { useAuthStore } from "./auth-store";
 
 export interface HevyCrosspostResult {
   status: "synced" | "failed" | "skipped";
+  reason?: "disabled" | "no_key" | "not_found" | "no_sets";
   error?: string | null;
   hevy_workout_id?: string | null;
 }

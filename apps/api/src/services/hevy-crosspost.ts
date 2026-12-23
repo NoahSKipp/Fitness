@@ -125,6 +125,15 @@ async function hevyError(res: Response, what: string): Promise<HevyCrosspostErro
   return new HevyCrosspostError(`Hevy ${what} failed (${res.status})${detail ? `: ${detail}` : ""}.`);
 }
 
+/** Full connection check: the key, the exercise list, and what the key may do. */
+export async function diagnoseHevy(apiKey: string, f: FetchLike = fetch) {
+  const account = await testHevyKey(apiKey, f);
+  const res = await hevyFetch(apiKey, "/v1/exercise_templates?page=1&pageSize=1", {}, f);
+  if (!res.ok) throw await hevyError(res, "exercise list");
+  const j = (await res.json()) as { page_count?: number };
+  return { name: account.name, exercise_pages: j.page_count ?? null };
+}
+
 /** Verifies a key against Hevy and returns the Hevy account name when available. */
 export async function testHevyKey(apiKey: string, f: FetchLike = fetch): Promise<{ name: string | null }> {
   const res = await hevyFetch(apiKey, "/v1/user/info", {}, f);
@@ -254,6 +263,8 @@ async function resolveTemplateId(
 
 export interface CrosspostResult {
   status: "synced" | "failed" | "skipped";
+  /** Why nothing was sent when status is "skipped". */
+  reason?: "disabled" | "no_key" | "not_found" | "no_sets";
   error?: string | null;
   hevy_workout_id?: string | null;
 }
@@ -278,7 +289,8 @@ export async function crosspostWorkoutToHevy(
   f: FetchLike = fetch
 ): Promise<CrosspostResult> {
   const settings = await getHevySettings(db, userId);
-  if (!settings.apiKey || (!settings.enabled && !opts.force)) return { status: "skipped" };
+  if (!settings.apiKey) return { status: "skipped", reason: "no_key" };
+  if (!settings.enabled && !opts.force) return { status: "skipped", reason: "disabled" };
 
   const mark = async (patch: Partial<typeof workouts.$inferInsert>) => {
     await db.update(workouts).set(patch).where(eq(workouts.id, workoutId));
@@ -290,7 +302,7 @@ export async function crosspostWorkoutToHevy(
       .from(workouts)
       .where(and(eq(workouts.id, workoutId), eq(workouts.userId, userId), eq(workouts.status, "completed")))
       .limit(1);
-    if (!w) return { status: "skipped" };
+    if (!w) return { status: "skipped", reason: "not_found" };
 
     const weRows = await db
       .select({ we: workoutExercises, ex: exercises })
@@ -298,7 +310,7 @@ export async function crosspostWorkoutToHevy(
       .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
       .where(eq(workoutExercises.workoutId, w.id))
       .orderBy(asc(workoutExercises.orderIndex));
-    if (weRows.length === 0) return { status: "skipped" };
+    if (weRows.length === 0) return { status: "skipped", reason: "no_sets" };
     const setRows = await db
       .select()
       .from(workoutSets)
@@ -331,7 +343,7 @@ export async function crosspostWorkoutToHevy(
         sets,
       });
     }
-    if (hevyExercises.length === 0) return { status: "skipped" };
+    if (hevyExercises.length === 0) return { status: "skipped", reason: "no_sets" };
 
     const description = [w.description?.trim(), w.gymName ? `📍 ${w.gymName}` : null].filter(Boolean).join("\n\n");
     const body = JSON.stringify({
@@ -383,6 +395,7 @@ export async function crosspostWorkoutToHevy(
     return { status: "synced", error: warning, hevy_workout_id: String(hevyId) };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error while sending to Hevy.";
+    console.error(`[hevy-crosspost] workout ${workoutId} failed: ${message}`);
     await mark({ hevySyncStatus: "failed", hevySyncError: message }).catch(() => undefined);
     return { status: "failed", error: message };
   }
