@@ -1,100 +1,138 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { calculatePlates, type WeightUnit } from "@anvil/shared";
+import { BAR_PRESETS, PLATE_SIZES, loadPlateSetup, savePlateSetup, type PlateSetup } from "../../lib/plate-setup";
+import { Input, Label, Modal, cn } from "../ui/primitives";
 import { LoadedBar } from "./LoadedBar";
-import { Button, Input, Label, Modal } from "../ui/primitives";
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "h-11 min-w-12 rounded-lg px-3 text-sm font-semibold tabular-nums cursor-pointer",
+        on ? "bg-primary text-on-primary" : "bg-raised text-ink-muted"
+      )}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function PlateCalculatorModal({
   open,
   onOpenChange,
   initialWeight,
+  startWeight,
   unit,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialWeight: number;
+  /** The exercise's saved starting weight, used instead of your usual bar. */
+  startWeight?: number;
   unit: WeightUnit;
 }) {
-  const defaultBar = unit === "lb" ? 45 : 20;
-  const [target, setTarget] = useState(String(initialWeight || (unit === "lb" ? 135 : 60)));
-  const [barWeight, setBarWeight] = useState(defaultBar);
+  const [target, setTarget] = useState("");
+  const [bar, setBar] = useState("");
+  const [setup, setSetup] = useState<PlateSetup>(() => loadPlateSetup(unit));
 
   useEffect(() => {
-    if (open) {
-      setTarget(String(initialWeight > 0 ? initialWeight : unit === "lb" ? 135 : 60));
-      setBarWeight(unit === "lb" ? 45 : 20);
-    }
-  }, [open, initialWeight, unit]);
+    if (!open) return;
+    const saved = loadPlateSetup(unit);
+    setSetup(saved);
+    setBar(String(startWeight || saved.bar));
+    setTarget(String(initialWeight > 0 ? initialWeight : unit === "lb" ? 135 : 60));
+  }, [open, initialWeight, startWeight, unit]);
 
-  const parsedTarget = parseFloat(target) || 0;
-  const result = calculatePlates(parsedTarget, barWeight, unit);
+  const barWeight = Math.max(0, parseFloat(bar) || 0);
+  const result = calculatePlates(parseFloat(target) || 0, barWeight, unit, setup.plates);
+  const perSide = result.perSide.flatMap((p) => Array.from({ length: p.count }, () => p.plate));
+
+  const update = (next: PlateSetup) => {
+    setSetup(next);
+    savePlateSetup(unit, next);
+  };
+  const changeBar = (value: string) => {
+    setBar(value);
+    const n = parseFloat(value);
+    // A machine's starting weight is not your usual bar, so it is not remembered as one.
+    if (!startWeight && n >= 0) update({ ...setup, bar: n });
+  };
 
   return (
-    <Modal
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Barbell Plate Calculator"
-      description="Visual plate loading per side for your target total weight."
-      maxWidth="max-w-md"
-    >
+    <Modal open={open} onOpenChange={onOpenChange} title="Plate calculator" maxWidth="max-w-md">
       <div className="space-y-5">
+        <div className="rounded-lg bg-well px-3 py-4 text-center">
+          <LoadedBar plates={perSide} unit={unit} />
+          <div className="mt-2 font-stat text-2xl font-bold text-ink">
+            {result.perSide.length
+              ? result.perSide.map((p) => (p.count > 1 ? `${p.count} × ${p.plate}` : p.plate)).join(" + ")
+              : "No plates"}
+          </div>
+          <div className="text-sm text-ink-muted tabular-nums">
+            {result.perSide.length ? "per side, " : ""}
+            {result.achievableWeight} {unit} in total
+          </div>
+          {result.remainder > 0 && (
+            <div className="mt-1 text-sm text-warning tabular-nums">
+              {result.remainder} {unit} short of your target with these plates
+            </div>
+          )}
+        </div>
+
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label>Target Weight ({unit})</Label>
+            <Label>Target ({unit})</Label>
             <Input
               type="number"
+              inputMode="decimal"
               step="any"
+              aria-label="Target weight"
               value={target}
               onChange={(e) => setTarget(e.target.value)}
-              className="font-mono text-base tabular-nums"
+              className="text-lg font-bold tabular-nums"
             />
           </div>
           <div>
-            <Label>Bar Weight ({unit})</Label>
-            <div className="grid grid-cols-2 gap-1.5">
-              {(unit === "lb" ? [45, 35] : [20, 15]).map((b) => (
-                <Button
-                  key={b}
-                  type="button"
-                  size="md"
-                  variant={barWeight === b ? "primary" : "secondary"}
-                  onClick={() => setBarWeight(b)}
-                  className="font-mono tabular-nums"
-                >
-                  {b}
-                </Button>
-              ))}
-            </div>
+            <Label>{startWeight ? "Starting weight" : "Bar"} ({unit})</Label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              step="any"
+              aria-label="Bar weight"
+              value={bar}
+              onChange={(e) => changeBar(e.target.value)}
+              className="text-lg font-bold tabular-nums"
+            />
           </div>
         </div>
-
-        <div className="rounded-lg bg-well px-3 py-4">
-          <LoadedBar weight={parsedTarget} bar={barWeight} unit={unit} />
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-ink-muted">
-            <span>Achievable Total</span>
-            <span className="font-mono text-sm font-semibold text-ink tabular-nums">
-              {result.achievableWeight} {unit}
-            </span>
-          </div>
-          {result.remainder > 0 && (
-            <div className="text-xs text-warning bg-warning/10 border border-warning/20 rounded-lg px-3 py-2">
-              Closest load is {result.remainder} {unit} below target with standard plates.
-            </div>
-          )}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {result.perSide.map((p) => (
-              <div
-                key={p.plate}
-                className="flex items-center gap-1.5 rounded-lg bg-raised border border-ink/8 px-3 py-1.5 text-xs font-mono tabular-nums"
-              >
-                <span className="text-ink font-bold">{p.count}×</span>
-                <span className="text-ink">
-                  {p.plate} {unit}
-                </span>
-              </div>
+        {!startWeight && (
+          <div className="flex gap-1.5">
+            {BAR_PRESETS[unit].map((b) => (
+              <Chip key={b} on={barWeight === b} onClick={() => changeBar(String(b))}>
+                {b} {unit} bar
+              </Chip>
             ))}
+          </div>
+        )}
+
+        <div>
+          <Label>Plates you have ({unit})</Label>
+          <div className="flex flex-wrap gap-1.5">
+            {PLATE_SIZES[unit].map((p) => {
+              const on = setup.plates.includes(p);
+              return (
+                <Chip
+                  key={p}
+                  on={on}
+                  onClick={() => update({ ...setup, plates: on ? setup.plates.filter((x) => x !== p) : [...setup.plates, p] })}
+                >
+                  {p}
+                </Chip>
+              );
+            })}
           </div>
         </div>
       </div>

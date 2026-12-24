@@ -90,9 +90,8 @@ import { ExerciseThumbnail } from "./ExerciseMedia";
 import { HeartRateTimelineChart } from "./HeartRateTimelineChart";
 import { ProgressionChip } from "./ProgressionChip";
 import { MiniMuscleSilhouette, MuscleMap } from "./MuscleMap";
-import { LoadedBar } from "./LoadedBar";
 import { StartingWeightModal } from "./StartingWeightModal";
-import { isBar, loadView, useExerciseLoads } from "../../lib/exercise-load";
+import { loadView, useExerciseLoads } from "../../lib/exercise-load";
 import { findCurrentSet } from "../../lib/current-set";
 import { PlateCalculatorModal } from "./PlateCalculatorModal";
 import { PrCelebrationHost, usePrCelebration } from "./PrCelebration";
@@ -303,7 +302,7 @@ function SortableActiveExercise({
   /** Index of the set being done right now, if it is in this exercise. */
   liveSetIndex: number | null;
   onSwap: () => void;
-  onOpenPlateCalc: (weightUnitVal: number) => void;
+  onOpenPlateCalc: (weightUnitVal: number, startWeight?: number) => void;
   onOpenDetail: () => void;
 }) {
   const {
@@ -319,7 +318,7 @@ function SortableActiveExercise({
 
   const { toast } = useToast();
   const savedLoad = useExerciseLoads()[ex.exercise_id];
-  const load = loadView(ex.tracking_type === "weight_reps" ? savedLoad : undefined, ex.equipment, unit);
+  const load = loadView(ex.tracking_type === "weight_reps" ? savedLoad : undefined, unit);
   const [loadOpen, setLoadOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [restOpen, setRestOpen] = useState(false);
@@ -496,13 +495,13 @@ function SortableActiveExercise({
                     className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-ink/10"
                   >
                     <Weight className="w-3.5 h-3.5 text-ink" />
-                    {isBar(ex.equipment) ? "Bar weight" : "Starting weight"}
+                    Starting weight
                     {savedLoad && savedLoad.start_weight_kg > 0 ? ` (${load.start} ${unit})` : ""}
                   </DropdownMenu.Item>
                 )}
                 {showPlateCalc && (
                   <DropdownMenu.Item
-                    onSelect={() => onOpenPlateCalc(suggestedPlateWeight)}
+                    onSelect={() => onOpenPlateCalc(suggestedPlateWeight, load.adds ? load.start : undefined)}
                     className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-ink/10"
                   >
                     <Calculator className="w-3.5 h-3.5 text-warning" />
@@ -765,9 +764,6 @@ function SortableActiveExercise({
                       </label>
                     )}
                   </div>
-                  {load.sides > 0 && total !== null && (
-                    <LoadedBar weight={total} unit={unit} bar={load.start} sides={load.sides === 1 ? 1 : 2} shaft={isBar(ex.equipment)} />
-                  )}
                   <div className="grid grid-cols-2 gap-2">
                     <Stepper
                       label={load.adds ? `${unit} added` : unit}
@@ -996,6 +992,7 @@ export function ActiveWorkoutSheet({
     swapIndex: null,
   });
   const [plateWeight, setPlateWeight] = useState<number | null>(null);
+  const [plateStart, setPlateStart] = useState<number | undefined>(undefined);
   const [muscleSheetOpen, setMuscleSheetOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [restPickerExpanded, setRestPickerExpanded] = useState(false);
@@ -1544,7 +1541,10 @@ export function ActiveWorkoutSheet({
                                 tightTop={tightTop}
                                 tightBottom={tightBottom}
                                 onSwap={() => setPickerMode({ open: true, swapIndex: i })}
-                                onOpenPlateCalc={(val) => setPlateWeight(val)}
+                                onOpenPlateCalc={(val, start) => {
+                                  setPlateStart(start);
+                                  setPlateWeight(val);
+                                }}
                                 onOpenDetail={() => onOpenExerciseDetail(ex.exercise_id)}
                               />
                             </div>
@@ -1860,6 +1860,7 @@ export function ActiveWorkoutSheet({
       />
 
       <PlateCalculatorModal
+        startWeight={plateStart}
         open={plateWeight !== null}
         onOpenChange={(o) => !o && setPlateWeight(null)}
         initialWeight={plateWeight ?? (unit === "lb" ? 135 : 60)}

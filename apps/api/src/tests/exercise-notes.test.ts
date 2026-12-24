@@ -90,7 +90,7 @@ describe("starting weights", () => {
       ],
     });
     const url = `/api/v1/exercises/${benchId}/load`;
-    const body = { start_weight_kg: 46, plate_sides: 2, shift_past: true };
+    const body = { start_weight_kg: 46, shift_past: true };
     const first = await req("PUT", url, body);
     expect(first.statusCode).toBe(200);
     expect(first.json().sets_shifted).toBe(2);
@@ -102,12 +102,12 @@ describe("starting weights", () => {
     const detail = (await req("GET", `/api/v1/exercises/${benchId}`)).json();
     expect(detail.personal_records.heaviest_weight.value).toBe(166);
 
-    expect((await req("GET", "/api/v1/exercises/loads")).json().loads[benchId]).toEqual({ start_weight_kg: 46, plate_sides: 2 });
+    expect((await req("GET", "/api/v1/exercises/loads")).json().loads[benchId]).toEqual({ start_weight_kg: 46 });
     const other = await app.inject({ method: "GET", url: "/api/v1/exercises/loads", headers: { authorization: `Bearer ${tokenB}` } });
     expect(other.json().loads).toEqual({});
 
     // Clearing without shifting leaves history alone
-    await req("PUT", url, { start_weight_kg: 0, plate_sides: 0 });
+    await req("PUT", url, { start_weight_kg: 0 });
     expect((await req("GET", "/api/v1/exercises/loads")).json().loads).toEqual({});
     const again = (await req("GET", "/api/v1/workouts")).json().workouts.find((x: { id: string }) => x.id === wid);
     expect(again.total_volume_kg).toBe(1660);

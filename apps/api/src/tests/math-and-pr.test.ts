@@ -28,6 +28,14 @@ describe("Math utilities", () => {
     expect(brzycki1RM(50, 37)).toBe(epley1RM(50, 37));
   });
 
+  it("only uses the plates you have, even where heaviest-first would fall short", () => {
+    const r = calculatePlates(60, 20, "kg", [15, 10]);
+    expect(r.perSide).toEqual([{ plate: 10, count: 2 }]);
+    expect(r.remainder).toBe(0);
+    expect(calculatePlates(60, 20, "kg", []).remainder).toBe(40);
+    expect(calculatePlates(1000, 20, "kg").achievableWeight).toBe(1000);
+  });
+
   it("calculates barbell plates per side for kg and lb", () => {
     const resKg = calculatePlates(100, 20, "kg");
     expect(resKg.perSide).toEqual([

@@ -127,7 +127,7 @@ export const exercisesRoutes: FastifyPluginAsync = async (fastify) => {
         .where(eq(userExerciseLoads.userId, request.auth.userId));
       return {
         loads: Object.fromEntries(
-          rows.map((r) => [r.exerciseId, { start_weight_kg: r.startWeightKg, plate_sides: r.plateSides }])
+          rows.map((r) => [r.exerciseId, { start_weight_kg: r.startWeightKg }])
         ),
       };
     }
@@ -146,7 +146,6 @@ export const exercisesRoutes: FastifyPluginAsync = async (fastify) => {
         params: z.object({ id: z.string().uuid() }),
         body: z.object({
           start_weight_kg: z.number().min(0).max(1000),
-          plate_sides: z.number().int().min(0).max(2).default(0),
           shift_past: z.boolean().default(false),
         }),
       },
@@ -155,7 +154,7 @@ export const exercisesRoutes: FastifyPluginAsync = async (fastify) => {
       const db = getDb();
       const { id } = request.params;
       const userId = request.auth.userId;
-      const { plate_sides, shift_past } = request.body;
+      const { shift_past } = request.body;
       const start = Math.round(request.body.start_weight_kg * 1000) / 1000;
       const [ex] = await db
         .select({ id: exercises.id, trackingType: exercises.trackingType })
@@ -171,15 +170,15 @@ export const exercisesRoutes: FastifyPluginAsync = async (fastify) => {
         const [old] = await tx.select().from(userExerciseLoads).where(mine).limit(1);
         const delta = Math.round((start - (old?.startWeightKg ?? 0)) * 1000) / 1000;
 
-        if (start === 0 && plate_sides === 0) {
+        if (start === 0) {
           await tx.delete(userExerciseLoads).where(mine);
         } else {
           await tx
             .insert(userExerciseLoads)
-            .values({ userId, exerciseId: id, startWeightKg: start, plateSides: plate_sides })
+            .values({ userId, exerciseId: id, startWeightKg: start })
             .onConflictDoUpdate({
               target: [userExerciseLoads.userId, userExerciseLoads.exerciseId],
-              set: { startWeightKg: start, plateSides: plate_sides, updatedAt: new Date() },
+              set: { startWeightKg: start, updatedAt: new Date() },
             });
         }
         if (!shift_past || delta === 0) return 0;
@@ -237,7 +236,7 @@ export const exercisesRoutes: FastifyPluginAsync = async (fastify) => {
         if (sets.length > 0) await recalculatePersonalRecordsForExercises(tx as unknown as Database, userId, [id]);
         return sets.length;
       });
-      return { exercise_id: id, start_weight_kg: start, plate_sides, sets_shifted: shifted };
+      return { exercise_id: id, start_weight_kg: start, sets_shifted: shifted };
     }
   );
 

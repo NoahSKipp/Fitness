@@ -6,7 +6,6 @@ import {
   integer,
   jsonb,
   numeric,
-  smallint,
   pgEnum,
   pgTable,
   primaryKey,
@@ -448,7 +447,6 @@ export const userExerciseLoads = pgTable(
       .notNull()
       .references(() => exercises.id, { onDelete: "cascade" }),
     startWeightKg: numeric("start_weight_kg", { precision: 8, scale: 3, mode: "number" }).notNull(),
-    plateSides: smallint("plate_sides").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [uniqueIndex("user_exercise_loads_uq").on(table.userId, table.exerciseId)]

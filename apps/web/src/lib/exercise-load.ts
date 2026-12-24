@@ -5,8 +5,6 @@ import { apiGet } from "./api";
 
 export interface SavedLoad {
   start_weight_kg: number;
-  /** Where plates go on this equipment: 0 = don't draw them, 1 = one side, 2 = both sides. */
-  plate_sides: number;
 }
 type Loads = Record<string, SavedLoad>;
 
@@ -56,14 +54,9 @@ export function useExerciseLoads(): Loads {
   return data ?? {};
 }
 
-const BARS = new Set(["barbell", "ez_bar", "trap_bar"]);
-/** For bars people type the total including the bar; on everything else they type what they add. */
-export const isBar = (equipment: string) => BARS.has(equipment);
-
 export interface LoadView {
-  /** Machine or bar weight in the display unit. */
+  /** What the machine or bar weighs, in the display unit. */
   start: number;
-  sides: number;
   /** True when the typed number is what you add on top of `start`. */
   adds: boolean;
   /** Stored total (kg) to the number shown in the weight field. */
@@ -72,13 +65,10 @@ export interface LoadView {
   toTotalKg: (typed: number) => number;
 }
 
-export function loadView(saved: SavedLoad | undefined, equipment: string, unit: WeightUnit): LoadView {
-  const bar = isBar(equipment);
-  const startKg = saved?.start_weight_kg ?? (equipment === "barbell" ? toKg(unit === "lb" ? 45 : 20, unit) : 0);
-  const offset = !bar && saved ? startKg : 0;
+export function loadView(saved: SavedLoad | undefined, unit: WeightUnit): LoadView {
+  const offset = saved?.start_weight_kg ?? 0;
   return {
-    start: formatWeight(startKg, unit),
-    sides: bar ? (startKg > 0 ? 2 : 0) : saved?.plate_sides ?? 0,
+    start: formatWeight(offset, unit),
     adds: offset > 0,
     show: (kg) => formatWeight(Math.max(0, kg - offset), unit),
     toTotalKg: (typed) => Math.round((toKg(typed, unit) + offset) * 1000) / 1000,

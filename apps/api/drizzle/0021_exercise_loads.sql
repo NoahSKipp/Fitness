@@ -3,7 +3,6 @@ CREATE TABLE IF NOT EXISTS "user_exercise_loads" (
   "user_id" uuid NOT NULL,
   "exercise_id" uuid NOT NULL,
   "start_weight_kg" numeric(8, 3) NOT NULL,
-  "plate_sides" smallint DEFAULT 0 NOT NULL,
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "user_exercise_loads_uq" ON "user_exercise_loads" USING btree ("user_id","exercise_id");--> statement-breakpoint

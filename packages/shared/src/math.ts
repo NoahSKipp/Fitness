@@ -116,17 +116,30 @@ export function calculatePlates(
 ): PlateCalculationResult {
   const plates = (availablePlates ?? STANDARD_PLATES[unit]).slice().sort((a, b) => b - a);
   const safeTarget = Math.max(barWeight, Number.isFinite(targetWeight) ? targetWeight : barWeight);
-  let remainingPerSide = (safeTarget - barWeight) / 2;
-  const perSide: PlateCount[] = [];
-
-  for (const plate of plates) {
-    if (plate <= 0) continue;
-    const count = Math.floor((remainingPerSide + 1e-6) / plate);
-    if (count > 0) {
-      perSide.push({ plate, count });
-      remainingPerSide = Math.max(0, remainingPerSide - count * plate);
+  // Closest load at or under the target with the fewest plates, in steps of 0.25. Taking the
+  // heaviest plate first would miss loads such as 10 + 10 when only 15s and 10s are available.
+  const STEP = 0.25;
+  const goal = Math.min(4000, Math.floor((safeTarget - barWeight) / 2 / STEP + 1e-6));
+  const sizes = plates.filter((p) => p > 0 && Number.isInteger(p / STEP));
+  const fewest = new Array<number>(goal + 1).fill(Infinity);
+  const last = new Array<number>(goal + 1).fill(0);
+  fewest[0] = 0;
+  for (let w = 1; w <= goal; w++) {
+    for (const plate of sizes) {
+      const from = w - plate / STEP;
+      if (from >= 0 && fewest[from] + 1 < fewest[w]) {
+        fewest[w] = fewest[from] + 1;
+        last[w] = plate;
+      }
     }
   }
+  let best = goal;
+  while (best > 0 && fewest[best] === Infinity) best--;
+  const counts = new Map<number, number>();
+  for (let w = best; w > 0; w -= last[w] / STEP) counts.set(last[w], (counts.get(last[w]) ?? 0) + 1);
+  const perSide: PlateCount[] = sizes
+    .filter((plate) => counts.has(plate))
+    .map((plate) => ({ plate, count: counts.get(plate) as number }));
 
   const perSideTotal = round2(perSide.reduce((sum, p) => sum + p.plate * p.count, 0));
   const achievableWeight = round2(barWeight + perSideTotal * 2);

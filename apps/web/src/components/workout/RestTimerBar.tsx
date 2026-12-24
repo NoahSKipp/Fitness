@@ -43,7 +43,7 @@ export function RestTimerBar() {
   const ghost = ex && cur ? ex.previous_sets[cur.setIndex] : null;
   const kg = set?.weight_kg ?? ghost?.weight_kg ?? null;
   const reps = set?.reps ?? ghost?.reps ?? null;
-  const load = ex ? loadView(loads[ex.exercise_id], ex.equipment, unit) : null;
+  const load = ex ? loadView(loads[ex.exercise_id], unit) : null;
   const next = ex && load
     ? `Next: ${ex.exercise_name}${kg !== null && reps !== null ? `, ${load.adds ? "+" : ""}${load.show(kg)} ${unit} × ${reps}` : ""}`
     : null;
