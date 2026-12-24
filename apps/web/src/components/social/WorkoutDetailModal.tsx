@@ -6,6 +6,7 @@ import { Modal } from "../ui/primitives";
 import { cardFromPost } from "../../lib/share-card";
 import { ShareCardModal } from "./ShareCardModal";
 import { ExerciseThumbnail } from "../workout/ExerciseMedia";
+import { PrLine } from "../workout/PrLine";
 import { SetTypeMark } from "../workout/SetTypeMark";
 import { HeartRateTimelineChart } from "../workout/HeartRateTimelineChart";
 
@@ -176,7 +177,10 @@ export function WorkoutDetailModal({
             <div key={`${ex.exercise_id}-${i}`} className="border-t border-ink/[0.06] first:border-t-0 pt-4">
               <div className="flex items-center gap-3 px-4">
                 <ExerciseThumbnail name={ex.name} imageUrls={ex.image_urls} className="w-10 h-10 rounded-full" />
-                <div className="text-base font-semibold text-ink-soft">{ex.name}</div>
+                <div className="min-w-0">
+                  <div className="text-base font-semibold text-ink-soft">{ex.name}</div>
+                  <PrLine prs={ex.prs} unit={unit} className="mt-0.5" />
+                </div>
               </div>
               {ex.notes && (
                 <div className="flex gap-2 px-4 mt-2 text-sm text-ink-muted">
@@ -205,6 +209,7 @@ export function WorkoutDetailModal({
                       <span className="text-ink tabular-nums">
                         {setValue(s, unit)}
                         {s.rpe ? <span className="ml-2 text-xs text-ink-faint">RPE {s.rpe}</span> : null}
+                        <PrLine prs={s.prs} unit={unit} className="mt-0.5" />
                       </span>
                     </div>
                   ))

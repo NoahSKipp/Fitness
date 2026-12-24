@@ -239,12 +239,28 @@ async function enrichPosts(
     }
 
     const prRows = await db
-      .select({ workoutId: personalRecords.workoutId })
+      .select({
+        workoutId: personalRecords.workoutId,
+        exerciseId: personalRecords.exerciseId,
+        setId: personalRecords.workoutSetId,
+        recordType: personalRecords.recordType,
+        value: personalRecords.value,
+      })
       .from(personalRecords)
       .where(inArray(personalRecords.workoutId, workoutIds));
     const prCountMap = new Map<string, number>();
+    type PrMark = { record_type: (typeof prRows)[number]["recordType"]; value: number };
+    // Records belong to the set that broke them; total volume belongs to the whole exercise
+    const prsByOwner = new Map<string, PrMark[]>();
+    const takePrs = (key: string) => {
+      const marks = prsByOwner.get(key) ?? [];
+      prsByOwner.delete(key);
+      return marks;
+    };
     for (const pr of prRows) {
       prCountMap.set(pr.workoutId, (prCountMap.get(pr.workoutId) ?? 0) + 1);
+      const owner = pr.setId ?? `${pr.workoutId}:${pr.exerciseId}`;
+      prsByOwner.set(owner, [...(prsByOwner.get(owner) ?? []), { record_type: pr.recordType, value: pr.value }]);
     }
 
     const weRows = await db
@@ -289,6 +305,7 @@ async function enrichPosts(
         sets_count: number;
         best_set_label: string;
         notes: string | null;
+        prs: PrMark[];
         sets: Array<{
           set_type: string;
           weight_kg: number | null;
@@ -296,6 +313,7 @@ async function enrichPosts(
           distance_km: number | null;
           duration_seconds: number | null;
           rpe: number | null;
+          prs: PrMark[];
         }>;
       }>
     >();
@@ -340,6 +358,7 @@ async function enrichPosts(
         sets_count: working.length,
         best_set_label: bestLabel,
         notes: we.notes ?? null,
+        prs: takePrs(`${we.workoutId}:${we.exerciseId}`),
         sets: [...working]
           .sort((a, b) => a.setIndex - b.setIndex)
           .map((s) => ({
@@ -349,6 +368,7 @@ async function enrichPosts(
             distance_km: s.distanceKm ?? null,
             duration_seconds: s.durationSeconds ?? null,
             rpe: s.rpe ?? null,
+            prs: takePrs(s.id),
           })),
       });
       exByWorkout.set(we.workoutId, list);

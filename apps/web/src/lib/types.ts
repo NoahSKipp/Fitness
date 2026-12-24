@@ -454,7 +454,11 @@ export interface SocialPostExercise {
     distance_km: number | null;
     duration_seconds: number | null;
     rpe: number | null;
+    /** Records this set broke. Missing from servers before 0.49.0. */
+    prs?: Array<Pick<PersonalRecord, "record_type" | "value">>;
   }>;
+  /** Records of the whole exercise (total volume). */
+  prs?: Array<Pick<PersonalRecord, "record_type" | "value">>;
 }
 
 export interface SocialPost {

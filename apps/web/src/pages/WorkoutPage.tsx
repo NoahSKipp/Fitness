@@ -1,3 +1,4 @@
+import { PrLine } from "../components/workout/PrLine";
 import { SetTypeMark, setTypeCls } from "../components/workout/SetTypeMark";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1010,6 +1011,12 @@ export function WorkoutPage({
                                 {e.sets.length} set{e.sets.length === 1 ? "" : "s"}
                               </span>
                             </div>
+                            {w.exercises.find((x) => x.exercise_id === e.exercise_id) === e && (
+                              <PrLine
+                                prs={w.personal_records.filter((p) => !p.workout_set_id && p.exercise_id === e.exercise_id)}
+                                unit={unit}
+                              />
+                            )}
                             {e.notes && (
                               <p className="text-xs text-ink-muted italic">{e.notes}</p>
                             )}
@@ -1040,7 +1047,14 @@ export function WorkoutPage({
                                     >
                                       <SetTypeMark type={s.set_type} number={workingNum} className="h-3.5 w-3.5" />
                                     </span>
-                                    <span className="text-ink-soft">{metricText}</span>
+                                    <div className="text-ink-soft">
+                                      {metricText}
+                                      <PrLine
+                                        prs={w.personal_records.filter((p) => s.id && p.workout_set_id === s.id)}
+                                        unit={unit}
+                                        className="mt-0.5 font-sans"
+                                      />
+                                    </div>
                                     <span className="text-xs text-ink-faint">
                                       {s.rpe !== null ? `RPE ${s.rpe}` : ""}
                                     </span>

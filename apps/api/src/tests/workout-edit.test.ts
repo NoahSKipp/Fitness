@@ -241,3 +241,34 @@ describe("routine cues", () => {
     expect(sum.json().pr_count).toBe(sum.json().recent_prs.length);
   });
 });
+
+describe("records on feed posts", () => {
+  it("names the records on the set that broke them, total volume on the exercise", async () => {
+    const token = await register("prs");
+    const auth = { authorization: `Bearer ${token}` };
+    const start = await app.inject({ method: "POST", url: "/api/v1/workouts/active", headers: auth, payload: { title: "PR day" } });
+    const set = (i: number, type: string, kg: number, reps: number) => ({
+      set_index: i, set_type: type, weight_kg: kg, reps, is_completed: true,
+    });
+    const fin = await app.inject({
+      method: "POST",
+      url: `/api/v1/workouts/active/${start.json().workout.id}/finish`,
+      headers: auth,
+      payload: {
+        title: "PR day",
+        duration_seconds: 1800,
+        exercises: [{ exercise_id: benchId, sets: [set(0, "warmup", 60, 5), set(1, "normal", 100, 5), set(2, "normal", 80, 12)] }],
+      },
+    });
+    expect(fin.statusCode).toBe(200);
+    const feed = await app.inject({ method: "GET", url: "/api/v1/social/feed?scope=mine", headers: auth });
+    const w = feed.json().posts[0].workout;
+    const ex = w.exercises[0];
+    const types = (l: Array<{ record_type: string }>) => l.map((p) => p.record_type).sort();
+    expect(types(ex.sets[0].prs)).toEqual([]);
+    expect(types(ex.sets[1].prs)).toEqual(["best_1rm", "heaviest_weight"]);
+    expect(types(ex.sets[2].prs)).toEqual(["best_set_volume"]);
+    expect(types(ex.prs)).toEqual(["best_session_volume"]);
+    expect(w.pr_count).toBe(4);
+  });
+});
