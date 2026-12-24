@@ -1,9 +1,10 @@
 import crypto from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb } from "../db/client.js";
 import { users } from "../db/schema.js";
 import { exchangeOidcCode, type AuthentikError } from "./authentik.js";
 import type { AuthMethods } from "./auth-methods.js";
+import { newAccountIsAdmin } from "./admin-rights.js";
 import { createUser } from "./new-user.js";
 
 export const GOOGLE_ISSUER = "https://accounts.google.com";
@@ -49,7 +50,7 @@ export async function googleProfile(
 /** Finds the person's account or, when registration is on, creates one. */
 export async function signInWithGoogle(
   profile: GoogleProfile,
-  opts: { canRegister: boolean; isAdminEmail: (email: string) => boolean; username: (name: string, email: string) => Promise<string> }
+  opts: { canRegister: boolean; username: (name: string, email: string) => Promise<string> }
 ): Promise<typeof users.$inferSelect> {
   const db = getDb();
   const [known] = await db.select().from(users).where(eq(users.googleSubject, profile.sub)).limit(1);
@@ -66,7 +67,6 @@ export async function signInWithGoogle(
   }
   if (!opts.canRegister) throw authError("No account is connected to this Google account, and new sign-ups with Google are turned off.");
 
-  const [{ cnt }] = await db.select({ cnt: sql<number>`count(*)::int` }).from(users);
   return createUser({
     email: profile.email,
     // Not a hash, so no password ever matches
@@ -75,6 +75,6 @@ export async function signInWithGoogle(
     googleSubject: profile.sub,
     displayName: profile.displayName,
     username: await opts.username(profile.displayName, profile.email),
-    isAdmin: cnt === 0 || opts.isAdminEmail(profile.email),
+    isAdmin: await newAccountIsAdmin(profile.email, true),
   });
 }

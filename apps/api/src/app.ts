@@ -1,7 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import cookie from "@fastify/cookie";
 import jwt from "@fastify/jwt";
@@ -16,6 +16,7 @@ import {
 } from "fastify-type-provider-zod";
 import { getConfig } from "./config.js";
 import { authPlugin } from "./plugins/auth.js";
+import { securityPlugin } from "./plugins/security.js";
 import { errorHandlerPlugin } from "./plugins/error-handler.js";
 import { healthRoutes } from "./routes/health.js";
 import { authRoutes } from "./routes/auth.js";
@@ -44,20 +45,42 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export async function buildApp(options?: { logger?: boolean }): Promise<FastifyInstance> {
   const cfg = getConfig();
   const app = Fastify({
-    logger: options?.logger ?? cfg.NODE_ENV !== "test",
-    bodyLimit: 12 * 1024 * 1024, // 12 MB for base64 meal photos
+    logger: (options?.logger ?? cfg.NODE_ENV !== "test") && {
+      serializers: {
+        // Sign-in addresses carry one-time codes, which do not belong in a log
+        req: (r: FastifyRequest) => ({
+          method: r.method,
+          url: r.url.startsWith("/api/v1/auth/") ? r.url.split("?")[0] : r.url,
+          remoteAddress: r.ip,
+        }),
+      },
+    },
+    trustProxy: cfg.TRUST_PROXY === "none" ? false : cfg.TRUST_PROXY.split(",").map((s) => s.trim()),
+    bodyLimit: 4 * 1024 * 1024, // photos and long workouts; imports and meal photos allow more
   });
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
+  // Serve built frontend PWA if present
+  const webDistCandidates = [
+    path.resolve(__dirname, "../../web/dist"),
+    path.resolve(__dirname, "../../../web/dist"),
+    path.resolve(process.cwd(), "apps/web/dist"),
+  ];
+  const webDist = webDistCandidates.find((p) => fs.existsSync(path.join(p, "index.html")));
+
   await app.register(errorHandlerPlugin);
+  await app.register(securityPlugin, {
+    indexHtml: webDist ? fs.readFileSync(path.join(webDist, "index.html"), "utf8") : undefined,
+  });
 
   await app.register(cors, {
-    origin: cfg.CORS_ORIGIN === "*" ? true : cfg.CORS_ORIGIN.split(",").map((s) => s.trim()),
+    origin: cfg.CORS_ORIGIN === "*" ? "*" : cfg.CORS_ORIGIN.split(",").map((s) => s.trim()),
     methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"],
-    credentials: true,
+    // Never let just any website use the sign-in cookie
+    credentials: cfg.CORS_ORIGIN !== "*",
   });
 
   await app.register(cookie);
@@ -154,14 +177,6 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
   await app.register(rankRoutes, { prefix: "/api/v1/ranks" });
   await app.register(adminAuthRoutes, { prefix: "/api/v1/admin/auth" });
   await app.register(adminFoodsRoutes, { prefix: "/api/v1/admin/food-databases" });
-
-  // Serve built frontend PWA if present
-  const webDistCandidates = [
-    path.resolve(__dirname, "../../web/dist"),
-    path.resolve(__dirname, "../../../web/dist"),
-    path.resolve(process.cwd(), "apps/web/dist"),
-  ];
-  const webDist = webDistCandidates.find((p) => fs.existsSync(path.join(p, "index.html")));
 
   if (webDist) {
     await app.register(fastifyStatic, {

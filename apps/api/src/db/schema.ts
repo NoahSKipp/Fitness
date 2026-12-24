@@ -106,6 +106,8 @@ export const users = pgTable(
     oidcSubject: text("oidc_subject"),
     /** Google's id of the connected Google account. */
     googleSubject: text("google_subject"),
+    /** Part of every session token; raising it signs the person out everywhere. */
+    sessionVersion: integer("session_version").notNull().default(0),
     displayName: text("display_name").notNull(),
     username: text("username"),
     bio: text("bio"),
@@ -279,6 +281,20 @@ export const foods = pgTable(
     index("foods_user_idx").on(table.userId),
     index("foods_name_idx").on(table.name),
   ]
+);
+
+/** Favorites among the shared foods; for own foods the flag on the food itself counts. */
+export const foodFavorites = pgTable(
+  "food_favorites",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    foodId: uuid("food_id")
+      .notNull()
+      .references(() => foods.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ name: "food_favorites_pk", columns: [table.userId, table.foodId] })]
 );
 
 export const recipes = pgTable(

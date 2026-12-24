@@ -403,7 +403,9 @@ export async function searchLocalFoods(
     .select()
     .from(foods)
     .where(and(...conditions))
-    .orderBy(desc(foods.isFavorite), desc(startsWith), sql`length(${foods.name})`, desc(foods.updatedAt))
+    .orderBy(
+      desc(sql`(${foods.isFavorite} OR EXISTS (SELECT 1 FROM food_favorites ff WHERE ff.food_id = "foods"."id" AND ff.user_id = ${userId}))`),
+      desc(startsWith), sql`length(${foods.name})`, desc(foods.updatedAt))
     .limit(60);
 }
 

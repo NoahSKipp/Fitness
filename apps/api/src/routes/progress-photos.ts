@@ -1,8 +1,9 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/client.js";
+import { limit } from "../services/rate-limit.js";
 import { progressPhotos } from "../db/schema.js";
 
 function serialize(r: typeof progressPhotos.$inferSelect, withImage: boolean) {
@@ -23,7 +24,7 @@ export const progressPhotoRoutes: FastifyPluginAsync = async (fastify) => {
   app.get(
     "/",
     {
-      preHandler: [app.authenticate(["metrics:read"])],
+      preHandler: [app.authenticate(["metrics:read"]), limit("photos", 30, 1)],
       schema: {
         tags: ["Metrics"],
         summary: "List progress photos (newest first)",
@@ -45,7 +46,7 @@ export const progressPhotoRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/",
     {
-      preHandler: [app.authenticate(["metrics:write"])],
+      preHandler: [app.authenticate(["metrics:write"]), limit("photo-upload", 60, 60)],
       schema: {
         tags: ["Metrics"],
         summary: "Add a progress photo (client-resized JPEG/PNG/WebP data URL)",
@@ -64,6 +65,13 @@ export const progressPhotoRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request, reply) => {
       const b = request.body;
+      const [{ n }] = await getDb()
+        .select({ n: sql<number>`count(*)::int` })
+        .from(progressPhotos)
+        .where(eq(progressPhotos.userId, request.auth.userId));
+      if (n >= 1000) {
+        return reply.code(409).send({ error: "too_many_photos", message: "You have 1,000 progress photos. Delete some to add new ones." });
+      }
       const [created] = await getDb()
         .insert(progressPhotos)
         .values({

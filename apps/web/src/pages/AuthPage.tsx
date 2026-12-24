@@ -9,7 +9,7 @@ import {
   setServerUrl,
   testServerConnection,
 } from "../lib/platform";
-import { openAuthPath } from "../lib/external-auth";
+import { startExternalLogin } from "../lib/external-auth";
 import { GoogleIcon } from "../components/ui/GoogleIcon";
 import { Button, Card, Input, Label, useToast } from "../components/ui/primitives";
 import { BrandLogo, BrandWordmark } from "../components/ui/BrandMark";
@@ -78,7 +78,7 @@ export function AuthPage() {
       setError("Connect to your Anvil server URL above first.");
       return;
     }
-    await openAuthPath(path);
+    await startExternalLogin(path);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

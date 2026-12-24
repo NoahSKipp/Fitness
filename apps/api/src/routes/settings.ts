@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { UpdateAiSettingsSchema } from "@anvil/shared";
+import { limit } from "../services/rate-limit.js";
 import { getDb } from "../db/client.js";
 import {
   diagnoseHevy,
@@ -15,7 +16,9 @@ import {
 import { serverSettings, userAiSettings, users, workouts } from "../db/schema.js";
 import { decryptSecret, encryptSecret, maskSecret } from "../services/crypto.js";
 import {
+  KNOWN_AI_HOSTS,
   getServerAiSetting,
+  mayUseAiUrl,
   resolveServerAiConfigFromSources,
   resolveUserAiConfig,
   type StoredServerAiConfig,
@@ -66,7 +69,7 @@ async function buildAiSettingsPayload(userId: string) {
     server_source: serverResolved.serverSource,
     server_provider: serverResolved.provider,
     server_model: serverResolved.model,
-    server_base_url: serverStored?.baseUrl ?? null,
+    server_base_url: isAdmin ? serverStored?.baseUrl ?? null : null,
     server_api_key_preview: isAdmin ? maskEncrypted(serverStored?.apiKeyEncrypted) : null,
     effective_provider: resolved.provider,
     effective_model: resolved.model,
@@ -122,7 +125,7 @@ export const settingsRoutes: FastifyPluginAsync = async (fastify) => {
   app.put(
     "/hevy",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("hevy", 30, 10)],
       schema: {
         tags: ["Settings"],
         summary: "Turn Hevy crossposting on or off and store the user's Hevy API key",
@@ -160,7 +163,7 @@ export const settingsRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/hevy/test",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("hevy", 30, 10)],
       schema: { tags: ["Settings"], summary: "Check the stored Hevy API key against Hevy", security: [{ bearerAuth: [] }] },
     },
     async (request, reply) => {
@@ -200,13 +203,20 @@ export const settingsRoutes: FastifyPluginAsync = async (fastify) => {
         body: UpdateAiSettingsSchema,
       },
     },
-    async (request) => {
+    async (request, reply) => {
       const db = getDb();
       const body = request.body;
 
       if (body.use_server_default) {
         await db.delete(userAiSettings).where(eq(userAiSettings.userId, request.auth.userId));
         return buildAiSettingsPayload(request.auth.userId);
+      }
+
+      if (!(await mayUseAiUrl(db, request.auth.userId, body.base_url))) {
+        return reply.code(403).send({
+          error: "ai_url_not_allowed",
+          message: `Only administrators can use this address. You can use ${KNOWN_AI_HOSTS.join(", ")} with your own key.`,
+        });
       }
 
       const [existing] = await db

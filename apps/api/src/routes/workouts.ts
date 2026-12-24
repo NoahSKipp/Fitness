@@ -47,7 +47,8 @@ import {
   buildExerciseTimeline,
   computeHeartRateSummary,
 } from "../services/workout-telemetry.js";
-import { hydrateRoutines } from "./routines.js";
+import { hydrateRoutines, ownFolderId } from "./routines.js";
+import { limit } from "../services/rate-limit.js";
 
 async function resolveWorkoutExerciseIds(
   db: Database,
@@ -371,7 +372,8 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/import/hevy",
     {
-      preHandler: [app.authenticate(["workouts:write"])],
+      bodyLimit: 12 * 1024 * 1024,
+      preHandler: [app.authenticate(["workouts:write"]), limit("import", 30, 60)],
       schema: {
         tags: ["Workouts", "Import/Export"],
         summary: "Import workouts from a Hevy 14-column CSV export (multi-locale, idempotent)",
@@ -434,7 +436,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/import/hevy-api",
     {
-      preHandler: [app.authenticate(["workouts:write"])],
+      preHandler: [app.authenticate(["workouts:write"]), limit("import", 30, 60)],
       schema: {
         tags: ["Workouts", "Import/Export"],
         summary: "Import the full workout history from the Hevy API (needs the user's Hevy PRO API key; never stored)",
@@ -1245,6 +1247,14 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       const db = getDb();
       const b = request.body;
+      if (b.routine_id) {
+        const [mine] = await db
+          .select({ id: routines.id })
+          .from(routines)
+          .where(and(eq(routines.id, b.routine_id), eq(routines.userId, request.auth.userId)))
+          .limit(1);
+        if (!mine) return reply.code(404).send({ error: "not_found", message: "Routine not found." });
+      }
       const exMap = await resolveWorkoutExerciseIds(db, request.auth.userId, b.exercises);
 
       const startTime = b.start_time ? new Date(b.start_time) : new Date();
@@ -1340,6 +1350,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request, reply) => {
       const db = getDb();
+      if (request.body?.folder_id) await ownFolderId(db, request.auth.userId, request.body.folder_id);
       const created = await createRoutineFromWorkout(
         db,
         request.auth.userId,
@@ -1510,7 +1521,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/:id/hevy-sync",
     {
-      preHandler: [app.authenticate(["workouts:write"])],
+      preHandler: [app.authenticate(["workouts:write"]), limit("hevy", 30, 10)],
       schema: {
         tags: ["Workouts"],
         summary: "Send (or re-send) a completed workout to the user's Hevy account",

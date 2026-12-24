@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { AiParsedItemSchema, type AiParsedItem, type AiProvider } from "@anvil/shared";
 import type { Database } from "../db/client.js";
-import { serverSettings, userAiSettings } from "../db/schema.js";
+import { serverSettings, userAiSettings, users } from "../db/schema.js";
 import { getConfig } from "../config.js";
 import { decryptSecret } from "./crypto.js";
 
@@ -155,7 +155,7 @@ export async function resolveUserAiConfig(
     .where(eq(userAiSettings.userId, userId))
     .limit(1);
 
-  if (row) {
+  if (row && (await mayUseAiUrl(db, userId, row.baseUrl))) {
     const provider: AiProvider = row.provider;
     let apiKey = "";
     if (row.apiKeyEncrypted) {
@@ -202,6 +202,33 @@ export async function resolveUserAiConfig(
         ? "server_env"
         : "none",
   };
+}
+
+/** Public providers everyone may use with their own key. */
+export const KNOWN_AI_HOSTS = [
+  "api.openai.com",
+  "openrouter.ai",
+  "api.groq.com",
+  "api.mistral.ai",
+  "api.deepseek.com",
+  "api.together.xyz",
+  "generativelanguage.googleapis.com",
+];
+
+/**
+ * The server itself calls this address, so a free choice would let anyone reach into the network
+ * it runs in (databases, routers, cloud metadata). Only administrators get that.
+ */
+export async function mayUseAiUrl(db: Database, userId: string, raw: string | null | undefined): Promise<boolean> {
+  if (!raw?.trim() || getConfig().ALLOW_USER_AI_URLS) return true;
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol === "https:" && !u.port && !u.username && KNOWN_AI_HOSTS.includes(u.hostname)) return true;
+  } catch {
+    return false;
+  }
+  const [user] = await db.select({ isAdmin: users.isAdmin }).from(users).where(eq(users.id, userId)).limit(1);
+  return Boolean(user?.isAdmin);
 }
 
 function extractJsonText(raw: string): string {
@@ -251,7 +278,7 @@ export async function parseMealWithAi(
     throw err;
   }
 
-  const transport: AiTransport = customTransport ?? ((url, init) => fetch(url, init));
+  const transport: AiTransport = customTransport ?? ((url, init) => fetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(90_000) }));
   const userPrompt = input.text?.trim()
     ? `Analyze this meal and return JSON items:\n${input.text.trim()}`
     : "Identify all foods in this meal photo, estimate portions, and return JSON items.";

@@ -3,12 +3,14 @@ import { closeDb } from "./db/client.js";
 import { runMigrations } from "./db/migrate.js";
 import { seedDatabase } from "./db/seed.js";
 import { buildApp } from "./app.js";
+import { secureStartup } from "./services/startup-checks.js";
 
 async function start() {
-  const cfg = getConfig();
 
   console.log("Running database migrations...");
   await runMigrations();
+  await secureStartup();
+  const cfg = getConfig();
 
   console.log("Ensuring exercise library & staple foods are seeded...");
   const seedStats = await seedDatabase();

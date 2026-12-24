@@ -29,6 +29,8 @@ import {
   waterLogs,
   workouts,
 } from "../db/schema.js";
+import { getConfig } from "../config.js";
+import { hit, limit } from "../services/rate-limit.js";
 import { getBlockedPeerIds } from "../services/moderation.js";
 import { parseMealWithAi, resolveUserAiConfig } from "../services/ai-meal-parser.js";
 
@@ -238,12 +240,17 @@ async function friendNutritionDay(db: Database, userId: string, date: string) {
 }
 
 async function sharingFriends(db: Database, me: string) {
-  // People I follow (accepted) who opted in to share their nutrition
+  // Only people who follow each other: following a public profile alone needs nobody's consent
   const rel = await db
     .select()
     .from(friendships)
     .where(and(eq(friendships.status, "accepted"), eq(friendships.requesterId, me)));
-  const ids = rel.map((r) => r.addresseeId);
+  const back = await db
+    .select({ id: friendships.requesterId })
+    .from(friendships)
+    .where(and(eq(friendships.status, "accepted"), eq(friendships.addresseeId, me)));
+  const followers = new Set(back.map((r) => r.id));
+  const ids = rel.map((r) => r.addresseeId).filter((id) => followers.has(id));
   if (ids.length === 0) return [];
   const blocked = new Set(await getBlockedPeerIds(me));
   const rows = await db
@@ -908,7 +915,8 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/ai-parse",
     {
-      preHandler: [app.authenticate(["nutrition:write"])],
+      bodyLimit: 15 * 1024 * 1024,
+      preHandler: [app.authenticate(["nutrition:write"]), limit("ai", 15, 1)],
       schema: {
         tags: ["Nutrition", "AI"],
         summary: "Parse meal text or photo into structured editable macro entries",
@@ -970,6 +978,13 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
 
       const db = getDb();
       const aiConfig = await resolveUserAiConfig(db, request.auth.userId);
+      const daily = getConfig().AI_DAILY_LIMIT;
+      if (aiConfig.source !== "user" && hit(`ai-day:${request.auth.userId}`, daily, 24 * 60)) {
+        return reply.code(429).send({
+          error: "ai_daily_limit",
+          message: `You have reached today's limit of ${daily} AI meals. Add your own AI key in Settings for more.`,
+        });
+      }
       const result = await parseMealWithAi(aiConfig, {
         text,
         imageBase64,

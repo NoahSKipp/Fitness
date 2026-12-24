@@ -12,6 +12,11 @@ import {
 export const AppModeSchema = z.enum(["full", "workout", "nutrition"]);
 export type AppMode = z.infer<typeof AppModeSchema>;
 
+/** Photos are sent as data, never as an address: a link would tell its owner who looked at it. */
+export const PhotoDataUrlSchema = z
+  .string()
+  .regex(/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/, "Photo must be a JPEG, PNG, WebP or GIF image.");
+
 export const RegisterSchema = z.object({
   email: z.email().max(255),
   password: z.string().min(8).max(128),
@@ -66,7 +71,7 @@ export const UpdateProfileSchema = z.object({
     .regex(/^[a-zA-Z0-9_.-]{3,30}$/, "Username must be 3-30 characters (letters, numbers, _, ., -)")
     .optional(),
   bio: z.string().max(400).nullable().optional(),
-  avatar_url: z.string().max(600_000).nullable().optional(),
+  avatar_url: z.union([z.literal(""), PhotoDataUrlSchema.max(600_000)]).nullable().optional(),
   is_private: z.boolean().optional(),
   share_nutrition: z.boolean().optional(),
   dashboard_layout: z.array(DashboardWidgetItemSchema).max(20).nullable().optional(),
@@ -131,8 +136,8 @@ export const AuthResponseSchema = z.object({
 
 export const CreateApiKeySchema = z.object({
   name: z.string().min(1).max(100),
-  scopes: z.array(ApiKeyScopeSchema).min(1),
-  expires_at: z.string().nullable().optional(),
+  scopes: z.array(ApiKeyScopeSchema).min(1).max(50),
+  expires_at: z.string().max(40).nullable().optional(),
 });
 
 export const ApiKeySchema = z.object({

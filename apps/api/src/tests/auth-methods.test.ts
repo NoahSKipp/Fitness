@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { eq, like } from "drizzle-orm";
@@ -13,6 +14,9 @@ const tag = `am-${Date.now()}`;
 const mail = (name: string) => `${tag}-${name}@anvil.local`;
 const password = "StrongPassword123!";
 const B = "/api/v1/auth";
+const verifier = "v".repeat(43);
+const challenge = createHash("sha256").update(verifier).digest("base64url");
+const START = `${B}/google/start?challenge=${challenge}`;
 let app: FastifyInstance;
 let claims: Record<string, unknown> = {};
 let admin = { id: "", auth: { Authorization: "" } };
@@ -31,7 +35,7 @@ async function person(name: string) {
   return { id: r.json().user.id as string, auth: { Authorization: `Bearer ${r.json().token}` } };
 }
 /** Goes to Google and back; `cookie` false is another browser than the one that started. */
-async function viaGoogle(who: Record<string, unknown>, start = `${B}/google/start`, cookie = true) {
+async function viaGoogle(who: Record<string, unknown>, start = START, cookie = true) {
   claims = who;
   const s = await app.inject({ url: start });
   const to = new URL(String(s.headers.location));
@@ -39,9 +43,15 @@ async function viaGoogle(who: Record<string, unknown>, start = `${B}/google/star
   expect(to.searchParams.get("redirect_uri")).toBe("https://fit.test/api/v1/auth/google/callback");
   const c = s.cookies.find((x) => x.name === "anvil_oauth")!;
   expect(c).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
-  return hash(
+  const back = hash(
     await app.inject({ url: `${B}/google/callback?code=x&state=${to.searchParams.get("state")}`, cookies: cookie ? { anvil_oauth: c.value } : {} })
   );
+  const code = back.get("auth_code");
+  if (code) {
+    expect((await post("/exchange", { code, verifier: "w".repeat(43) })).statusCode).toBe(401);
+    back.set("auth_token", (await post("/exchange", { code, verifier })).json().token);
+  }
+  return back;
 }
 
 beforeAll(async () => {
@@ -91,6 +101,10 @@ describe("Google sign-in", () => {
     expect(other.get("auth_token")).toBeNull();
     expect(other.get("auth_error")).toMatch(/expired/);
     expect((await app.inject({ method: "DELETE", url: `${B}/google/link`, headers: { Authorization: `Bearer ${first.get("auth_token")}` } })).statusCode).toBe(409);
+  });
+
+  it("sends old apps without a challenge away instead of putting a session into the address", async () => {
+    expect(hash(await app.inject({ url: `${B}/google/start` })).get("auth_error")).toMatch(/update the app/);
   });
 
   it("does not trust unconfirmed addresses or tokens for another app", async () => {
@@ -147,7 +161,7 @@ describe("sign-in methods", () => {
     expect((await viaGoogle(google("nora"))).get("auth_error")).toMatch(/turned off/);
     expect((await viaGoogle(google("gina"))).get("auth_token")).toBeTruthy();
     await put({ google: { login: false } });
-    expect(hash(await app.inject({ url: `${B}/google/start` })).get("auth_error")).toMatch(/not turned on/);
+    expect(hash(await app.inject({ url: START })).get("auth_error")).toMatch(/not turned on/);
   });
 
   it("sends people to Authentik's own sign-up page and back", async () => {

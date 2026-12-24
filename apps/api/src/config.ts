@@ -35,6 +35,15 @@ const EnvSchema = z.object({
   PUBLIC_BASE_URL: z.string().default(""),
   // true when Anvil is run as a service for others: leaves out Authentik, which is meant for self-hosting
   HOSTED_SERVICE: boolEnv("false"),
+  // Reverse proxies allowed to tell us the visitor's address: private networks by default,
+  // else a comma-separated list of addresses or ranges, or "none"
+  TRUST_PROXY: z.string().default("loopback,linklocal,uniquelocal"),
+  RATE_LIMIT: boolEnv("true"),
+  // Meals each person may have analyzed per day with the server's own AI key
+  AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(100),
+  // Lets everyone, not only administrators, point the server at an AI address of their choice.
+  // Only for servers where you know every user: it gives them access to your network.
+  ALLOW_USER_AI_URLS: boolEnv("false"),
   // Can also be entered by an administrator in the app
   GOOGLE_CLIENT_ID: z.string().default(""),
   GOOGLE_CLIENT_SECRET: z.string().default(""),

@@ -72,7 +72,7 @@ describe("Anvil v0.3.0 Features", () => {
       expect(preflight.statusCode).toBe(204);
       const allowMethods = String(preflight.headers["access-control-allow-methods"] ?? "");
       expect(allowMethods).toContain(method);
-      expect(preflight.headers["access-control-allow-origin"]).toBe("https://localhost");
+      expect(preflight.headers["access-control-allow-origin"]).toBe("*");
     }
   });
 

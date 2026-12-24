@@ -68,6 +68,7 @@ import { AndroidWidgetsCard } from "../components/settings/AndroidWidgetsCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
 import { AppearanceCard } from "../components/settings/AppearanceCard";
 import { useAppearance } from "../lib/appearance";
+import { AccountSecurityRow } from "../components/settings/AccountSecurityRow";
 import { GoogleAccountRow } from "../components/settings/GoogleAccountRow";
 import { SignInMethodsCard } from "../components/settings/SignInMethodsCard";
 import { FoodDatabasesCard, FoodProvidersCard } from "../components/settings/FoodDatabasesCard";
@@ -683,6 +684,7 @@ export function SettingsPage({
             </div>
 
             <GoogleAccountRow className="pt-4 border-t border-ink/[0.06]" />
+            <AccountSecurityRow className="pt-4 border-t border-ink/[0.06]" />
 
             <div className="flex items-center justify-between gap-3 pt-2 border-t border-ink/[0.06]">
               <span className="text-xs text-ink-faint truncate">{user?.email}</span>
@@ -726,9 +728,9 @@ export function SettingsPage({
 
             <div className="p-5 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-ink">Share my nutrition with followers</div>
+                <div className="text-sm font-semibold text-ink">Share my nutrition with friends</div>
                 <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
-                  Everyone who follows you can see what you log each day: meals, calories and macros. With a public profile, anyone can follow you. On for new accounts.
+                  Friends are people you follow who also follow you. They can see what you log each day: meals, calories and macros. On for new accounts.
                 </p>
               </div>
               <Toggle
@@ -736,10 +738,10 @@ export function SettingsPage({
                 onChange={(checked) =>
                   void patchPreference(
                     { share_nutrition: checked },
-                    checked ? "Your followers can see your nutrition" : "Nutrition is private again"
+                    checked ? "Your friends can see your nutrition" : "Nutrition is private again"
                   )
                 }
-                ariaLabel="Share nutrition with followers"
+                ariaLabel="Share nutrition with friends"
               />
             </div>
 
@@ -1303,6 +1305,11 @@ export function SettingsPage({
                             : "https://api.openai.com/v1"
                         }
                       />
+                      {!user?.is_admin && (
+                        <p className="mt-1 text-xs text-ink-faint">
+                          Well-known providers work here. For your own server, ask the administrator to allow it.
+                        </p>
+                      )}
                     </div>
                     <div>
                       <Label>

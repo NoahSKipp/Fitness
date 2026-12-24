@@ -2,6 +2,8 @@ import { CapacitorHttp } from "@capacitor/core";
 import { isNativeApp, resolveApiUrl } from "./platform";
 
 const TOKEN_KEY = "anvil_jwt_token";
+/** Fired when the server no longer accepts this session, for example after a password change elsewhere. */
+export const SESSION_ENDED = "anvil-session-ended";
 
 export function getStoredToken(): string | null {
   try {
@@ -119,6 +121,8 @@ export async function apiRequest<T = unknown>(
     : await res.text().catch(() => null);
 
   if (!res.ok) {
+    const ended = (payload as { error?: string } | null)?.error === "session_ended";
+    if (ended && token && token === getStoredToken()) window.dispatchEvent(new Event(SESSION_ENDED));
     const msg =
       (payload && typeof payload === "object" && "message" in payload && String((payload as { message: unknown }).message)) ||
       `Request failed (${res.status})`;

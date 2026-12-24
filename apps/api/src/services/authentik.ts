@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { AppConfig } from "../config.js";
 import type { Database } from "../db/client.js";
-import { users } from "../db/schema.js";
+import { apiKeys, users } from "../db/schema.js";
+import { newAccountIsAdmin } from "./admin-rights.js";
 import { createUser } from "./new-user.js";
 
 export interface OidcMetadata {
@@ -291,11 +292,22 @@ export async function provisionOrLinkAuthentikUser(
         authProvider: "authentik",
         oidcSubject: profile.sub,
         displayName: byEmail.displayName || profile.displayName,
+        // Whoever registered this address earlier may not have been its owner: their password and
+        // open sessions end here. Administrators keep their password as a way back in.
+        ...(byEmail.isAdmin
+          ? {}
+          : {
+              passwordHash: `!oidc!${crypto.randomBytes(24).toString("hex")}`,
+              sessionVersion: byEmail.sessionVersion + 1,
+            }),
         isAdmin: byEmail.isAdmin || envIsAdmin,
         updatedAt: new Date(),
       })
       .where(eq(users.id, byEmail.id))
       .returning();
+    if (!byEmail.isAdmin) {
+      await db.update(apiKeys).set({ revokedAt: new Date() }).where(and(eq(apiKeys.userId, byEmail.id), isNull(apiKeys.revokedAt)));
+    }
     return linked;
   }
 
@@ -309,9 +321,6 @@ export async function provisionOrLinkAuthentikUser(
     throw err;
   }
 
-  const [{ cnt: userCount }] = await db
-    .select({ cnt: sql<number>`count(*)::int` })
-    .from(users);
   const rawBase = (profile.displayName || normalizedEmail.split("@")[0] || "athlete")
     .toLowerCase()
     .replace(/[^a-z0-9_.-]+/g, "")
@@ -335,6 +344,6 @@ export async function provisionOrLinkAuthentikUser(
     oidcSubject: profile.sub,
     displayName: profile.displayName || normalizedEmail.split("@")[0],
     username,
-    isAdmin: userCount === 0 || envIsAdmin,
+    isAdmin: await newAccountIsAdmin(normalizedEmail, true),
   });
 }

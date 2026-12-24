@@ -49,6 +49,9 @@ services:
       # Authentik SSO (manage group access policies directly in Authentik)
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       HOSTED_SERVICE: ${HOSTED_SERVICE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-loopback,linklocal,uniquelocal}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-100}
+      ALLOW_USER_AI_URLS: ${ALLOW_USER_AI_URLS:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       AUTHENTIK_ENABLED: ${AUTHENTIK_ENABLED:-false}

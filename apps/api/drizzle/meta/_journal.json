@@ -183,6 +183,13 @@
       "when": 1799500000000,
       "tag": "0025_google_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1799600000000,
+      "tag": "0026_account_security",
+      "breakpoints": true
     }
   ]
 }

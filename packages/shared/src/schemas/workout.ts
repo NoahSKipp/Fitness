@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PhotoDataUrlSchema } from "./auth.js";
 import {
   EquipmentTypeSchema,
   MuscleGroupSchema,
@@ -11,11 +12,11 @@ import {
 export const CreateExerciseSchema = z.object({
   name: z.string().min(1).max(200),
   primary_muscle: MuscleGroupSchema,
-  secondary_muscles: z.array(MuscleGroupSchema).default([]),
+  secondary_muscles: z.array(MuscleGroupSchema).max(20).default([]),
   equipment: EquipmentTypeSchema,
   tracking_type: TrackingTypeSchema.default("weight_reps"),
   instructions: z.string().max(3000).nullable().optional(),
-  image_urls: z.array(z.string().url().max(500)).max(6).optional(),
+  image_urls: z.array(z.string().url().max(500).regex(/^https?:\/\//)).max(6).optional(),
 });
 
 export const UpdateExerciseSchema = CreateExerciseSchema.partial();
@@ -38,7 +39,7 @@ export const ReorderIdsSchema = z.object({
       sort_order: z.number().int().min(0),
       folder_id: z.string().nullable().optional(),
     })
-  ),
+  ).max(2000),
 });
 
 export const RoutineSetInputSchema = z.object({
@@ -60,7 +61,7 @@ export const RoutineExerciseInputSchema = z.object({
   superset_id: z.number().int().min(0).max(50).nullable().optional(),
   rest_seconds: z.number().int().min(0).max(900).nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
-  sets: z.array(RoutineSetInputSchema).default([]),
+  sets: z.array(RoutineSetInputSchema).max(100).default([]),
 });
 
 export const CreateRoutineSchema = z.object({
@@ -69,7 +70,7 @@ export const CreateRoutineSchema = z.object({
   folder_name: z.string().min(1).max(120).nullable().optional(),
   notes: z.string().max(4000).nullable().optional(),
   sort_order: z.number().int().min(0).optional(),
-  exercises: z.array(RoutineExerciseInputSchema).default([]),
+  exercises: z.array(RoutineExerciseInputSchema).max(200).default([]),
 });
 
 export const UpdateRoutineSchema = z.object({
@@ -79,7 +80,7 @@ export const UpdateRoutineSchema = z.object({
   notes: z.string().max(4000).nullable().optional(),
   sort_order: z.number().int().min(0).optional(),
   is_archived: z.boolean().optional(),
-  exercises: z.array(RoutineExerciseInputSchema).optional(),
+  exercises: z.array(RoutineExerciseInputSchema).max(200).optional(),
 });
 
 export const WorkoutSetInputSchema = z.object({
@@ -101,11 +102,11 @@ export const WorkoutExerciseInputSchema = z.object({
   superset_id: z.number().int().min(0).max(50).nullable().optional(),
   rest_seconds: z.number().int().min(0).max(900).nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
-  sets: z.array(WorkoutSetInputSchema).default([]),
+  sets: z.array(WorkoutSetInputSchema).max(200).default([]),
 });
 
 export const HeartRateSampleSchema = z.object({
-  timestamp: z.string(),
+  timestamp: z.string().max(40),
   bpm: z.number().int().min(30).max(240),
 });
 
@@ -126,7 +127,7 @@ export const CreateWorkoutSchema = z.object({
   active_calories_kcal: z.number().int().min(0).max(10000).nullable().optional(),
   wear_device_name: z.string().max(120).nullable().optional(),
   heart_rate_samples: z.array(HeartRateSampleSchema).max(5000).nullable().optional(),
-  exercises: z.array(WorkoutExerciseInputSchema).min(1),
+  exercises: z.array(WorkoutExerciseInputSchema).max(200).min(1),
 });
 
 export const StartActiveWorkoutSchema = z.object({
@@ -138,7 +139,7 @@ export const UpdateActiveWorkoutSchema = z.object({
   title: z.string().min(1).max(200).optional(),
   description: z.string().max(4000).nullable().optional(),
   start_time: z.string().optional(),
-  exercises: z.array(WorkoutExerciseInputSchema).optional(),
+  exercises: z.array(WorkoutExerciseInputSchema).max(200).optional(),
 });
 
 export const FinishActiveWorkoutSchema = z.object({
@@ -149,7 +150,7 @@ export const FinishActiveWorkoutSchema = z.object({
   update_routine: z.boolean().default(false),
   is_private: z.boolean().optional(),
   gym: z.string().trim().max(120).nullable().optional(),
-  photo_url: z.string().max(1_200_000).nullable().optional(),
+  photo_url: PhotoDataUrlSchema.max(1_200_000).nullable().optional(),
   visibility: WorkoutVisibilitySchema.optional(),
   avg_heart_rate_bpm: z.number().int().min(30).max(240).nullable().optional(),
   max_heart_rate_bpm: z.number().int().min(30).max(240).nullable().optional(),
@@ -157,7 +158,7 @@ export const FinishActiveWorkoutSchema = z.object({
   active_calories_kcal: z.number().int().min(0).max(10000).nullable().optional(),
   wear_device_name: z.string().max(120).nullable().optional(),
   heart_rate_samples: z.array(HeartRateSampleSchema).max(5000).nullable().optional(),
-  exercises: z.array(WorkoutExerciseInputSchema).optional(),
+  exercises: z.array(WorkoutExerciseInputSchema).max(200).optional(),
 });
 
 export const UpdateCompletedWorkoutSchema = z.object({
@@ -167,7 +168,7 @@ export const UpdateCompletedWorkoutSchema = z.object({
   start_time: z.string().optional(),
   end_time: z.string().optional(),
   duration_seconds: z.number().int().min(0).max(86400).optional(),
-  exercises: z.array(WorkoutExerciseInputSchema).min(1).optional(),
+  exercises: z.array(WorkoutExerciseInputSchema).max(200).min(1).optional(),
 });
 
 export const ConvertWorkoutToRoutineSchema = z.object({

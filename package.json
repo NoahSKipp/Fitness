@@ -15,5 +15,11 @@
     "db:generate": "pnpm --filter @anvil/api db:generate",
     "db:migrate": "pnpm --filter @anvil/api db:migrate",
     "db:seed": "pnpm --filter @anvil/api db:seed"
+  },
+  "pnpm": {
+    "overrides": {
+      "exceljs>unzipper": "^0.12.5",
+      "exceljs>uuid": "^11.1.1"
+    }
   }
 }

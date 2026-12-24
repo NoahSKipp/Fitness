@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { challengeMembers, challenges, users, workouts } from "../db/schema.js";
+import { limit } from "../services/rate-limit.js";
 import { getDb } from "../db/client.js";
 
 const METRICS = ["workouts", "volume", "sets", "active_days"] as const;
@@ -104,7 +105,7 @@ export const challengeRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("challenge", 20, 60)],
       schema: {
         tags: ["Challenges"],
         summary: "Create a challenge and join it",
@@ -131,7 +132,7 @@ export const challengeRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/join",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("join", 20, 10)],
       schema: { tags: ["Challenges"], summary: "Join a challenge by invite code", security: [{ bearerAuth: [] }], body: z.object({ code: z.string().trim().min(4).max(16) }) },
     },
     async (request, reply) => {

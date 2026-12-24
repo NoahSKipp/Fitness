@@ -7,7 +7,7 @@ import { LoginSchema, RegisterSchema, UpdateProfileSchema } from "@anvil/shared"
 import { getDb, type Database } from "../db/client.js";
 import { exercises, routines, users, workouts } from "../db/schema.js";
 import { getConfig } from "../config.js";
-import { decryptSecret, encryptSecret, hashPassword, verifyPassword } from "../services/crypto.js";
+import { decryptSecret, encryptSecret, hashPassword, verifyLogin, verifyPassword } from "../services/crypto.js";
 import {
   discoverOidcMetadata,
   exchangeCodeForProfile,
@@ -18,15 +18,10 @@ import {
 } from "../services/authentik.js";
 import { getAuthMethods } from "../services/auth-methods.js";
 import { GOOGLE_ISSUER, googleProfile, signInWithGoogle } from "../services/google-auth.js";
+import { newAccountIsAdmin } from "../services/admin-rights.js";
 import { createUser } from "../services/new-user.js";
-
-export function isEmailInAdminList(email: string): boolean {
-  const list = getConfig()
-    .ADMIN_EMAILS.split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return list.includes(email.trim().toLowerCase());
-}
+import { clientKey, hit, isOver, limit, tooMany } from "../services/rate-limit.js";
+import { endAllSessions, startSession } from "../services/session.js";
 
 export async function generateUniqueUsername(
   db: Database,
@@ -92,11 +87,8 @@ export function resolvePublicBaseUrl(request: FastifyRequest): string {
   const cfg = getConfig();
   const configured = (cfg.PUBLIC_BASE_URL.trim() || cfg.AUTHENTIK_PUBLIC_BASE_URL.trim()).replace(/\/+$/, "");
   if (configured) return configured;
-  const protoHeader = request.headers["x-forwarded-proto"];
-  const hostHeader = request.headers["x-forwarded-host"] ?? request.headers.host ?? "localhost:3000";
-  const proto = (Array.isArray(protoHeader) ? protoHeader[0] : protoHeader)?.split(",")[0]?.trim() || request.protocol || "http";
-  const host = (Array.isArray(hostHeader) ? hostHeader[0] : hostHeader)?.split(",")[0]?.trim();
-  return `${proto}://${host}`;
+  // Forwarded headers only count when they come from a trusted proxy (TRUST_PROXY)
+  return `${request.protocol}://${request.host}`;
 }
 
 function buildAuthRedirect(platform: "web" | "android", baseOrigin: string, hashParams: URLSearchParams): string {
@@ -114,6 +106,19 @@ function headerStr(val: string | string[] | undefined): string {
 
 export const authRoutes: FastifyPluginAsync = async (fastify) => {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
+
+  /** SHA-256 of a secret that only the app or browser starting the login knows. */
+  const ChallengeSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+  /**
+   * What the login address carries back instead of the session itself. Another app or a leaked
+   * address cannot use it, because redeeming it needs the secret behind the challenge.
+   */
+  const loginCode = (uid: string, challenge: string) =>
+    app.jwt.sign({ kind: "login_code", uid, ch: challenge }, { expiresIn: "2m" });
+
+  /** Sign-in pages take only small forms. */
+  const SMALL = 16 * 1024;
 
   app.get(
     "/providers",
@@ -149,6 +154,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         querystring: z.object({
           platform: z.enum(["web", "android"]).default("web"),
           mode: z.enum(["login", "register"]).default("login"),
+          challenge: ChallengeSchema.optional(),
         }),
       },
     },
@@ -172,8 +178,10 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
           platform: request.query.platform,
           redirect_uri: redirectUri,
           base_origin: baseOrigin,
+          ...(request.query.challenge ? { ch: request.query.challenge } : {}),
         },
-        { expiresIn: "10m" }
+        // Signing up may include waiting for a confirmation email
+        { expiresIn: request.query.mode === "register" ? "30m" : "10m" }
       );
 
       const meta = await discoverOidcMetadata(cfg.AUTHENTIK_ISSUER_URL);
@@ -235,6 +243,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         platform?: "web" | "android";
         redirect_uri?: string;
         base_origin?: string;
+        ch?: string;
       };
       try {
         statePayload = app.jwt.verify<typeof statePayload>(request.query.state);
@@ -267,20 +276,11 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
           ...cfg,
           AUTHENTIK_AUTO_REGISTER: authentik.register,
         });
-        const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
-
-        if (platform === "web") {
-          reply.setCookie("anvil_token", token, {
-            path: "/",
-            httpOnly: true,
-            sameSite: "lax",
-            maxAge: 60 * 60 * 24 * 30,
-          });
-        }
-
-        return reply.redirect(
-          buildAuthRedirect(platform, baseOrigin, new URLSearchParams({ auth_token: token }))
-        );
+        // Apps from before 0.51.0 send no challenge and still expect the token itself
+        const result: Record<string, string> = statePayload.ch
+          ? { auth_code: loginCode(user.id, statePayload.ch) }
+          : { auth_token: startSession(app, reply, user, platform === "web") };
+        return reply.redirect(buildAuthRedirect(platform, baseOrigin, new URLSearchParams(result)));
       } catch (err) {
         const e = err as AuthentikError;
         return failRedirect(e?.message || "Authentik sign-in failed.");
@@ -325,13 +325,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
           { sub, email: email.toLowerCase(), displayName: displayName || "Athlete", groups },
           { ...cfg, AUTHENTIK_AUTO_REGISTER: authentikProxy.register }
         );
-        const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
-        reply.setCookie("anvil_token", token, {
-          path: "/",
-          httpOnly: true,
-          sameSite: "lax",
-          maxAge: 60 * 60 * 24 * 30,
-        });
+        const token = startSession(app, reply, user);
         return reply.send({ token, user: serializeUser(user) });
       } catch (err) {
         const e = err as AuthentikError;
@@ -366,7 +360,11 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ["Auth"],
         summary: "Start signing in with Google, or connecting it to an account when `link` is given",
-        querystring: z.object({ platform: PlatformSchema, link: z.string().max(2000).optional() }),
+        querystring: z.object({
+          platform: PlatformSchema,
+          link: z.string().max(2000).optional(),
+          challenge: ChallengeSchema.optional(),
+        }),
       },
     },
     async (request, reply) => {
@@ -378,6 +376,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       if (!google.login) return fail("Signing in with Google is not turned on for this server.");
       const linkFor = link ? readTicket<{ uid: string }>(link, "google_link_start") : null;
       if (link && !linkFor) return fail("That took too long. Please try connecting Google again.");
+      if (!link && !request.query.challenge) return fail("Please update the app to sign in with Google.");
 
       let meta;
       try {
@@ -397,7 +396,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
           platform,
           redirect_uri: redirectUri,
           base_origin: baseOrigin,
-          ...(linkFor ? { uid: linkFor.uid } : {}),
+          ...(linkFor ? { uid: linkFor.uid } : { ch: request.query.challenge }),
         },
         { expiresIn: "10m" }
       );
@@ -440,6 +439,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         redirect_uri: string;
         base_origin: string;
         uid?: string;
+        ch: string;
       }>(request.query.state, "google_state");
       const back = (params: Record<string, string>) =>
         reply.redirect(
@@ -464,19 +464,76 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         }
         const user = await signInWithGoogle(profile, {
           canRegister: google.register,
-          isAdminEmail: isEmailInAdminList,
           username: (name, email) => generateUniqueUsername(getDb(), name, email),
         });
-        const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
-        if (state.platform === "web") {
-          reply.setCookie("anvil_token", token, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
-        }
-        return back({ auth_token: token });
+        return back({ auth_code: loginCode(user.id, state.ch) });
       } catch (err) {
         const known = (err as AuthentikError).code && !(err as AuthentikError).code!.startsWith("oidc_");
         if (!known) request.log.error(err, "google sign-in failed");
         return fail(known ? (err as Error).message : "Signing in with Google didn't work. Please try again.");
       }
+    }
+  );
+
+  app.post(
+    "/exchange",
+    {
+      bodyLimit: SMALL,
+      preHandler: [limit("exchange", 30, 10)],
+      schema: {
+        tags: ["Auth"],
+        summary: "Turn the code from a finished Google or Authentik login into a session",
+        body: z.object({ code: z.string().max(2000), verifier: z.string().min(43).max(128) }),
+      },
+    },
+    async (request, reply) => {
+      const ticket = readTicket<{ uid: string; ch: string }>(request.body.code, "login_code");
+      const proof = crypto.createHash("sha256").update(request.body.verifier).digest("base64url");
+      const [user] =
+        ticket && ticket.ch === proof
+          ? await getDb().select().from(users).where(eq(users.id, ticket.uid)).limit(1)
+          : [];
+      if (!user) return reply.code(401).send({ error: "invalid_code", message: "The sign-in expired. Please try again." });
+      return reply.send({ token: startSession(app, reply, user), user: serializeUser(user) });
+    }
+  );
+
+  app.post(
+    "/password",
+    {
+      bodyLimit: SMALL,
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("password", 10, 15)],
+      schema: {
+        tags: ["Auth"],
+        summary: "Change the password and sign out every other device",
+        security: [{ bearerAuth: [] }],
+        body: z.object({ current_password: z.string().max(128), new_password: RegisterSchema.shape.password }),
+      },
+    },
+    async (request, reply) => {
+      const [user] = await getDb().select().from(users).where(eq(users.id, request.auth.userId)).limit(1);
+      if (!(await verifyPassword(request.body.current_password, user.passwordHash))) {
+        return reply.code(403).send({ error: "invalid_password", message: "Your current password is not correct." });
+      }
+      const updated = await endAllSessions(user.id, { passwordHash: await hashPassword(request.body.new_password) });
+      return reply.send({ token: startSession(app, reply, updated), user: serializeUser(updated) });
+    }
+  );
+
+  app.post(
+    "/sign-out-everywhere",
+    {
+      bodyLimit: SMALL,
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("sign-out", 10, 15)],
+      schema: {
+        tags: ["Auth"],
+        summary: "Sign out every device except this one",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    async (request, reply) => {
+      const user = await endAllSessions(request.auth.userId);
+      return reply.send({ token: startSession(app, reply, user), user: serializeUser(user) });
     }
   );
 
@@ -555,6 +612,8 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/register",
     {
+      bodyLimit: SMALL,
+      preHandler: [limit("register", 20, 60)],
       schema: {
         tags: ["Auth"],
         summary: "Register a new user account",
@@ -585,10 +644,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       const passwordHash = await hashPassword(request.body.password);
-      const [{ cnt: userCount }] = await db
-        .select({ cnt: sql<number>`count(*)::int` })
-        .from(users);
-      const isAdmin = userCount === 0 || isEmailInAdminList(normalizedEmail);
+      const isAdmin = await newAccountIsAdmin(normalizedEmail, false);
       const username = await generateUniqueUsername(db, request.body.display_name.trim(), normalizedEmail);
       const user = await createUser({
         email: normalizedEmail,
@@ -598,13 +654,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         isAdmin,
       });
 
-      const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
-      reply.setCookie("anvil_token", token, {
-        path: "/",
-        httpOnly: true,
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 30,
-      });
+      const token = startSession(app, reply, user);
 
       return reply.code(201).send({
         token,
@@ -616,6 +666,8 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/login",
     {
+      bodyLimit: SMALL,
+      preHandler: [limit("login", 60, 15)],
       schema: {
         tags: ["Auth"],
         summary: "Sign in with email and password",
@@ -631,7 +683,15 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         .where(eq(users.email, normalizedEmail))
         .limit(1);
 
-      if (!user || !(await verifyPassword(request.body.password, user.passwordHash))) {
+      // Guessing is slowed down per address and, for attackers with many addresses, per account
+      const here = `login-failed:${clientKey(request)}:${normalizedEmail}`;
+      const anywhere = `login-failed:${normalizedEmail}`;
+      const wait = isOver(here, 10) || isOver(anywhere, 100);
+      if (wait) return tooMany(reply, wait);
+
+      if (!(await verifyLogin(request.body.password, user?.passwordHash))) {
+        hit(here, 10, 15);
+        hit(anywhere, 100, 60);
         return reply.code(401).send({
           error: "invalid_credentials",
           message: "Invalid email or password.",
@@ -645,13 +705,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         });
       }
 
-      const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
-      reply.setCookie("anvil_token", token, {
-        path: "/",
-        httpOnly: true,
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 30,
-      });
+      const token = startSession(app, reply, user);
 
       return reply.send({
         token,
@@ -705,7 +759,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
   app.delete(
     "/me",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("password", 10, 15)],
       schema: {
         tags: ["Auth"],
         summary: "Permanently delete the current account and all of its data",

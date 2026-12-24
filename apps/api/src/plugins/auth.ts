@@ -3,7 +3,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { API_KEY_SCOPES, type ApiKeyScope } from "@anvil/shared";
 import { getDb } from "../db/client.js";
-import { apiKeys } from "../db/schema.js";
+import { apiKeys, users } from "../db/schema.js";
 import { sha256Hex } from "../services/crypto.js";
 
 export interface AuthContext {
@@ -141,25 +141,36 @@ export const authPlugin = fp(async (app) => {
           return;
         }
 
+        let decoded: { sub: string; sv?: number };
         try {
-          const decoded = await request.jwtVerify<{ sub: string }>();
-          if (!decoded?.sub) {
-            return reply.code(401).send({
-              error: "invalid_token",
-              message: "JWT token payload missing subject.",
-            });
-          }
-          request.auth = {
-            userId: decoded.sub,
-            authType: "jwt",
-            scopes: [...API_KEY_SCOPES],
-          };
+          decoded = await request.jwtVerify<{ sub: string; sv?: number }>();
         } catch {
           return reply.code(401).send({
             error: "invalid_token",
             message: "Invalid or expired JWT token.",
           });
         }
+          if (!decoded?.sub) {
+            return reply.code(401).send({
+              error: "invalid_token",
+              message: "JWT token payload missing subject.",
+            });
+          }
+          // Other signed tickets (one-time login codes) carry no subject and are not sessions
+          if (!decoded.sub) return reply.code(401).send({ error: "invalid_token", message: "Invalid or expired JWT token." });
+          const [user] = await getDb()
+            .select({ sessionVersion: users.sessionVersion })
+            .from(users)
+            .where(eq(users.id, decoded.sub))
+            .limit(1);
+          if (!user || user.sessionVersion !== (decoded.sv ?? 0)) {
+            return reply.code(401).send({ error: "session_ended", message: "Please sign in again." });
+          }
+          request.auth = {
+            userId: decoded.sub,
+            authType: "jwt",
+            scopes: [...API_KEY_SCOPES],
+          };
       };
     }
   );

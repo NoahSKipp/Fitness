@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { CreateApiKeySchema } from "@anvil/shared";
+import { limit } from "../services/rate-limit.js";
 import { getDb } from "../db/client.js";
 import { apiKeys } from "../db/schema.js";
 import { generateApiKey } from "../services/crypto.js";
@@ -47,7 +48,7 @@ export const apiKeysRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("api-key", 20, 60)],
       schema: {
         tags: ["API Keys"],
         summary: "Create a new scoped API key (secret returned once)",

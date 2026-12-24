@@ -14,6 +14,8 @@ import {
   searchSwissFoods,
   searchUsdaFoods,
 } from "../services/food-providers.js";
+import { setSharedFavorite, withFavorites } from "../services/food-favorites.js";
+import { limit } from "../services/rate-limit.js";
 import { getFoodProviderConfig } from "../services/food-provider-config.js";
 
 function serializeFood(f: typeof foods.$inferSelect) {
@@ -52,7 +54,7 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
   app.get(
     "/search",
     {
-      preHandler: [app.authenticate(["nutrition:read"])],
+      preHandler: [app.authenticate(["nutrition:read"]), limit("food-search", 120, 1)],
       schema: {
         tags: ["Nutrition", "Foods"],
         summary: "Search foods across local DB, OpenFoodFacts, and USDA FoodData Central",
@@ -108,7 +110,7 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
 
       const seen = new Set<string>();
       const merged = [];
-      for (const item of [...local, ...externalSaved]) {
+      for (const item of await withFavorites(request.auth.userId, [...local, ...externalSaved])) {
         if (seen.has(item.id)) continue;
         seen.add(item.id);
         merged.push(serializeFood(item));
@@ -121,7 +123,7 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
   app.get(
     "/barcode/:code",
     {
-      preHandler: [app.authenticate(["nutrition:read"])],
+      preHandler: [app.authenticate(["nutrition:read"]), limit("barcode", 60, 1)],
       schema: {
         tags: ["Nutrition", "Foods"],
         summary: "Look up a food product by barcode (local cache then OpenFoodFacts)",
@@ -148,13 +150,17 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
             const refreshed = await lookupOpenFoodFactsBarcode(code);
             if (refreshed) {
               const [updated] = await cacheExternalFoods(db, [refreshed]);
-              if (updated) return reply.send({ food: serializeFood(updated), cached: true });
+              if (updated) {
+                const [food] = await withFavorites(request.auth.userId, [updated]);
+                return reply.send({ food: serializeFood(food), cached: true });
+              }
             }
           } catch {
             // Fall back to cached row silently
           }
         }
-        return reply.send({ food: serializeFood(local), cached: true });
+        const [food] = await withFavorites(request.auth.userId, [local]);
+        return reply.send({ food: serializeFood(food), cached: true });
       }
 
       const [meRow] = await db
@@ -187,16 +193,19 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request, reply) => {
       const db = getDb();
-      const [food] = await db
-        .select()
-        .from(foods)
-        .where(
-          and(
-            eq(foods.id, request.params.id),
-            or(eq(foods.userId, request.auth.userId), isNull(foods.userId))
+      const [food] = await withFavorites(
+        request.auth.userId,
+        await db
+          .select()
+          .from(foods)
+          .where(
+            and(
+              eq(foods.id, request.params.id),
+              or(eq(foods.userId, request.auth.userId), isNull(foods.userId))
+            )
           )
-        )
-        .limit(1);
+          .limit(1)
+      );
 
       if (!food) {
         return reply.code(404).send({ error: "not_found", message: "Food item not found." });
@@ -241,7 +250,8 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
         .where(or(eq(foods.userId, request.auth.userId), and(isNull(foods.userId), eq(foods.source, "custom"))))
         .orderBy(desc(foods.isFavorite), desc(foods.createdAt))
         .limit(100);
-      return { foods: rows.map(serializeFood) };
+      const mine = await withFavorites(request.auth.userId, rows);
+      return { foods: mine.sort((x, y) => Number(y.isFavorite) - Number(x.isFavorite)).map(serializeFood) };
     }
   );
 
@@ -291,7 +301,7 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/community",
     {
-      preHandler: [app.authenticate(["nutrition:write"])],
+      preHandler: [app.authenticate(["nutrition:write"]), limit("community-food", 60, 60)],
       schema: {
         tags: ["Nutrition", "Foods"],
         summary: "Add a product missing from every database; shared with all users by barcode",
@@ -392,6 +402,11 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
         });
       }
 
+      if (existing.userId === null && b.is_favorite !== undefined) {
+        await setSharedFavorite(request.auth.userId, existing.id, b.is_favorite);
+        if (favOnly) return reply.send({ food: serializeFood({ ...existing, isFavorite: b.is_favorite }) });
+      }
+
       const updates: Partial<typeof foods.$inferInsert> = { updatedAt: new Date() };
       if (b.name !== undefined) updates.name = b.name.trim();
       if (b.brand !== undefined) updates.brand = b.brand;
@@ -410,14 +425,15 @@ export const foodsRoutes: FastifyPluginAsync = async (fastify) => {
       if (b.ingredients_text !== undefined) updates.ingredientsText = b.ingredients_text;
       if (b.serving_label !== undefined) updates.servingLabel = b.serving_label;
       if (b.category !== undefined) updates.category = b.category;
-      if (b.is_favorite !== undefined) updates.isFavorite = b.is_favorite;
+      if (b.is_favorite !== undefined && existing.userId !== null) updates.isFavorite = b.is_favorite;
 
       const [updated] = await db
         .update(foods)
         .set(updates)
         .where(eq(foods.id, existing.id))
         .returning();
-      return reply.send({ food: serializeFood(updated) });
+      const [food] = await withFavorites(request.auth.userId, [updated]);
+      return reply.send({ food: serializeFood(food) });
     }
   );
 

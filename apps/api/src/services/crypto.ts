@@ -13,6 +13,14 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash);
 }
 
+// Compared against when there is no such account, so the answer takes equally long
+const NOBODY = bcrypt.hashSync(crypto.randomBytes(16).toString("hex"), BCRYPT_ROUNDS);
+
+export async function verifyLogin(password: string, hash: string | undefined): Promise<boolean> {
+  const usable = hash?.startsWith("$2") ? hash : undefined;
+  return (await bcrypt.compare(password, usable ?? NOBODY)) && usable !== undefined;
+}
+
 export function sha256Hex(value: string): string {
   return crypto.createHash("sha256").update(value).digest("hex");
 }

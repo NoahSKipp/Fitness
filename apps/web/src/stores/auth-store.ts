@@ -1,8 +1,9 @@
 import { create } from "zustand";
-import { apiGet, apiPatch, apiPost, getStoredToken, setStoredToken } from "../lib/api";
+import { ApiError, SESSION_ENDED, apiGet, apiPatch, apiPost, getStoredToken, setStoredToken } from "../lib/api";
+import { takeStartedLogin } from "../lib/external-auth";
 import { isNativeAndroid } from "../lib/platform";
 import { AppUpdater } from "../lib/updater";
-import { clearAndroidWidgets } from "../lib/widgets";
+import { clearAndroidWidgets, syncAndroidWidgets } from "../lib/widgets";
 import { stopPhoneNotifications } from "../lib/social-notifications";
 import type { User } from "../lib/types";
 
@@ -38,7 +39,9 @@ interface AuthState {
   setExternalError: (msg: string | null) => void;
   hydrate: () => Promise<void>;
   handleAuthCallbackUrl: (rawUrl: string | null | undefined) => Promise<boolean>;
-  completeExternalLogin: (token: string) => Promise<void>;
+  completeExternalLogin: (cb: AuthCallback) => Promise<void>;
+  /** Takes over the new session after a password change or "sign out everywhere". */
+  adoptSession: (session: { token: string; user: User }) => void;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -58,13 +61,22 @@ function readLocalMode(): User["app_mode"] | undefined {
 }
 
 interface AuthCallback {
+  authCode: string | null;
   authToken: string | null;
   authError: string | null;
   linkToken: string | null;
   linkError: string | null;
 }
-const NO_CALLBACK: AuthCallback = { authToken: null, authError: null, linkToken: null, linkError: null };
+const NO_CALLBACK: AuthCallback = { authCode: null, authToken: null, authError: null, linkToken: null, linkError: null };
 const isCallback = (cb: AuthCallback) => Object.values(cb).some(Boolean);
+
+/** Turns the address a login came back with into a session, but only for a login started on this device. */
+async function sessionFrom({ authCode, authToken }: AuthCallback): Promise<string> {
+  const verifier = takeStartedLogin();
+  if (!verifier) throw new Error("This sign-in was not started here or took too long. Please try again.");
+  if (!authCode) return authToken!;
+  return (await apiPost<{ token: string }>("/api/v1/auth/exchange", { code: authCode, verifier })).token;
+}
 
 let lastHandledAuthCallbackUrl: string | null = null;
 
@@ -79,9 +91,10 @@ function parseAuthCallbackUrl(rawUrl: string): AuthCallback {
       paramStr = rawUrl.slice(queryIdx + 1);
     }
   }
-  if (!/(^|&)(auth|link)_(token|error)=/.test(paramStr)) return NO_CALLBACK;
+  if (!/(^|&)(auth|link)_(token|code|error)=/.test(paramStr)) return NO_CALLBACK;
   const params = new URLSearchParams(paramStr);
   return {
+    authCode: params.get("auth_code"),
     authToken: params.get("auth_token"),
     authError: params.get("auth_error"),
     linkToken: params.get("link_token"),
@@ -146,7 +159,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!rawUrl || rawUrl === lastHandledAuthCallbackUrl) return false;
     const callback = parseAuthCallbackUrl(rawUrl);
     if (!isCallback(callback)) return false;
-    const { authToken, authError } = callback;
+    const { authCode, authToken, authError } = callback;
     lastHandledAuthCallbackUrl = rawUrl;
     if (typeof window !== "undefined") {
       delete window.__pendingAnvilAuthUrl;
@@ -155,19 +168,32 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await get().completeGoogleLink(callback);
     } else if (authError) {
       set({ externalError: authError, initialized: true });
-    } else if (authToken) {
-      await get().completeExternalLogin(authToken);
+    } else if (authCode || authToken) {
+      await get().completeExternalLogin(callback);
     }
     return true;
   },
 
-  completeExternalLogin: async (token: string) => {
+  adoptSession: ({ token, user }) => {
+    setStoredToken(token);
+    set({ token, user });
+    // Widgets, the watch and phone notifications sign in with a copy of the session
+    void syncAndroidWidgets(user);
+  },
+
+  completeExternalLogin: async (callback) => {
     set({ loading: true, externalError: null });
     try {
+      const token = await sessionFrom(callback);
       setStoredToken(token);
       const data = await apiGet<{ user: User }>("/api/v1/auth/me");
       set({ user: data.user, token, loading: false, initialized: true, externalError: null });
     } catch (err) {
+      // A link from somewhere else must not end the session that is already open
+      if (get().user) {
+        set({ loading: false });
+        return;
+      }
       setStoredToken(null);
       set({
         user: null,
@@ -191,17 +217,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
       }
     }
-    const { authToken, authError } = callback;
+    const { authCode, authToken, authError } = callback;
 
     if (authError) {
       set({ user: null, token: null, initialized: true, externalError: authError });
       return;
     }
 
-    const token = authToken || getStoredToken();
-    if (authToken) {
-      setStoredToken(authToken);
+    if (authCode || authToken) {
+      await get().completeExternalLogin(callback);
+      if (get().user || !getStoredToken()) return;
     }
+    const token = getStoredToken();
 
     if (token) {
       try {
@@ -209,8 +236,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ user: data.user, token, initialized: true, externalError: null });
         if (callback.linkToken || callback.linkError) void get().completeGoogleLink(callback);
         return;
-      } catch {
-        setStoredToken(null);
+      } catch (err) {
+        // Keep the session when the server is only unreachable or busy
+        if (err instanceof ApiError && err.status === 401) setStoredToken(null);
       }
     }
 
@@ -298,3 +326,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return user;
   },
 }));
+
+if (typeof window !== "undefined") {
+  window.addEventListener(SESSION_ENDED, () => {
+    if (!useAuthStore.getState().user) return;
+    void useAuthStore.getState().logout();
+    useAuthStore.setState({ externalError: "You were signed out. Please sign in again." });
+  });
+}

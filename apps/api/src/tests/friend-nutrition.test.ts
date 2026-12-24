@@ -34,7 +34,7 @@ async function reg(tag: string) {
 }
 
 describe("friends' nutrition", () => {
-  it("is shared with followers by default, and hidden once switched off", async () => {
+  it("is shared with friends by default, and hidden once switched off", async () => {
     const a = await reg("a");
     const b = await reg("b");
     expect((await app.inject({ method: "GET", url: "/api/v1/auth/me", headers: b.auth })).json().user.share_nutrition).toBe(true);
@@ -55,6 +55,11 @@ describe("friends' nutrition", () => {
         fat_g: 12,
       },
     });
+
+    // Following alone is not enough; b has to follow back
+    expect((await app.inject({ method: "GET", url: `/api/v1/nutrition/friends/${b.id}`, headers: a.auth })).statusCode).toBe(403);
+    await getDb().insert(friendships).values({ requesterId: b.id, addresseeId: a.id, status: "accepted" });
+    expect((await app.inject({ method: "GET", url: `/api/v1/nutrition/friends/${b.id}`, headers: a.auth })).statusCode).toBe(200);
 
     await app.inject({ method: "PATCH", url: "/api/v1/auth/me", headers: b.auth, payload: { share_nutrition: false } });
     const denied = await app.inject({ method: "GET", url: `/api/v1/nutrition/friends/${b.id}`, headers: a.auth });

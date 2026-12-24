@@ -8,12 +8,12 @@ FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 RUN corepack enable && corepack prepare pnpm@10.0.0 --activate
 WORKDIR /app
 COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
-COPY pnpm-lock.yaml* ./
+COPY pnpm-lock.yaml ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
 COPY apps/web/package.json ./apps/web/
 
-RUN pnpm install --no-frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 COPY packages/shared ./packages/shared
 COPY apps/api ./apps/api
@@ -29,11 +29,11 @@ FROM --platform=$BUILDPLATFORM node:22-alpine AS deps
 RUN corepack enable && corepack prepare pnpm@10.0.0 --activate
 WORKDIR /app
 COPY package.json pnpm-workspace.yaml ./
-COPY pnpm-lock.yaml* ./
+COPY pnpm-lock.yaml ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
 COPY apps/web/package.json ./apps/web/
-RUN pnpm install --prod --no-frozen-lockfile \
+RUN pnpm install --prod --frozen-lockfile \
   && mkdir -p packages/shared/node_modules apps/api/node_modules
 
 FROM node:22-alpine AS runtime
@@ -43,7 +43,7 @@ ENV NODE_ENV=production
 ENV PORT=3000
 
 COPY package.json pnpm-workspace.yaml ./
-COPY pnpm-lock.yaml* ./
+COPY pnpm-lock.yaml ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
 COPY apps/web/package.json ./apps/web/
@@ -56,6 +56,8 @@ COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=build /app/apps/api/drizzle ./apps/api/drizzle
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 
+# Nothing here needs root
+USER node
 EXPOSE 3000
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=6 \

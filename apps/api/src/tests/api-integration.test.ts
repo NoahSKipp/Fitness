@@ -218,7 +218,7 @@ describe("Anvil API Integration", () => {
       headers: { Authorization: `Bearer ${jwtToken}` },
       payload: {
         provider: "openai_compatible",
-        base_url: "https://mock.llm.local/v1",
+        base_url: "https://api.openai.com/v1",
         model: "gpt-mock",
         api_key: "sk-test-secret-1234",
       },

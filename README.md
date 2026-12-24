@@ -94,6 +94,19 @@ pnpm test
 pnpm build
 ```
 
+## Running it for the public
+
+Set these before strangers can sign up:
+
+1. `HOSTED_SERVICE=true`. The server then refuses to start while any of the points below is missing.
+2. `JWT_SECRET` and `APP_ENCRYPTION_KEY`: two different random values, for example from `openssl rand -hex 32`. Keep a copy of the second one; stored API keys can't be read without it.
+3. Your own `POSTGRES_PASSWORD`, also inside `DATABASE_URL`, and a database that can't be reached from the internet.
+4. `PUBLIC_BASE_URL=https://your-address`. Put a reverse proxy with a certificate in front, and let nobody reach the app's own port directly.
+5. `ADMIN_EMAILS=your@address`, then create that account first, before you announce the server.
+6. Back up the database regularly.
+
+If your proxy or CDN has a public address, add its ranges to `TRUST_PROXY`. Otherwise all visitors look like one and share the login limits.
+
 ## Android & Google Play
 
 Two build flavors exist: `selfhost` (sideload APK with in-app updater and watch installer) and `play` (no self-update, no install permission, third-party exercise media removed). See [docs/PLAY_STORE_READINESS.md](docs/PLAY_STORE_READINESS.md) for the submission checklist and [docs/PRIVACY_POLICY_TEMPLATE.md](docs/PRIVACY_POLICY_TEMPLATE.md) for the policy you must host.

@@ -46,7 +46,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0"
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Build shared package and Capacitor web bundle
         env:

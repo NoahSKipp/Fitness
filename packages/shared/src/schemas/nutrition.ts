@@ -70,7 +70,11 @@ export const CreateFoodSchema = z.object({
   fiber_g: z.number().min(0).default(0),
   sugar_g: z.number().min(0).default(0),
   sodium_mg: z.number().min(0).default(0),
-  image_url: z.string().max(800_000).nullable().optional(),
+  image_url: z
+    .string()
+    .max(800_000)
+    .regex(/^\s*$|^\s*https?:\/\/|^data:image\/(jpeg|png|webp|gif);base64,/, "Photo must be an image or a web address.")
+    .nullable().optional(),
   nutriscore_grade: z.string().max(4).nullable().optional(),
   ingredients_text: z.string().max(2000).nullable().optional(),
   serving_label: z.string().max(120).nullable().optional(),
@@ -92,7 +96,7 @@ export const CreateRecipeSchema = z.object({
   name: z.string().min(1).max(255),
   description: z.string().max(1000).nullable().optional(),
   servings: z.number().positive().default(1),
-  ingredients: z.array(RecipeIngredientInputSchema).min(1),
+  ingredients: z.array(RecipeIngredientInputSchema).min(1).max(200),
 });
 
 export const UpdateRecipeSchema = CreateRecipeSchema.partial();

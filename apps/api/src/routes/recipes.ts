@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { CreateRecipeSchema, UpdateRecipeSchema, round2 } from "@anvil/shared";
 import { getDb, type Database } from "../db/client.js";
@@ -53,11 +53,12 @@ async function hydrateRecipes(db: Database, rows: (typeof recipes.$inferSelect)[
 
 async function computeMacrosForIngredients(
   db: Database,
+  userId: string,
   servings: number,
   ingredients: Array<{ food_id: string; servings_count: number }>
 ) {
   const foodIds = Array.from(new Set(ingredients.map((i) => i.food_id)));
-  const foodRows = await db.select().from(foods).where(inArray(foods.id, foodIds));
+  const foodRows = await db.select().from(foods).where(and(inArray(foods.id, foodIds), or(isNull(foods.userId), eq(foods.userId, userId))));
   const map = new Map(foodRows.map((f) => [f.id, f]));
 
   let cal = 0, pro = 0, carb = 0, fat = 0, fiber = 0, sugar = 0, sodium = 0;
@@ -128,7 +129,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       const db = getDb();
       const b = request.body;
-      const macros = await computeMacrosForIngredients(db, b.servings, b.ingredients);
+      const macros = await computeMacrosForIngredients(db, request.auth.userId, b.servings, b.ingredients);
 
       const created = await db.transaction(async (tx) => {
         const [recipe] = await tx
@@ -200,7 +201,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify) => {
             sort_order: r.sortOrder,
           }));
 
-      const macros = await computeMacrosForIngredients(db, newServings, currentIngredients);
+      const macros = await computeMacrosForIngredients(db, request.auth.userId, newServings, currentIngredients);
 
       const updated = await db.transaction(async (tx) => {
         const [rec] = await tx

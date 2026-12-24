@@ -9,6 +9,7 @@ import {
   type RoutineExerciseInputSchema,
 } from "@anvil/shared";
 import { getDb, type Database } from "../db/client.js";
+import { limit } from "../services/rate-limit.js";
 import {
   exercises,
   routineExercises,
@@ -24,13 +25,24 @@ import {
 
 type RoutineExerciseInput = z.infer<typeof RoutineExerciseInputSchema>;
 
+/** The folder if it is theirs. */
+export async function ownFolderId(db: Database, userId: string, folderId: string): Promise<string> {
+  const [mine] = await db
+    .select({ id: routineFolders.id })
+    .from(routineFolders)
+    .where(and(eq(routineFolders.id, folderId), eq(routineFolders.userId, userId)))
+    .limit(1);
+  if (!mine) throw Object.assign(new Error("Folder not found."), { statusCode: 404 });
+  return mine.id;
+}
+
 async function resolveFolderId(
   db: Database,
   userId: string,
   folderId?: string | null,
   folderName?: string | null
 ): Promise<string | null> {
-  if (folderId) return folderId;
+  if (folderId) return ownFolderId(db, userId, folderId);
   if (!folderName || !folderName.trim()) return null;
 
   const trimmed = folderName.trim();
@@ -307,6 +319,8 @@ export const routinesRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request) => {
       const db = getDb();
+      const folderIds = new Set(request.body.items.map((i) => i.folder_id).filter((id): id is string => Boolean(id)));
+      for (const id of folderIds) await ownFolderId(db, request.auth.userId, id);
       await db.transaction(async (tx) => {
         for (const item of request.body.items) {
           const updates: Partial<typeof routines.$inferInsert> = {
@@ -520,7 +534,7 @@ export const routinesRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/import/hevy-api",
     {
-      preHandler: [app.authenticate(["routines:write"])],
+      preHandler: [app.authenticate(["routines:write"]), limit("import", 30, 60)],
       schema: {
         tags: ["Routines"],
         summary: "Import all routine folders and routines directly from the Hevy API",
@@ -550,7 +564,7 @@ export const routinesRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/import/hevy-text",
     {
-      preHandler: [app.authenticate(["routines:write"])],
+      preHandler: [app.authenticate(["routines:write"]), limit("import", 30, 60)],
       schema: {
         tags: ["Routines"],
         summary: "Import Hevy routine from pasted share text, Hevy JSON, or share URL",
@@ -584,7 +598,8 @@ export const routinesRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/import/hevy-csv",
     {
-      preHandler: [app.authenticate(["routines:write"])],
+      bodyLimit: 12 * 1024 * 1024,
+      preHandler: [app.authenticate(["routines:write"]), limit("import", 30, 60)],
       schema: {
         tags: ["Routines"],
         summary: "Extract reusable routine templates from a Hevy 14-column workout_data.csv export",

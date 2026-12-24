@@ -10,7 +10,7 @@ services:
     volumes:
       - anvil_pgdata:/var/lib/postgresql/data
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432" # only this machine; the app reaches it internally
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-anvil} -d ${POSTGRES_DB:-anvil}"]
       interval: 5s
@@ -43,6 +43,9 @@ services:
       AI_MODEL: ${AI_MODEL:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       HOSTED_SERVICE: ${HOSTED_SERVICE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-loopback,linklocal,uniquelocal}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-100}
+      ALLOW_USER_AI_URLS: ${ALLOW_USER_AI_URLS:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       AUTHENTIK_ENABLED: ${AUTHENTIK_ENABLED:-false}

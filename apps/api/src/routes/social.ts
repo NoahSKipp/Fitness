@@ -20,7 +20,9 @@ import {
   workouts,
   workoutSets,
 } from "../db/schema.js";
+import { PhotoDataUrlSchema } from "@anvil/shared";
 import { getDb } from "../db/client.js";
+import { limit } from "../services/rate-limit.js";
 import { notify } from "../services/notifications.js";
 import { buildExerciseTimeline } from "../services/workout-telemetry.js";
 import { computeRanks } from "../services/ranks.js";
@@ -554,7 +556,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/posts",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("post", 60, 60)],
       schema: {
         tags: ["Social"],
         summary: "Create or update a workout post (workouts only)",
@@ -563,7 +565,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
           workout_id: z.uuid(),
           title: z.string().min(1).max(200),
           caption: z.string().max(1500).nullable().optional(),
-          photo_url: z.string().max(1_200_000).nullable().optional(),
+          photo_url: PhotoDataUrlSchema.max(1_200_000).nullable().optional(),
           visibility: z.enum(["friends", "public", "private"]).default("public"),
         }),
       },
@@ -710,7 +712,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/posts/:id/like",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("like", 120, 10)],
       schema: {
         tags: ["Social"],
         summary: "Toggle a reaction (like, fire, strong, clap, trophy) on a workout post",
@@ -771,8 +773,11 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         params: z.object({ id: z.uuid() }),
       },
     },
-    async (request) => {
+    async (request, reply) => {
       const db = getDb();
+      if (!(await findVisiblePost(request.params.id, request.auth.userId))) {
+        return reply.code(404).send({ error: "not_found", message: "Post not found." });
+      }
       const blockedIds = new Set(await getBlockedPeerIds(request.auth.userId));
       const rows = (await db
         .select({
@@ -808,7 +813,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/posts/:id/comments",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("comment", 30, 10)],
       schema: {
         tags: ["Social"],
         summary: "Add a comment to a workout post",
@@ -909,7 +914,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/posts/:id/copy-routine",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("copy", 60, 60)],
       schema: {
         tags: ["Social"],
         summary: "Clone a posted workout into a new saved routine",
@@ -921,11 +926,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       const db = getDb();
       const me = request.auth.userId;
 
-      const [post] = await db
-        .select()
-        .from(workoutPosts)
-        .where(eq(workoutPosts.id, request.params.id))
-        .limit(1);
+      const post = await findVisiblePost(request.params.id, me);
       if (!post || !post.workoutId) {
         return reply
           .code(404)
@@ -1092,7 +1093,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
   app.get(
     "/users/search",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("people", 60, 1)],
       schema: {
         tags: ["Social"],
         summary: "Search athletes by display name or username",
@@ -1133,7 +1134,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/friends/request",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("follow", 100, 60)],
       schema: {
         tags: ["Social"],
         summary: "Follow an athlete (instant for public profiles, needs approval for private ones)",
@@ -1331,7 +1332,11 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         .where(eq(users.id, me))
         .limit(1);
 
-      const summarize = async (uid: string) => {
+      // Body weight is nobody else's business unless both follow each other
+      const mutual =
+        (await getAcceptedFriendIds(me)).includes(otherId) && (await getAcceptedFriendIds(otherId)).includes(me);
+
+      const summarize = async (uid: string, showBody: boolean) => {
         const [agg] = await db
           .select({
             workouts: sql<number>`count(*)::int`,
@@ -1358,19 +1363,19 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
           hours: Math.round((agg.seconds / 3600) * 10) / 10,
           sets: agg.sets,
           workouts_last_30d: wk.n,
-          bodyweight_kg: ranks.bodyweight_kg,
+          bodyweight_kg: showBody ? ranks.bodyweight_kg : null,
           lifts: ranks.lifts.map((l) => ({
             lift: l.lift,
             best_1rm_kg: l.best_1rm_kg === null ? null : Math.round(l.best_1rm_kg * 10) / 10,
-            ratio: l.rank?.ratio ?? null,
+            ratio: showBody ? l.rank?.ratio ?? null : null,
             tier: l.rank?.tier ?? null,
           })),
         };
       };
 
       return {
-        me: { user: serializePublicUser(meRow), ...(await summarize(me)) },
-        them: { user: serializePublicUser(other), ...(await summarize(otherId)) },
+        me: { user: serializePublicUser(meRow), ...(await summarize(me, true)) },
+        them: { user: serializePublicUser(other), ...(await summarize(otherId, mutual)) },
       };
     }
   );
@@ -1601,7 +1606,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
   app.post(
     "/reports",
     {
-      preHandler: [app.authenticate([], { jwtOnly: true })],
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("report", 20, 60)],
       schema: {
         tags: ["Social"],
         summary: "Report a user, post or comment for review",
