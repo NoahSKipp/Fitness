@@ -283,22 +283,6 @@ export function AnalyticsPage() {
     return true;
   });
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
-  const [bodyPeriod, setBodyPeriod] = useState<number>(7);
-  const { data: muscleDays } = useQuery({
-    queryKey: ["analytics", "muscle-days", "landing", bodyPeriod],
-    queryFn: () =>
-      apiGet<{ days: Array<{ date: string; muscles: Record<string, number> }> }>(
-        `/api/v1/workouts/analytics/muscle-days?days=${bodyPeriod}`
-      ),
-  });
-  useEffect(() => setSelectedDays([]), [bodyPeriod]);
-  useEffect(() => {
-    // default: every day that had training
-    if (muscleDays && selectedDays.length === 0) {
-      const trained = muscleDays.days.filter((d) => Object.keys(d.muscles).length > 0).map((d) => d.date);
-      if (trained.length) setSelectedDays(trained);
-    }
-  }, [muscleDays, selectedDays.length]);
   const unit = useAuthStore((s) => s.user?.weight_unit ?? "kg");
   const [range, setRange] = useState<"7" | "30" | "90" | "365" | "all">("30");
   const { data: firstInfo } = useQuery({
@@ -319,6 +303,22 @@ export function AnalyticsPage() {
         )
       : Number(range);
   const [selectedExId, setSelectedExId] = useState<string>("");
+  const bodyPeriod = days;
+  const { data: muscleDays } = useQuery({
+    queryKey: ["analytics", "muscle-days", "landing", bodyPeriod],
+    queryFn: () =>
+      apiGet<{ days: Array<{ date: string; muscles: Record<string, number> }> }>(
+        `/api/v1/workouts/analytics/muscle-days?days=${bodyPeriod}`
+      ),
+  });
+  useEffect(() => setSelectedDays([]), [bodyPeriod]);
+  useEffect(() => {
+    // default: every day that had training
+    if (muscleDays && selectedDays.length === 0) {
+      const trained = muscleDays.days.filter((d) => Object.keys(d.muscles).length > 0).map((d) => d.date);
+      if (trained.length) setSelectedDays(trained);
+    }
+  }, [muscleDays, selectedDays.length]);
 
   const { data: summary } = useQuery({
     queryKey: ["analytics", "workouts", days],
@@ -704,7 +704,6 @@ export function AnalyticsPage() {
       <Card className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-white">Body graphic</h2>
-          <PeriodSelect value={bodyPeriod} onChange={setBodyPeriod} />
         </div>
         {bodyPeriod <= 14 && <div className="grid grid-cols-7 gap-1.5">
           {(muscleDays?.days ?? []).map((d) => {
