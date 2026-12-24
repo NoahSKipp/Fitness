@@ -4,26 +4,12 @@ import { ProgressPhotosModal } from "../components/nutrition/ProgressPhotosModal
 import { useModeFlags, widgetAllowed } from "../lib/app-mode";
 import { WatchWorkoutPrompt } from "../components/dashboard/WatchWorkoutPrompt";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  DndContext,
-  MouseSensor,
-  PointerSensor,
-  TouchSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  rectSortingStrategy,
-  useSortable,
-} from "@dnd-kit/sortable";
+import { arrayMove, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
   Activity,
   ArrowDown,
+  Check,
   ArrowUp,
   Award,
   Columns2,
@@ -62,7 +48,7 @@ import {
   type MuscleGroup,
 } from "@anvil/shared";
 import { apiGet, apiPost, apiPut } from "../lib/api";
-import { haptic } from "../lib/haptics";
+import { HOLD_CLASS, HoldToSort, LIFTED_CLASS, holdListeners } from "../components/layout/HoldToSort";
 import { useBackHandler } from "../lib/back-navigation";
 import { maybeAutoWriteHydration } from "../lib/health-connect";
 import type {
@@ -111,8 +97,6 @@ interface DashboardAnalytics {
   }>;
 }
 
-const isTextField = (t: EventTarget) => t instanceof Element && t.closest("input, textarea, select") !== null;
-
 function SortableWidgetShell({
   config,
   index,
@@ -138,16 +122,6 @@ function SortableWidgetShell({
   const isFull = config.size === "full";
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: config.id });
 
-  // Edit mode drags by the handle; otherwise holding the card anywhere picks it up
-  const holdListeners = {
-    onMouseDown: (e: React.MouseEvent) => {
-      if (!isTextField(e.target)) listeners?.onMouseDown?.(e);
-    },
-    onTouchStart: (e: React.TouchEvent) => {
-      if (!isTextField(e.target)) listeners?.onTouchStart?.(e);
-    },
-  };
-
   const style = {
     transform: CSS.Translate.toString(transform),
     transition,
@@ -158,11 +132,11 @@ function SortableWidgetShell({
       ref={setNodeRef}
       style={style}
       data-widget={config.id}
-      {...(customizing ? {} : holdListeners)}
+      {...(customizing ? {} : holdListeners(listeners))}
       className={cn(
         isFull ? "lg:col-span-2" : "lg:col-span-1",
-        !customizing && "select-none [-webkit-touch-callout:none]",
-        isDragging && "relative z-30 rounded-2xl opacity-95 shadow-2xl shadow-black/50 ring-2 ring-ink/50"
+        !customizing && HOLD_CLASS,
+        isDragging && LIFTED_CLASS
       )}
     >
       {customizing ? (
@@ -274,17 +248,10 @@ export function DashboardPage({
     return true;
   });
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(MouseSensor, { activationConstraint: { delay: 400, tolerance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 400, tolerance: 8 } })
-  );
-
-  const setDragging = (on: boolean) => {
-    if (on) document.documentElement.dataset.dragging = "1";
-    else delete document.documentElement.dataset.dragging;
-  };
-  useEffect(() => () => setDragging(false), []);
+  // The layout choices sit at the top; the button that opens them can be at the very bottom
+  useEffect(() => {
+    if (customizing) window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [customizing]);
 
   const persistLayout = async (next: DashboardWidgetConfig[]) => {
     setLayout(next);
@@ -299,6 +266,13 @@ export function DashboardPage({
   const modeLayout = layout.filter((w) => widgetAllowed(w.id, modeFlags));
   const visibleWidgets = modeLayout.filter((w) => w.visible);
   const hiddenWidgets = modeLayout.filter((w) => !w.visible);
+  const presets = DASHBOARD_PRESETS.filter(
+    (p) => (p.id !== "workout" || modeFlags.workouts) && (p.id !== "nutrition" || modeFlags.nutrition)
+  );
+  const visibleKey = visibleWidgets.map((w) => w.id).join();
+  const activePreset = presets.find(
+    (p) => p.show.map(([id]) => id as string).filter((id) => widgetAllowed(id, modeFlags)).join() === visibleKey
+  )?.id;
   const isVisible = (id: string) => visibleWidgets.some((w) => w.id === id);
 
   const { data: dayData } = useQuery({
@@ -397,16 +371,9 @@ export function DashboardPage({
     else setAiOpenLocal(true);
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    setDragging(false);
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const oldVisIdx = visibleWidgets.findIndex((w) => w.id === active.id);
-    const newVisIdx = visibleWidgets.findIndex((w) => w.id === over.id);
-    if (oldVisIdx < 0 || newVisIdx < 0) return;
-    const reorderedVisible = arrayMove(visibleWidgets, oldVisIdx, newVisIdx);
-    void persistLayout([...reorderedVisible, ...hiddenWidgets]);
-  };
+  // Widgets of a part of the app that is switched off are not on screen but keep their place in the list
+  const saveOrder = (visible: DashboardWidgetConfig[]) =>
+    void persistLayout([...visible, ...hiddenWidgets, ...layout.filter((w) => !widgetAllowed(w.id, modeFlags))]);
 
   const begin = async (opts: { routineId?: string; title?: string }) => {
     try {
@@ -419,8 +386,7 @@ export function DashboardPage({
   const moveVisible = (visIdx: number, delta: -1 | 1) => {
     const targetIdx = visIdx + delta;
     if (targetIdx < 0 || targetIdx >= visibleWidgets.length) return;
-    const nextVisible = arrayMove(visibleWidgets, visIdx, targetIdx);
-    void persistLayout([...nextVisible, ...hiddenWidgets]);
+    saveOrder(arrayMove(visibleWidgets, visIdx, targetIdx));
   };
 
   const toggleWidth = (id: string) => {
@@ -971,26 +937,48 @@ export function DashboardPage({
       {/* Ultra-compact top strip so widgets sit high on mobile */}
       {customizing && (
         <div className="space-y-2 rounded-2xl bg-surface p-3">
-          <p className="text-xs font-semibold text-ink-muted">Start from a layout</p>
-          <div className="grid grid-cols-3 gap-2">
-            {DASHBOARD_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                title={p.blurb}
-                onClick={() => void persistLayout(layoutFromPreset(p))}
-                className="rounded-xl bg-ink/[0.05] px-2 py-2 text-xs font-semibold text-ink hover:bg-ink/10 cursor-pointer"
-              >
-                {p.title}
-              </button>
-            ))}
+          <p className="text-xs font-semibold text-ink-muted">Layout</p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {presets.map((p) => {
+              const active = p.id === activePreset;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    const before = layout;
+                    void persistLayout(layoutFromPreset(p));
+                    if (!activePreset) {
+                      toast(`${p.title} layout applied`, "success", {
+                        label: "Undo",
+                        onClick: () => void persistLayout(before),
+                      });
+                    }
+                  }}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left cursor-pointer transition-colors",
+                    active ? "border-ink/50 bg-ink/10" : "border-ink/[0.08] bg-ink/[0.04] hover:bg-ink/[0.08]"
+                  )}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-ink">{p.title}</span>
+                    <span className="block text-xs text-ink-muted">{p.blurb}</span>
+                  </span>
+                  {active && <Check className="h-4 w-4 shrink-0 text-success" />}
+                </button>
+              );
+            })}
           </div>
+          <p className="text-xs text-ink-faint">
+            {activePreset ? "Add, move or remove cards below to make it yours." : "You have your own layout. Picking one replaces it."}
+          </p>
         </div>
       )}
       {customizing ? (
         <div className="flex items-center justify-between gap-2 rounded-2xl bg-surface border border-ink/40 px-3.5 py-2.5">
           <span className="text-xs font-semibold text-ink-soft truncate">
-            Editing Dashboard
+            Editing
           </span>
           <div className="flex items-center gap-1.5 shrink-0">
             <Button size="sm" variant="secondary" onClick={() => setAddModalOpen(true)}>
@@ -1047,18 +1035,12 @@ export function DashboardPage({
         </Card>
       ) : (
         <>
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragStart={() => {
-              setDragging(true);
-              haptic("tap");
-            }}
-            onDragCancel={() => setDragging(false)}
-            onDragEnd={handleDragEnd}
+          <HoldToSort
+            ids={visibleWidgets.map((w) => w.id)}
+            onMove={(from, to) => saveOrder(arrayMove(visibleWidgets, from, to))}
+            twoColumnsFrom={1024}
+            className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch"
           >
-            <SortableContext items={visibleWidgets.map((w) => w.id)} strategy={rectSortingStrategy}>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
                 {visibleWidgets.map((cfg, idx) => (
                   <SortableWidgetShell
                     key={cfg.id}
@@ -1074,9 +1056,7 @@ export function DashboardPage({
                     {renderWidgetBody(cfg.id)}
                   </SortableWidgetShell>
                 ))}
-              </div>
-            </SortableContext>
-          </DndContext>
+          </HoldToSort>
 
           {!customizing && (
             <div className="flex flex-col items-center gap-1 pt-1">

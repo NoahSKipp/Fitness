@@ -45,6 +45,8 @@ import {
   cn,
   useToast,
 } from "../components/ui/primitives";
+import { arrayMove } from "@dnd-kit/sortable";
+import { HoldToSort, HoldToSortItem } from "../components/layout/HoldToSort";
 import { MacroRings } from "../components/nutrition/MacroRings";
 import { ProgressPhotosModal } from "../components/nutrition/ProgressPhotosModal";
 import { FoodSearchModal } from "../components/nutrition/FoodSearchModal";
@@ -139,6 +141,7 @@ export function NutritionPage({
     onSignalConsumed?.();
   }, [customizeSignal, onSignalConsumed]);
   const [layout, setLayoutState] = useState<NutritionSection[]>(loadNutritionLayout);
+  const visibleSections = layout.filter((s) => s.visible);
   const setLayout = (next: NutritionSection[]) => {
     setLayoutState(next);
     try {
@@ -629,23 +632,28 @@ export function NutritionPage({
       </Card>
 
       {/* Sections: order and visibility are customizable (stored per device) */}
-      <div className="grid sm:grid-cols-2 gap-4">
-        {layout
-          .filter((s) => s.visible)
-          .map((s, _i, visibleList) => {
-            const half = (s.id === "water" || s.id === "body") &&
-              visibleList.some((o) => o.id !== s.id && (o.id === "water" || o.id === "body"));
-            return (
-              <div key={s.id} className={half ? "" : "sm:col-span-2"}>
-                {s.id === "rings" && SECTION_RINGS}
-                {s.id === "water" && SECTION_WATER}
-                {s.id === "body" && SECTION_BODY}
-                {s.id === "meals" && SECTION_MEALS}
-              </div>
-            );
-          })}
-      </div>
-
+      <HoldToSort
+        ids={visibleSections.map((s) => s.id)}
+        onMove={(from, to) =>
+          setLayout([...arrayMove(visibleSections, from, to), ...layout.filter((s) => !s.visible)])
+        }
+        twoColumnsFrom={640}
+        className="grid sm:grid-cols-2 gap-4"
+      >
+        {visibleSections.map((s) => {
+          const half = (s.id === "water" || s.id === "body") &&
+            visibleSections.some((o) => o.id !== s.id && (o.id === "water" || o.id === "body"));
+          return (
+            <HoldToSortItem key={s.id} id={s.id} className={half ? "" : "sm:col-span-2"}>
+              {s.id === "rings" && SECTION_RINGS}
+              {s.id === "water" && SECTION_WATER}
+              {s.id === "body" && SECTION_BODY}
+              {s.id === "meals" && SECTION_MEALS}
+            </HoldToSortItem>
+          );
+        })}
+      </HoldToSort>
+      <p className="text-center text-xs text-ink-faint">Hold a card to move it</p>
 
       {/* Edit Serving Quantity & Meal Slot Modal */}
       <Modal
