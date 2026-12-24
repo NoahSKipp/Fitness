@@ -42,7 +42,7 @@ export function Onboarding() {
   const first = user?.display_name?.split(" ")[0];
 
   return (
-    <div className="fixed inset-0 z-[70] bg-[#0a0908] text-[#f6f3ef] overflow-y-auto safe-pt safe-pb">
+    <div className="fixed inset-0 z-[70] bg-canvas text-ink overflow-y-auto safe-pt safe-pb">
       <div className="mx-auto max-w-md min-h-full flex flex-col px-5 py-8">
         <div className="flex items-center gap-2.5">
           <BrandLogo className="w-9 h-9" />
@@ -55,7 +55,7 @@ export function Onboarding() {
               key={i}
               className={cn(
                 "h-1 flex-1 rounded-full transition-colors duration-300",
-                i <= step ? "bg-accent" : "bg-white/10"
+                i <= step ? "bg-ink" : "bg-ink/10"
               )}
             />
           ))}
@@ -67,7 +67,7 @@ export function Onboarding() {
               <h1 className="text-3xl font-bold tracking-tight">
                 {first ? `Welcome, ${first}.` : "Welcome."}
               </h1>
-              <p className="mt-2 text-base text-[#a39a91]">
+              <p className="mt-2 text-base text-ink-muted">
                 What do you want Anvil to track? You can change this any time in Settings.
               </p>
               <div className="mt-6 space-y-3" role="radiogroup" aria-label="What to track">
@@ -84,23 +84,23 @@ export function Onboarding() {
                       className={cn(
                         "press w-full flex items-center gap-4 rounded-2xl border p-4 text-left cursor-pointer transition-colors",
                         selected
-                          ? "border-accent bg-accent/10"
-                          : "border-white/[0.08] bg-[#151311] hover:border-white/20"
+                          ? "border-ink/40 bg-ink/10"
+                          : "border-ink/[0.08] bg-surface hover:border-ink/20"
                       )}
                     >
                       <span
                         className={cn(
                           "w-12 h-12 rounded-xl flex items-center justify-center shrink-0",
-                          selected ? "bg-accent text-on-accent" : "bg-white/[0.06] text-[#a39a91]"
+                          selected ? "bg-primary text-on-primary" : "bg-ink/[0.06] text-ink-muted"
                         )}
                       >
                         <Icon className="w-6 h-6" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-base font-semibold">{m.title}</span>
-                        <span className="block text-sm text-[#a39a91]">{m.blurb}</span>
+                        <span className="block text-sm text-ink-muted">{m.blurb}</span>
                       </span>
-                      {selected && <Check className="w-5 h-5 text-accent shrink-0 animate-pop-in" />}
+                      {selected && <Check className="w-5 h-5 text-ink shrink-0 animate-pop-in" />}
                     </button>
                   );
                 })}
@@ -109,7 +109,7 @@ export function Onboarding() {
           ) : (
             <>
               <h1 className="text-3xl font-bold tracking-tight">Pick your units</h1>
-              <p className="mt-2 text-base text-[#a39a91]">
+              <p className="mt-2 text-base text-ink-muted">
                 Used for weights across the app. More units live in Settings.
               </p>
               <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Weight unit">
@@ -123,8 +123,8 @@ export function Onboarding() {
                     className={cn(
                       "press rounded-2xl border py-6 text-2xl font-bold cursor-pointer transition-colors",
                       unit === u
-                        ? "border-accent bg-accent/10 text-white"
-                        : "border-white/[0.08] bg-[#151311] text-[#a39a91]"
+                        ? "border-ink/40 bg-ink/10 text-ink"
+                        : "border-ink/[0.08] bg-surface text-ink-muted"
                     )}
                   >
                     {u}
@@ -133,7 +133,7 @@ export function Onboarding() {
               </div>
               {mode !== "workout" && (
                 <div className="mt-6 space-y-2">
-                  <label className="text-sm font-semibold text-white" htmlFor="ob-region">
+                  <label className="text-sm font-semibold text-ink" htmlFor="ob-region">
                     Where do you shop?
                   </label>
                   <SelectNative
@@ -147,10 +147,10 @@ export function Onboarding() {
                       </option>
                     ))}
                   </SelectNative>
-                  <p className="text-xs text-[#8a8178]">Food search shows products from your country first.</p>
+                  <p className="text-xs text-ink-faint">Food search shows products from your country first.</p>
                 </div>
               )}
-              <p className="mt-6 text-sm text-[#8a8178]">
+              <p className="mt-6 text-sm text-ink-faint">
                 {mode === "workout"
                   ? "You're set up for training. Start a workout from the + button."
                   : mode === "nutrition"

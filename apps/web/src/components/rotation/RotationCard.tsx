@@ -21,9 +21,9 @@ export function RotationCard({ className, compact = false }: { className?: strin
   if (!rotation) {
     return (
       <Card className={cn("p-4", className)}>
-        <div className="text-xs text-[#a39a91]">Next up</div>
-        <div className="mt-1 text-base font-semibold text-white">Plan your training week</div>
-        <p className="mt-0.5 text-sm text-[#8a8178]">Pick routines or a folder and add rest days. This card then shows what is next.</p>
+        <div className="text-xs text-ink-muted">Next up</div>
+        <div className="mt-1 text-base font-semibold text-ink">Plan your training week</div>
+        <p className="mt-0.5 text-sm text-ink-faint">Pick routines or a folder and add rest days. This card then shows what is next.</p>
         <Button size="sm" variant="secondary" className="mt-3" onClick={() => setSetupOpen(true)}>
           Set up rotation
         </Button>
@@ -80,16 +80,16 @@ export function RotationCard({ className, compact = false }: { className?: strin
   return (
     <Card className={cn("p-4", className)}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-[#a39a91]">
-          {eyebrow} <span className="text-[#6f675f]">· {position}</span>
+        <span className="text-xs text-ink-muted">
+          {eyebrow} <span className="text-ink-faint">· {position}</span>
         </span>
-        <button type="button" aria-label="Edit rotation" onClick={() => setSetupOpen(true)} className="-m-1 p-1 text-[#8a8178] hover:text-white cursor-pointer">
+        <button type="button" aria-label="Edit rotation" onClick={() => setSetupOpen(true)} className="-m-1 p-1 text-ink-faint hover:text-ink cursor-pointer">
           <Settings2 className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="mt-1 text-lg font-semibold leading-snug text-white">{title}</div>
-      <div className="mt-0.5 text-sm text-[#8a8178]">{detail}</div>
+      <div className="mt-1 text-lg font-semibold leading-snug text-ink">{title}</div>
+      <div className="mt-0.5 text-sm text-ink-faint">{detail}</div>
 
       <div className="mt-3 flex items-center gap-2">
         {canStart && (
@@ -101,7 +101,7 @@ export function RotationCard({ className, compact = false }: { className?: strin
           <button
             type="button"
             onClick={() => void persist(skipSlot(rotation, state, today))}
-            className={cn("text-sm text-[#a39a91] hover:text-white cursor-pointer", canStart ? "px-3 py-2" : "")}
+            className={cn("text-sm text-ink-muted hover:text-ink cursor-pointer", canStart ? "px-3 py-2" : "")}
           >
             Skip
           </button>

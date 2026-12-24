@@ -78,7 +78,7 @@ export function ShareCardModal({
     <Modal open={open} onOpenChange={onOpenChange} title="Share workout" maxWidth="max-w-md">
       <div className="space-y-4">
         {url ? (
-          <img src={url} alt="Workout share card" className="mx-auto w-full max-w-[22rem] rounded-2xl border border-white/10" />
+          <img src={url} alt="Workout share card" className="mx-auto w-full max-w-[22rem] rounded-2xl border border-ink/10" />
         ) : (
           <Skeleton className="mx-auto aspect-[4/5] w-full max-w-[22rem] rounded-2xl" />
         )}

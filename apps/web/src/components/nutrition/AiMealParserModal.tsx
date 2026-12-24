@@ -190,8 +190,8 @@ export function AiMealParserModal({
     >
       <div className="space-y-4 font-nutrition">
         {aiStatus && (
-          <div className="flex items-center justify-between gap-2 rounded-lg bg-[#0d0c0a] border border-white/[0.06] px-3 py-1.5 text-xs">
-            <span className="text-[#a39a91]">AI Backend</span>
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-well border border-ink/[0.06] px-3 py-1.5 text-xs">
+            <span className="text-ink-muted">AI Backend</span>
             {aiStatus.effective_configured ? (
               <Badge tone="emerald">
                 {aiStatus.effective_source === "user"
@@ -206,7 +206,7 @@ export function AiMealParserModal({
                   onOpenChange(false);
                   onOpenSettings?.();
                 }}
-                className="text-[#FBBF24] hover:underline cursor-pointer"
+                className="text-warning hover:underline cursor-pointer"
               >
                 Not configured — open Settings
               </button>
@@ -222,8 +222,8 @@ export function AiMealParserModal({
                 className={cn(
                   "rounded-xl py-2.5 text-xs font-semibold border cursor-pointer transition-colors",
                   mode === "text"
-                    ? "bg-[#2563EB]/20 border-accent/50 text-accent-soft"
-                    : "bg-[#0d0c0a] border-white/[0.08] text-[#a39a91] hover:text-white"
+                    ? "bg-raised border-ink/40 text-ink-soft"
+                    : "bg-well border-ink/[0.08] text-ink-muted hover:text-ink"
                 )}
               >
                 Text / Voice Dictation
@@ -234,8 +234,8 @@ export function AiMealParserModal({
                 className={cn(
                   "rounded-xl py-2.5 text-xs font-semibold border cursor-pointer transition-colors flex items-center justify-center gap-1.5",
                   mode === "image"
-                    ? "bg-[#2563EB]/20 border-accent/50 text-accent-soft"
-                    : "bg-[#0d0c0a] border-white/[0.08] text-[#a39a91] hover:text-white"
+                    ? "bg-raised border-ink/40 text-ink-soft"
+                    : "bg-well border-ink/[0.08] text-ink-muted hover:text-ink"
                 )}
               >
                 <Camera className="w-3.5 h-3.5" /> Snap / Upload Photo
@@ -268,7 +268,7 @@ export function AiMealParserModal({
                   }}
                 />
                 {imagePreview ? (
-                  <div className="relative rounded-xl overflow-hidden border border-white/10">
+                  <div className="relative rounded-xl overflow-hidden border border-ink/10">
                     <img
                       src={imagePreview}
                       alt="Meal preview"
@@ -287,11 +287,11 @@ export function AiMealParserModal({
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
-                    className="w-full rounded-xl border-2 border-dashed border-white/15 bg-[#0d0c0a] py-10 flex flex-col items-center gap-2 text-[#a39a91] hover:text-white hover:border-accent/40 cursor-pointer transition-colors"
+                    className="w-full rounded-xl border-2 border-dashed border-ink/15 bg-well py-10 flex flex-col items-center gap-2 text-ink-muted hover:text-ink hover:border-ink/40 cursor-pointer transition-colors"
                   >
-                    <Camera className="w-8 h-8 text-accent-soft" />
+                    <Camera className="w-8 h-8 text-ink-soft" />
                     <span className="text-sm font-medium">Tap to take photo or choose image</span>
-                    <span className="text-xs text-[#8a8178]">
+                    <span className="text-xs text-ink-faint">
                       Supports Gemini Vision, OpenAI Vision & local Ollama LLaVA
                     </span>
                   </button>
@@ -309,7 +309,7 @@ export function AiMealParserModal({
                   onClick={handleVoice}
                   className={cn(
                     "inline-flex items-center gap-1 text-xs font-medium cursor-pointer",
-                    listening ? "text-[#FB7185]" : "text-accent-soft hover:text-accent-soft"
+                    listening ? "text-danger" : "text-ink-soft hover:text-ink-soft"
                   )}
                 >
                   {listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
@@ -325,7 +325,7 @@ export function AiMealParserModal({
             </div>
 
             {errorMsg && (
-              <div className="rounded-xl bg-[#F43F5E]/10 border border-[#F43F5E]/30 px-4 py-3 text-xs text-[#FDA4AF] flex items-center justify-between gap-3">
+              <div className="rounded-xl bg-danger/10 border border-danger/30 px-4 py-3 text-xs text-danger flex items-center justify-between gap-3">
                 <span>{errorMsg}</span>
                 {onOpenSettings && errorMsg.toLowerCase().includes("settings") && (
                   <Button
@@ -352,7 +352,7 @@ export function AiMealParserModal({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Badge tone="emerald">Editable Preview</Badge>
-                {providerUsed && <span className="text-xs text-[#8a8178]">{providerUsed}</span>}
+                {providerUsed && <span className="text-xs text-ink-faint">{providerUsed}</span>}
               </div>
               <Button size="sm" variant="ghost" onClick={() => setItems(null)}>
                 Start Over
@@ -364,8 +364,8 @@ export function AiMealParserModal({
                 <div
                   key={idx}
                   className={cn(
-                    "rounded-xl bg-[#0d0c0a] border p-3 space-y-2.5",
-                    item.selected ? "border-white/12" : "border-white/5 opacity-50"
+                    "rounded-xl bg-well border p-3 space-y-2.5",
+                    item.selected ? "border-ink/12" : "border-ink/5 opacity-50"
                   )}
                 >
                   <div className="flex items-center gap-2">
@@ -383,7 +383,7 @@ export function AiMealParserModal({
                     <button
                       type="button"
                       onClick={() => setItems((p) => (p ? p.filter((_, i) => i !== idx) : null))}
-                      className="p-1 text-[#8a8178] hover:text-[#FB7185] cursor-pointer"
+                      className="p-1 text-ink-faint hover:text-danger cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -414,7 +414,7 @@ export function AiMealParserModal({
                       />
                     </div>
                     <div>
-                      <Label className="text-xs mb-1 text-[#34D399]">P (g)</Label>
+                      <Label className="text-xs mb-1 text-success">P (g)</Label>
                       <Input
                         type="number"
                         step="any"
@@ -426,7 +426,7 @@ export function AiMealParserModal({
                       />
                     </div>
                     <div>
-                      <Label className="text-xs mb-1 text-[#FBBF24]">C (g)</Label>
+                      <Label className="text-xs mb-1 text-warning">C (g)</Label>
                       <Input
                         type="number"
                         step="any"
@@ -436,7 +436,7 @@ export function AiMealParserModal({
                       />
                     </div>
                     <div>
-                      <Label className="text-xs mb-1 text-[#FB7185]">F (g)</Label>
+                      <Label className="text-xs mb-1 text-danger">F (g)</Label>
                       <Input
                         type="number"
                         step="any"
@@ -450,10 +450,10 @@ export function AiMealParserModal({
               ))}
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-white/[0.08]">
-              <div className="font-mono text-xs text-[#a39a91] tabular-nums">
+            <div className="flex items-center justify-between pt-3 border-t border-ink/[0.08]">
+              <div className="font-mono text-xs text-ink-muted tabular-nums">
                 Total:{" "}
-                <span className="text-white font-semibold">
+                <span className="text-ink font-semibold">
                   {Math.round(
                     items.filter((i) => i.selected).reduce((s, i) => s + i.calories_kcal, 0)
                   )}{" "}

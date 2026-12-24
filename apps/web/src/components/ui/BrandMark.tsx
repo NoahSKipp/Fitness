@@ -28,7 +28,7 @@ export function BrandWordmark({
   return (
     <span
       className={cn(
-        "font-display font-bold uppercase tracking-[0.14em] text-white leading-none select-none",
+        "font-display font-bold uppercase tracking-[0.14em] text-ink leading-none select-none",
         size === "sm" && "text-lg",
         size === "md" && "text-xl",
         size === "lg" && "text-3xl tracking-[0.16em]",

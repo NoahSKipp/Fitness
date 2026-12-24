@@ -44,13 +44,13 @@ export function PrCelebrationHost() {
       aria-live="polite"
       className="pointer-events-none fixed inset-x-0 top-0 z-[90] flex justify-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))]"
     >
-      <div className="animate-slide-down relative flex items-center gap-3 rounded-2xl border border-accent/40 bg-[#1d1a18]/95 py-3 pl-3 pr-5 shadow-2xl shadow-accent/25 backdrop-blur-md">
-        <span className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-on-accent">
+      <div className="animate-slide-down relative flex items-center gap-3 rounded-2xl border border-ink/40 bg-raised/95 py-3 pl-3 pr-5 shadow-2xl shadow-black/40 ">
+        <span className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-on-primary">
           <Trophy className="h-6 w-6" />
           {SPARKS.map((p, i) => (
             <span
               key={i}
-              className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full bg-accent-soft"
+              className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full bg-accent"
               style={
                 {
                   "--dx": p.dx,
@@ -62,8 +62,8 @@ export function PrCelebrationHost() {
           ))}
         </span>
         <div className="min-w-0">
-          <div className="text-base font-extrabold leading-tight text-white">{current.title}</div>
-          <div className="text-sm font-medium text-[#a39a91]">{current.detail}</div>
+          <div className="text-base font-bold leading-tight text-ink">{current.title}</div>
+          <div className="text-sm font-medium text-ink-muted">{current.detail}</div>
         </div>
       </div>
     </div>

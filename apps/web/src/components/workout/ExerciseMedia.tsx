@@ -52,14 +52,14 @@ export function ExerciseThumbnail({
     return (
       <div
         className={cn(
-          "w-11 h-11 rounded-full bg-[#2e2a26] border border-white/[0.06] flex items-center justify-center shrink-0 text-[#ece7e1]",
+          "w-11 h-11 rounded-full bg-raised-hover border border-ink/[0.06] flex items-center justify-center shrink-0 text-ink-soft",
           className
         )}
       >
         {initials ? (
           <span className="text-xs font-semibold tracking-wide select-none">{initials}</span>
         ) : (
-          <Dumbbell className="w-4 h-4 text-[#a39a91]" />
+          <Dumbbell className="w-4 h-4 text-ink-muted" />
         )}
       </div>
     );
@@ -68,7 +68,7 @@ export function ExerciseThumbnail({
   return (
     <div
       className={cn(
-        "w-11 h-11 rounded-full overflow-hidden bg-white border border-white/10 shrink-0",
+        "w-11 h-11 rounded-full overflow-hidden bg-ink border border-ink/10 shrink-0",
         className
       )}
     >
@@ -180,11 +180,11 @@ export function ExerciseDemoPlayer({
   }
 
   return (
-    <div className="relative rounded-2xl overflow-hidden bg-white border border-white/[0.08] shadow-sm">
-      <div className="relative aspect-[4/3] max-h-72 w-full flex items-center justify-center bg-white">
+    <div className="relative rounded-2xl overflow-hidden bg-ink border border-ink/[0.08] shadow-sm">
+      <div className="relative aspect-[4/3] max-h-72 w-full flex items-center justify-center bg-ink">
         {!loaded && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white">
-            <Loader2 className="w-6 h-6 text-accent animate-spin" />
+          <div className="absolute inset-0 flex items-center justify-center bg-ink">
+            <Loader2 className="w-6 h-6 text-ink animate-spin" />
           </div>
         )}
 
@@ -252,9 +252,9 @@ export function ExerciseDemoPlayer({
             className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/35 hover:bg-black/50 backdrop-blur-sm text-white flex items-center justify-center transition-colors cursor-pointer shadow"
           >
             {playing ? (
-              <Pause className="w-4 h-4 fill-white" />
+              <Pause className="w-4 h-4 fill-ink" />
             ) : (
-              <Play className="w-4 h-4 fill-white ml-0.5" />
+              <Play className="w-4 h-4 fill-ink ml-0.5" />
             )}
           </button>
         )}
@@ -285,7 +285,7 @@ export function ExerciseDemoPlayer({
                 className={cn(
                   "px-2 py-0.5 rounded-full text-xs font-semibold transition-colors cursor-pointer shadow-sm",
                   idx === currentIdx
-                    ? "bg-accent text-on-accent"
+                    ? "bg-primary text-on-primary"
                     : "bg-black/40 text-white/90 hover:bg-black/60"
                 )}
               >

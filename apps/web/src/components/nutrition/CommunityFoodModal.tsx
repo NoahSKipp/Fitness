@@ -114,7 +114,7 @@ export function CommunityFoodModal({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="press relative w-24 h-24 rounded-2xl border border-dashed border-white/20 bg-[#0d0c0a] flex flex-col items-center justify-center gap-1 text-xs text-[#a39a91] overflow-hidden cursor-pointer shrink-0"
+            className="press relative w-24 h-24 rounded-2xl border border-dashed border-ink/20 bg-well flex flex-col items-center justify-center gap-1 text-xs text-ink-muted overflow-hidden cursor-pointer shrink-0"
           >
             {photo ? (
               <img src={photo} alt="Product" className="w-full h-full object-cover" />
@@ -129,7 +129,7 @@ export function CommunityFoodModal({
             <button
               type="button"
               onClick={() => setPhoto(null)}
-              className="text-xs text-[#a39a91] flex items-center gap-1 cursor-pointer"
+              className="text-xs text-ink-muted flex items-center gap-1 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" /> Remove
             </button>
@@ -166,7 +166,7 @@ export function CommunityFoodModal({
               onChange={(u) => setUnit(u as "g" | "ml")}
             />
           </div>
-          <p className="text-xs text-[#8a8178]">Copy the values from the label, per 100 {unit}.</p>
+          <p className="text-xs text-ink-faint">Copy the values from the label, per 100 {unit}.</p>
           <div className="grid grid-cols-2 gap-3">
             {(
               [
@@ -192,7 +192,7 @@ export function CommunityFoodModal({
           </div>
         </div>
 
-        <p className="text-xs text-[#8a8178]">
+        <p className="text-xs text-ink-faint">
           Your entry is shared with all users of this server. Please only add accurate label values.
         </p>
         <Button type="submit" size="lg" className="w-full" disabled={saving || !name.trim()}>

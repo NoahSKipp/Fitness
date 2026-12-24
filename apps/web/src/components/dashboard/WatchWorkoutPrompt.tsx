@@ -160,19 +160,19 @@ export function WatchWorkoutPrompt() {
   return (
     <>
       <Card className="p-4 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-accent/20 text-accent-soft flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-ink/10 text-ink-soft flex items-center justify-center shrink-0">
           <Icon className="w-5 h-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-xs text-[#8a8178]">
+          <div className="flex items-center gap-1.5 text-xs text-ink-faint">
             <Watch className="w-3 h-3" /> Recorded on your watch
             {pending.length > 1 && <span>· +{pending.length - 1} more</span>}
           </div>
-          <div className="text-sm font-semibold text-white truncate">
+          <div className="text-sm font-semibold text-ink truncate">
             {next.title || meta.label} · {mins} min{km ? ` · ${km} km` : ""}
             {next.avg_hr_bpm ? ` · ${next.avg_hr_bpm} bpm` : ""}
           </div>
-          <div className="text-xs text-[#8a8178]">
+          <div className="text-xs text-ink-faint">
             {new Date(next.start).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}
           </div>
         </div>
@@ -183,7 +183,7 @@ export function WatchWorkoutPrompt() {
           <button
             type="button"
             onClick={() => dismiss(next)}
-            className="text-xs text-[#8a8178] hover:text-white cursor-pointer"
+            className="text-xs text-ink-faint hover:text-ink cursor-pointer"
           >
             Not now
           </button>
@@ -202,22 +202,22 @@ export function WatchWorkoutPrompt() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={120}
-              className="w-full rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 py-2.5 text-sm text-white outline-none focus:border-accent/60"
+              className="w-full rounded-xl bg-ink/[0.05] border border-ink/[0.08] px-3 py-2.5 text-sm text-ink outline-none focus:border-ink/40"
             />
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#a39a91]">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
               <span>{Math.round(active.duration_seconds / 60)} min</span>
               {active.distance_m ? <span>{(active.distance_m / 1000).toFixed(2)} km</span> : null}
               {active.active_calories_kcal ? <span>{active.active_calories_kcal} kcal</span> : null}
               {active.avg_hr_bpm ? (
                 <span className="inline-flex items-center gap-1">
-                  <HeartPulse className="w-3.5 h-3.5 text-[#F43F5E]" />
+                  <HeartPulse className="w-3.5 h-3.5 text-danger" />
                   avg {active.avg_hr_bpm}
                   {active.max_hr_bpm ? ` · max ${active.max_hr_bpm}` : ""} bpm
                 </span>
               ) : null}
             </div>
             <div>
-              <div className="text-xs font-semibold text-[#8a8178] mb-1.5">Who can see the post</div>
+              <div className="text-xs font-semibold text-ink-faint mb-1.5">Who can see the post</div>
               <div className="grid grid-cols-3 gap-2">
                 {(["private", "friends", "public"] as const).map((v) => (
                   <button
@@ -226,7 +226,7 @@ export function WatchWorkoutPrompt() {
                     onClick={() => setVisibility(v)}
                     className={cn(
                       "rounded-full py-2 text-sm font-semibold capitalize cursor-pointer transition-colors",
-                      visibility === v ? "bg-accent text-on-accent" : "bg-white/[0.06] text-[#a39a91] hover:text-white"
+                      visibility === v ? "bg-primary text-on-primary" : "bg-ink/[0.06] text-ink-muted hover:text-ink"
                     )}
                   >
                     {v === "private" ? "Only me" : v}

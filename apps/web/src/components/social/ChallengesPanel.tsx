@@ -93,8 +93,8 @@ export function ChallengesPanel() {
           <Card key={c.id} className="p-4 space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="truncate text-base font-bold text-white">{c.title}</h3>
-                <p className="text-xs text-[#8a8178]">
+                <h3 className="truncate text-base font-bold text-ink">{c.title}</h3>
+                <p className="text-xs text-ink-faint">
                   {METRIC_LABEL[c.metric]} · {c.start_date} to {c.end_date}
                 </p>
               </div>
@@ -103,13 +103,13 @@ export function ChallengesPanel() {
 
             <ol className="space-y-1.5">
               {c.standings.map((s) => (
-                <li key={s.user_id} className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2">
-                  <span className={cn("w-5 text-center text-sm font-bold tabular-nums", s.rank === 1 ? "text-amber-300" : "text-[#a39a91]")}>
+                <li key={s.user_id} className="flex items-center gap-3 rounded-xl bg-ink/[0.04] px-3 py-2">
+                  <span className={cn("w-5 text-center text-sm font-bold tabular-nums", s.rank === 1 ? "text-warning" : "text-ink-muted")}>
                     {s.rank === 1 ? <Crown className="mx-auto h-4 w-4" /> : s.rank}
                   </span>
                   <UserAvatar name={s.display_name} avatarUrl={s.avatar_url} size="sm" />
-                  <span className="min-w-0 flex-1 truncate text-sm text-white">{s.display_name}</span>
-                  <span className="text-sm font-bold tabular-nums text-white">{fmtScore(c, s.score)}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-ink">{s.display_name}</span>
+                  <span className="text-sm font-bold tabular-nums text-ink">{fmtScore(c, s.score)}</span>
                 </li>
               ))}
             </ol>
@@ -121,7 +121,7 @@ export function ChallengesPanel() {
                   navigator.clipboard?.writeText(c.invite_code);
                   toast("Invite code copied", "success");
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.06] px-2.5 py-1.5 font-mono text-xs text-[#d8d0c8] cursor-pointer hover:bg-white/10"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-ink/[0.06] px-2.5 py-1.5 font-mono text-xs text-ink-soft cursor-pointer hover:bg-ink/10"
               >
                 <Copy className="w-3.5 h-3.5" /> {c.invite_code}
               </button>

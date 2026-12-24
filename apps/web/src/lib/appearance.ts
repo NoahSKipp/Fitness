@@ -7,10 +7,10 @@ export interface Appearance {
   accent: string; // #rrggbb
 }
 
-export const DEFAULT_ACCENT = "#9d8cf6";
+export const DEFAULT_ACCENT = "#ff6a3d";
 export const ACCENT_PRESETS: Array<{ id: string; label: string; color: string }> = [
+  { id: "iron", label: "Hot iron", color: "#ff6a3d" },
   { id: "violet", label: "Violet", color: "#9d8cf6" },
-  { id: "ember", label: "Ember", color: "#f97316" },
   { id: "rose", label: "Rose", color: "#fb7185" },
   { id: "pink", label: "Pink", color: "#f472b6" },
   { id: "amber", label: "Amber", color: "#fbbf24" },
@@ -22,11 +22,20 @@ export const ACCENT_PRESETS: Array<{ id: string; label: string; color: string }>
 ];
 
 const KEY = "anvil-appearance";
+const MIGRATED_KEY = "anvil-accent-v2";
 const HEX = /^#[0-9a-f]{6}$/i;
 
 function load(): Appearance {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Appearance> | null;
+    // Violet used to be the default. Move it to the new default once; picking it again sticks.
+    if (!localStorage.getItem(MIGRATED_KEY)) {
+      localStorage.setItem(MIGRATED_KEY, "1");
+      if (raw?.accent?.toLowerCase() === "#9d8cf6") {
+        raw.accent = DEFAULT_ACCENT;
+        localStorage.setItem(KEY, JSON.stringify(raw));
+      }
+    }
     return {
       mode: raw?.mode === "light" || raw?.mode === "system" ? raw.mode : "dark",
       accent: raw?.accent && HEX.test(raw.accent) ? raw.accent.toLowerCase() : DEFAULT_ACCENT,
@@ -73,7 +82,7 @@ export function applyAppearance(a: Appearance): void {
   const accent = light && luminance(base) > 0.35 ? mix(base, black, 0.28) : base;
   const hover = light ? mix(accent, black, 0.12) : mix(accent, white, 0.14);
   const soft = light ? mix(accent, black, 0.3) : mix(accent, white, 0.32);
-  const onAccent = luminance(accent) > 0.18 ? "#14110d" : "#ffffff";
+  const onAccent = luminance(accent) > 0.18 ? "#1b2023" : "#ffffff";
   root.style.setProperty("--color-accent", toHex(accent));
   root.style.setProperty("--color-accent-hover", toHex(hover));
   root.style.setProperty("--color-accent-soft", toHex(soft));
@@ -83,7 +92,7 @@ export function applyAppearance(a: Appearance): void {
   root.style.colorScheme = light ? "light" : "dark";
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", light ? "#f6f3ef" : "#100f0d");
+    ?.setAttribute("content", light ? "#eef0ec" : "#1b2023");
 }
 
 let state: Appearance = typeof localStorage !== "undefined" ? load() : { mode: "dark", accent: DEFAULT_ACCENT };

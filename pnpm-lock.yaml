@@ -113,7 +113,7 @@ importers:
       '@fontsource-variable/figtree':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/chakra-petch':
+      '@fontsource/barlow-condensed':
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/jetbrains-mono':
@@ -1295,8 +1295,8 @@ packages:
   '@fontsource-variable/figtree@5.3.1':
     resolution: {integrity: sha512-TIXA8zIYPrUg5Vk3dNvKxRcQdUxx8rXs4UWPg6/YCb1C5WhxQjsVc9KUMRAtyjiD1+Q7MZi13/34AbGTJWkiLw==}
 
-  '@fontsource/chakra-petch@5.3.1':
-    resolution: {integrity: sha512-iaiiswPq+z+jp4eNJBheTqhEnU3ykOHTqHBVYqk/g1qOJBfWAFdzTR7d1iFGmL38ZEFdNIPw7PbYkADYdwb7UA==}
+  '@fontsource/barlow-condensed@5.3.1':
+    resolution: {integrity: sha512-SEowCWoitdlMlYn4zSME7DcmpLwU5KFOnoyetqwJ7FowreqvUlBVIF1vD4csKU8zEcRMOlcE8yBmf0nuJKXBrg==}
 
   '@fontsource/jetbrains-mono@5.3.1':
     resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
@@ -5483,7 +5483,7 @@ snapshots:
 
   '@fontsource-variable/figtree@5.3.1': {}
 
-  '@fontsource/chakra-petch@5.3.1': {}
+  '@fontsource/barlow-condensed@5.3.1': {}
 
   '@fontsource/jetbrains-mono@5.3.1': {}
 

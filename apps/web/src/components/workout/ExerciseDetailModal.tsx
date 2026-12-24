@@ -160,7 +160,7 @@ export function ExerciseDetailModal({
       {ex && (
         <div className="space-y-5">
           {/* Plain text tabs with an underline */}
-          <div className="flex border-b border-white/[0.08] -mx-1" role="tablist">
+          <div className="flex border-b border-ink/[0.08] -mx-1" role="tablist">
             {([
               { id: "summary", label: "Summary" },
               { id: "history", label: "History" },
@@ -174,12 +174,12 @@ export function ExerciseDetailModal({
                 onClick={() => setTab(t.id)}
                 className={cn(
                   "relative flex-1 py-3 text-sm font-semibold transition-colors cursor-pointer",
-                  tab === t.id ? "text-white" : "text-[#8a8178] hover:text-white"
+                  tab === t.id ? "text-ink" : "text-ink-faint hover:text-ink"
                 )}
               >
                 {t.label}
                 {tab === t.id && (
-                  <span className="absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-accent" />
+                  <span className="absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-ink" />
                 )}
               </button>
             ))}
@@ -196,26 +196,26 @@ export function ExerciseDetailModal({
               />
 
               <div className="space-y-1">
-                <p className="text-sm text-[#a39a91]">
-                  <span className="text-[#6f675f]">Primary: </span>
+                <p className="text-sm text-ink-muted">
+                  <span className="text-ink-faint">Primary: </span>
                   {MUSCLE_GROUP_LABELS[ex.primary_muscle]}
                 </p>
                 {secondary.length > 0 && (
-                  <p className="text-sm text-[#a39a91]">
-                    <span className="text-[#6f675f]">Secondary: </span>
+                  <p className="text-sm text-ink-muted">
+                    <span className="text-ink-faint">Secondary: </span>
                     {secondary.map((m) => MUSCLE_GROUP_LABELS[m]).join(", ")}
                   </p>
                 )}
-                <p className="text-sm text-[#a39a91]">
-                  <span className="text-[#6f675f]">Equipment: </span>
+                <p className="text-sm text-ink-muted">
+                  <span className="text-ink-faint">Equipment: </span>
                   {EQUIPMENT_LABELS[ex.equipment]}
                   {ex.is_custom ? " · Custom exercise" : ""}
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-surface border border-white/[0.07] p-4">
+              <div className="rounded-2xl bg-surface p-4">
                 {chartData.length < 1 ? (
-                  <div className="h-40 flex items-center justify-center text-sm text-[#8a8178]">
+                  <div className="h-40 flex items-center justify-center text-sm text-ink-faint">
                     No data yet
                   </div>
                 ) : (
@@ -223,11 +223,11 @@ export function ExerciseDetailModal({
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={chartData}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                        <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
-                        <YAxis stroke="#8a8178" fontSize={11} domain={["auto", "auto"]} width={40} />
+                        <XAxis dataKey="date" stroke="var(--color-ink-faint)" fontSize={11} />
+                        <YAxis stroke="var(--color-ink-faint)" fontSize={11} domain={["auto", "auto"]} width={40} />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: "#151311",
+                            backgroundColor: "var(--color-surface)",
                             border: "1px solid rgba(255,255,255,0.12)",
                             borderRadius: "8px",
                             fontSize: "12px",
@@ -255,8 +255,8 @@ export function ExerciseDetailModal({
                     className={cn(
                       "shrink-0 rounded-full px-4 py-2 text-sm font-semibold cursor-pointer transition-colors",
                       metric === m.id
-                        ? "bg-accent text-on-accent"
-                        : "bg-white/[0.06] text-[#a39a91] hover:text-white"
+                        ? "bg-primary text-on-primary"
+                        : "bg-ink/[0.06] text-ink-muted hover:text-ink"
                     )}
                   >
                     {m.label}
@@ -266,12 +266,12 @@ export function ExerciseDetailModal({
 
               {sessions.length > 0 && (
                 <div>
-                  <h3 className="text-lg font-bold text-white mb-2">Stats</h3>
+                  <h3 className="text-lg font-bold text-ink mb-2">Stats</h3>
                   <div className="grid grid-cols-3 gap-2">
                     {STATS.map((st) => (
-                      <div key={st.label} className="rounded-xl bg-surface border border-white/[0.07] px-3 py-3">
-                        <div className="text-base font-bold text-white tabular-nums truncate">{st.value}</div>
-                        <div className="text-xs text-[#8a8178] mt-0.5">{st.label}</div>
+                      <div key={st.label} className="rounded-xl bg-surface px-3 py-3">
+                        <div className="text-base font-bold text-ink tabular-nums truncate">{st.value}</div>
+                        <div className="text-xs text-ink-faint mt-0.5">{st.label}</div>
                       </div>
                     ))}
                   </div>
@@ -279,14 +279,14 @@ export function ExerciseDetailModal({
               )}
 
               <div>
-                <h3 className="text-lg font-bold text-white mb-2">Personal records</h3>
-                <div className="rounded-2xl bg-surface border border-white/[0.07] divide-y divide-white/[0.07]">
+                <h3 className="text-lg font-bold text-ink mb-2">Personal records</h3>
+                <div className="rounded-2xl bg-surface divide-y divide-ink/[0.07]">
                   {PR_ROWS.map((row) => {
                     const rec = prs[row.key];
                     return (
                       <div key={row.key} className="flex items-center justify-between px-4 py-3.5">
-                        <span className="text-sm text-white">{row.label}</span>
-                        <span className="text-sm font-semibold text-white tabular-nums">
+                        <span className="text-sm text-ink">{row.label}</span>
+                        <span className="text-sm font-semibold text-ink tabular-nums">
                           {rec ? `${formatWeight(rec.value, unit)} ${unit}` : "–"}
                         </span>
                       </div>
@@ -300,29 +300,29 @@ export function ExerciseDetailModal({
           {tab === "history" && (
             <div className="space-y-4">
               {(history?.sessions ?? []).length === 0 ? (
-                <div className="py-12 text-center text-sm text-[#8a8178]">
+                <div className="py-12 text-center text-sm text-ink-faint">
                   No completed sessions for this exercise yet.
                 </div>
               ) : (
                 history?.sessions.map((s) => (
-                  <div key={s.workout_id} className="rounded-2xl bg-surface border border-white/[0.07] p-4">
+                  <div key={s.workout_id} className="rounded-2xl bg-surface p-4">
                     <div className="flex items-baseline justify-between gap-2 mb-2">
                       <div className="min-w-0">
-                        <div className="text-base font-semibold text-white truncate">{s.workout_title}</div>
-                        <div className="text-sm text-[#8a8178]">
+                        <div className="text-base font-semibold text-ink truncate">{s.workout_title}</div>
+                        <div className="text-sm text-ink-faint">
                           {new Date(s.performed_at).toLocaleDateString()}
                         </div>
                       </div>
                       {s.prs.length > 0 && (
-                        <span className="text-sm font-semibold text-[#fbbf24] shrink-0">
+                        <span className="text-sm font-semibold text-warning shrink-0">
                           {s.prs.length} PR{s.prs.length > 1 ? "s" : ""}
                         </span>
                       )}
                     </div>
-                    <ol className="divide-y divide-white/[0.06]">
+                    <ol className="divide-y divide-ink/[0.06]">
                       {s.sets.map((st, i) => (
                         <li key={st.id} className="flex items-center justify-between py-2 text-sm">
-                          <span className="text-[#8a8178] w-12">
+                          <span className="text-ink-faint w-12">
                             {st.set_type === "warmup"
                               ? "Warm-up"
                               : st.set_type === "failure"
@@ -331,7 +331,7 @@ export function ExerciseDetailModal({
                               ? "Drop"
                               : i + 1}
                           </span>
-                          <span className="text-white font-medium tabular-nums">
+                          <span className="text-ink font-medium tabular-nums">
                             {st.distance_km !== null
                               ? `${st.distance_km} km${st.duration_seconds ? ` · ${Math.round(st.duration_seconds / 60)} min` : ""}`
                               : `${st.weight_kg !== null ? `${formatWeight(st.weight_kg, unit)} ${unit} × ` : ""}${
@@ -358,14 +358,14 @@ export function ExerciseDetailModal({
               {steps.length > 0 ? (
                 <ol className="space-y-3">
                   {steps.map((step, i) => (
-                    <li key={i} className="flex gap-3 text-sm text-[#d8d0c8] leading-relaxed">
-                      <span className="text-[#6f675f] font-semibold w-5 shrink-0">{i + 1}.</span>
+                    <li key={i} className="flex gap-3 text-sm text-ink-soft leading-relaxed">
+                      <span className="text-ink-faint font-semibold w-5 shrink-0">{i + 1}.</span>
                       <span>{step}</span>
                     </li>
                   ))}
                 </ol>
               ) : (
-                <p className="text-sm text-[#8a8178]">No instructions for this exercise yet.</p>
+                <p className="text-sm text-ink-faint">No instructions for this exercise yet.</p>
               )}
             </div>
           )}

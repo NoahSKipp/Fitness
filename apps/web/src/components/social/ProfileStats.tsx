@@ -28,7 +28,7 @@ export function ProfileMediaStrip({ posts }: { posts: SocialPost[] }) {
             key={p.id}
             type="button"
             onClick={() => setOpen(p)}
-            className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-white/[0.05] cursor-pointer"
+            className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-ink/[0.05] cursor-pointer"
             aria-label={`Photo from ${p.title}`}
           >
             <img src={p.photo_url!} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -43,7 +43,7 @@ export function ProfileMediaStrip({ posts }: { posts: SocialPost[] }) {
         maxWidth="max-w-lg"
       >
         {open?.photo_url && <img src={open.photo_url} alt={open.title} className="w-full rounded-xl" />}
-        {open?.caption && <p className="mt-3 text-sm text-[#d8d0c8]">{open.caption}</p>}
+        {open?.caption && <p className="mt-3 text-sm text-ink-soft">{open.caption}</p>}
       </Modal>
     </>
   );
@@ -56,16 +56,16 @@ function weekLabel(iso: string): string {
 function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-[11px] text-[#8a8178]">{label}</div>
-      <div className="text-lg font-bold text-white tabular-nums leading-tight truncate">
+      <div className="text-xs text-ink-faint">{label}</div>
+      <div className="text-lg font-bold text-ink tabular-nums leading-tight truncate">
         {value}
-        {sub && <span className="text-xs font-semibold text-[#a39a91] ml-1">{sub}</span>}
+        {sub && <span className="text-xs font-semibold text-ink-muted ml-1">{sub}</span>}
       </div>
     </div>
   );
 }
 
-/** Hevy-style profile summary: counts, weekly hours chart, compare entry point. */
+/** Profile summary: counts, weekly hours chart, compare entry point. */
 export function ProfileStatsPanel({
   profile,
   weightUnit,
@@ -104,8 +104,8 @@ export function ProfileStatsPanel({
         </div>
         <div>
           <div className="flex items-baseline justify-between">
-            <div className="text-[11px] text-[#8a8178]">Hours per week · last 12 weeks</div>
-            <div className="text-[11px] text-[#8a8178]">Best {best.toFixed(1)} h</div>
+            <div className="text-xs text-ink-faint">Hours per week · last 12 weeks</div>
+            <div className="text-xs text-ink-faint">Best {best.toFixed(1)} h</div>
           </div>
           <div className="h-36 mt-2">
             <ResponsiveContainer width="100%" height="100%">
@@ -114,14 +114,14 @@ export function ProfileStatsPanel({
                   dataKey="label"
                   tickFormatter={weekLabel}
                   interval={2}
-                  tick={{ fontSize: 10, fill: "#8a8178" }}
+                  tick={{ fontSize: 10, fill: "var(--color-ink-faint)" }}
                   axisLine={false}
                   tickLine={false}
                   minTickGap={12}
                 />
                 <YAxis
                   width={30}
-                  tick={{ fontSize: 10, fill: "#8a8178" }}
+                  tick={{ fontSize: 10, fill: "var(--color-ink-faint)" }}
                   axisLine={false}
                   tickLine={false}
                   tickCount={3}
@@ -138,7 +138,7 @@ export function ProfileStatsPanel({
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="mt-1 text-center text-[10px] text-[#6f675f]">Week starting · hours trained</div>
+          <div className="mt-1 text-center text-xs text-ink-faint">Week starting · hours trained</div>
         </div>
       </Card>
 
@@ -146,18 +146,18 @@ export function ProfileStatsPanel({
         <button
           type="button"
           onClick={onCompare}
-          className="w-full flex items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#0d0c0a] px-4 py-3 text-left hover:border-accent/40 cursor-pointer"
+          className="w-full flex items-center justify-between gap-3 rounded-2xl border border-ink/[0.08] bg-well px-4 py-3 text-left hover:border-ink/40 cursor-pointer"
         >
           <span className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-xl bg-accent/15 text-accent-soft flex items-center justify-center">
+            <span className="w-9 h-9 rounded-xl bg-ink/10 text-ink-soft flex items-center justify-center">
               <Scale className="w-4.5 h-4.5" />
             </span>
             <span>
-              <span className="block text-sm font-semibold text-white">Compare</span>
-              <span className="block text-xs text-[#8a8178]">Your lifts and stats side by side</span>
+              <span className="block text-sm font-semibold text-ink">Compare</span>
+              <span className="block text-xs text-ink-faint">Your lifts and stats side by side</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-[#8a8178]" />
+          <ChevronRight className="w-4 h-4 text-ink-faint" />
         </button>
       )}
     </div>
@@ -201,19 +201,19 @@ function Row({
   return (
     <div className="py-2.5">
       <div className="flex items-center justify-between text-sm tabular-nums">
-        <span className={meWins ? "font-bold text-white" : "text-[#a39a91]"}>
+        <span className={meWins ? "font-bold text-ink" : "text-ink-muted"}>
           {mine === null ? "–" : fmt(m)}
-          {mine !== null && unit && <span className="text-[11px] ml-0.5">{unit}</span>}
+          {mine !== null && unit && <span className="text-xs ml-0.5">{unit}</span>}
         </span>
-        <span className="text-[11px] text-[#8a8178] px-2 text-center">{label}</span>
-        <span className={themWins ? "font-bold text-white" : "text-[#a39a91]"}>
+        <span className="text-xs text-ink-faint px-2 text-center">{label}</span>
+        <span className={themWins ? "font-bold text-ink" : "text-ink-muted"}>
           {theirs === null ? "–" : fmt(t)}
-          {theirs !== null && unit && <span className="text-[11px] ml-0.5">{unit}</span>}
+          {theirs !== null && unit && <span className="text-xs ml-0.5">{unit}</span>}
         </span>
       </div>
-      <div className="mt-1.5 flex h-1.5 rounded-full overflow-hidden bg-white/[0.05]">
-        <div className={meWins ? "bg-accent" : "bg-accent/45"} style={{ width: `${mw}%` }} />
-        <div className={themWins ? "bg-[#34D399]" : "bg-[#34D399]/45"} style={{ width: `${100 - mw}%` }} />
+      <div className="mt-1.5 flex h-1.5 rounded-full overflow-hidden bg-ink/[0.05]">
+        <div className={meWins ? "bg-ink" : "bg-ink/15"} style={{ width: `${mw}%` }} />
+        <div className={themWins ? "bg-success" : "bg-success/45"} style={{ width: `${100 - mw}%` }} />
       </div>
     </div>
   );
@@ -245,17 +245,17 @@ export function CompareModal({
       fullScreenMobile
     >
       {isLoading || !data ? (
-        <div className="py-10 text-center text-xs text-[#8a8178]">
+        <div className="py-10 text-center text-xs text-ink-faint">
           {error ? (error instanceof Error ? error.message : "Could not load comparison") : "Loading..."}
         </div>
       ) : (
         <div className="space-y-4">
           <div className="flex items-center justify-between text-sm font-semibold">
-            <span className="text-accent-soft truncate max-w-[45%]">{me?.display_name ?? "You"}</span>
-            <span className="text-[#34D399] truncate max-w-[45%]">{data.them.user.display_name}</span>
+            <span className="text-ink-soft truncate max-w-[45%]">{me?.display_name ?? "You"}</span>
+            <span className="text-success truncate max-w-[45%]">{data.them.user.display_name}</span>
           </div>
 
-          <div className="divide-y divide-white/[0.05]">
+          <div className="divide-y divide-ink/[0.05]">
             <Row label="Workouts" mine={data.me.workouts} theirs={data.them.workouts} />
             <Row label="Volume" mine={Math.round(formatWeight(data.me.volume_kg, weightUnit))} theirs={Math.round(formatWeight(data.them.volume_kg, weightUnit))} unit={weightUnit} />
             <Row label="Hours trained" mine={data.me.hours} theirs={data.them.hours} fmt={(n) => n.toFixed(1)} unit="h" />
@@ -264,8 +264,8 @@ export function CompareModal({
           </div>
 
           <div>
-            <div className="text-xs font-semibold text-[#a39a91] mb-1">Estimated 1RM</div>
-            <div className="divide-y divide-white/[0.05]">
+            <div className="text-xs font-semibold text-ink-muted mb-1">Estimated 1RM</div>
+            <div className="divide-y divide-ink/[0.05]">
               {data.me.lifts.map((l, i) => {
                 const t = data.them.lifts[i];
                 return (

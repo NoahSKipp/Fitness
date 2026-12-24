@@ -56,13 +56,13 @@ export function FoodDatabasesCard() {
       {(data?.databases ?? []).map((db) => {
         const running = db.status.state === "running";
         return (
-          <div key={db.source} className="rounded-xl bg-[#0d0c0a] border border-white/[0.07] p-4 space-y-3">
+          <div key={db.source} className="rounded-xl bg-well border border-ink/[0.07] p-4 space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5 min-w-0">
-                <Database className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+                <Database className="w-4 h-4 text-ink mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-white">{db.name}</div>
-                  <div className="text-xs text-[#a39a91]">
+                  <div className="text-sm font-semibold text-ink">{db.name}</div>
+                  <div className="text-xs text-ink-muted">
                     German reference table, about 7,100 generic foods (Hühnerei, Quark, Vollkornbrot…). Free,
                     {" "}{db.license}, no account needed.
                   </div>
@@ -74,23 +74,23 @@ export function FoodDatabasesCard() {
             </div>
 
             {db.last_imported_at && (
-              <div className="text-xs text-[#8a8178]">
+              <div className="text-xs text-ink-faint">
                 Release {db.version ?? "?"} · imported {new Date(db.last_imported_at).toLocaleString()}
               </div>
             )}
 
             {running && (
-              <div className="text-xs text-accent-soft">
+              <div className="text-xs text-ink-soft">
                 {db.status.phase === "download"
                   ? "Downloading the release…"
                   : `Importing… ${db.status.processed.toLocaleString()} foods processed`}
               </div>
             )}
             {db.status.state === "error" && (
-              <div className="text-xs text-[#FB7185]">Import failed: {db.status.error}</div>
+              <div className="text-xs text-danger">Import failed: {db.status.error}</div>
             )}
             {db.status.state === "done" && (
-              <div className="text-xs text-[#34D399]">
+              <div className="text-xs text-success">
                 Done: {db.status.imported} new, {db.status.updated} updated.
               </div>
             )}
@@ -114,7 +114,7 @@ export function FoodDatabasesCard() {
                 }}
               />
             </div>
-            <p className="text-[11px] text-[#6f675f] leading-snug">
+            <p className="text-xs text-ink-faint leading-snug">
               Upload works for servers without internet access: download the ZIP from{" "}
               <a href={db.url} target="_blank" rel="noreferrer" className="underline">blsdb.de</a> and pick it
               here. {db.attribution}
@@ -135,7 +135,7 @@ interface ProviderView {
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <label className="flex items-center gap-2 text-xs text-[#d8d0c8] cursor-pointer select-none">
+    <label className="flex items-center gap-2 text-xs text-ink-soft cursor-pointer select-none">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-[var(--color-accent)]" />
       {label}
     </label>
@@ -166,10 +166,10 @@ export function FoodProvidersCard() {
   if (!data) return null;
 
   return (
-    <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.07] p-4 space-y-4">
+    <div className="rounded-xl bg-well border border-ink/[0.07] p-4 space-y-4">
       <div>
-        <div className="text-sm font-semibold text-white">Online search providers</div>
-        <div className="text-xs text-[#a39a91]">
+        <div className="text-sm font-semibold text-ink">Online search providers</div>
+        <div className="text-xs text-ink-muted">
           Results are cached in your database. Keys are encrypted on the server and never shown to users.
         </div>
       </div>
@@ -181,8 +181,8 @@ export function FoodProvidersCard() {
       </div>
 
       <div className="space-y-2">
-        <div className="text-xs font-semibold text-[#a39a91]">
-          USDA API key {data.usda.using_demo_key && <span className="text-amber-300">(using shared DEMO_KEY, rate limited)</span>}
+        <div className="text-xs font-semibold text-ink-muted">
+          USDA API key {data.usda.using_demo_key && <span className="text-warning">(using shared DEMO_KEY, rate limited)</span>}
         </div>
         <div className="flex gap-2">
           <Input
@@ -202,9 +202,9 @@ export function FoodProvidersCard() {
         </div>
       </div>
 
-      <div className="space-y-2 border-t border-white/[0.06] pt-3">
+      <div className="space-y-2 border-t border-ink/[0.06] pt-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="text-xs font-semibold text-[#a39a91]">FatSecret (optional, needs your own API credentials)</div>
+          <div className="text-xs font-semibold text-ink-muted">FatSecret (optional, needs your own API credentials)</div>
           <Badge tone={data.fatsecret.active ? "emerald" : "neutral"}>{data.fatsecret.active ? "Active" : "Off"}</Badge>
         </div>
         <Input placeholder="Client ID" value={fsId ?? data.fatsecret.client_id} onChange={(e) => setFsId(e.target.value)} />
@@ -241,7 +241,7 @@ export function FoodProvidersCard() {
             </Button>
           )}
         </div>
-        <p className="text-[11px] text-[#6f675f] leading-snug">
+        <p className="text-xs text-ink-faint leading-snug">
           Create an app at platform.fatsecret.com. FatSecret may require your server's IP to be whitelisted in their
           console. Results show up automatically for all users once enabled.
         </p>

@@ -440,18 +440,18 @@ export function WorkoutPage({
         <button
           type="button"
           onClick={openSheet}
-          className="w-full h-11 rounded-xl bg-accent hover:bg-accent-hover px-4 flex items-center justify-center gap-2 text-sm font-semibold text-on-accent cursor-pointer transition-colors shadow-sm shadow-accent/20"
+          className="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover px-4 flex items-center justify-center gap-2 text-sm font-semibold text-on-primary cursor-pointer transition-colors "
         >
-          <Play className="w-4 h-4 fill-white" />
+          <Play className="w-4 h-4 fill-ink" />
           Resume Active Workout
         </button>
       ) : (
         <button
           type="button"
           onClick={() => void handleStartRoutine()}
-          className="w-full h-11 rounded-xl bg-[#151311] hover:bg-[#1d1a18] border border-white/[0.07] px-4 flex items-center gap-2.5 text-sm font-medium text-white cursor-pointer transition-colors"
+          className="w-full h-11 rounded-xl bg-surface hover:bg-raised px-4 flex items-center gap-2.5 text-sm font-medium text-ink cursor-pointer transition-colors"
         >
-          <Plus className="w-4 h-4 text-accent-soft stroke-[2.25]" />
+          <Plus className="w-4 h-4 text-ink-soft stroke-[2.25]" />
           Start Empty Workout
         </button>
       )}
@@ -460,14 +460,14 @@ export function WorkoutPage({
         <div className="space-y-3.5">
           {/* Routines heading + New Folder + archived toggle */}
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold tracking-tight text-white">Routines</h2>
+            <h2 className="text-base font-bold tracking-tight text-ink">Routines</h2>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => void handleRefresh()}
                 title="Refresh"
                 aria-label="Refresh workouts and routines"
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-[#a39a91] hover:text-white hover:bg-white/[0.06] cursor-pointer transition-colors"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-ink/[0.06] cursor-pointer transition-colors"
               >
                 <RefreshCw className={cn("w-4 h-4", refreshing && "animate-spin")} />
               </button>
@@ -477,8 +477,8 @@ export function WorkoutPage({
                 className={cn(
                   "px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer",
                   showArchived
-                    ? "bg-accent/15 text-accent-soft"
-                    : "text-[#a39a91] hover:text-white hover:bg-white/[0.06]"
+                    ? "bg-ink/10 text-ink-soft"
+                    : "text-ink-muted hover:text-ink hover:bg-ink/[0.06]"
                 )}
               >
                 {showArchived ? `Archived (${archivedCount})` : "Archived"}
@@ -492,7 +492,7 @@ export function WorkoutPage({
                   setFolderName("");
                   setFolderModalOpen(true);
                 }}
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-[#a39a91] hover:text-white hover:bg-white/[0.06] cursor-pointer transition-colors"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-ink/[0.06] cursor-pointer transition-colors"
               >
                 <FolderPlus className="w-4 h-4" />
               </button>
@@ -508,17 +508,17 @@ export function WorkoutPage({
                 setDefaultFolderId(null);
                 setBuilderOpen(true);
               }}
-              className="h-11 rounded-xl bg-[#151311] hover:bg-[#1d1a18] border border-white/[0.07] px-3 flex items-center justify-center gap-2 text-sm font-medium text-white cursor-pointer transition-colors"
+              className="h-11 rounded-xl bg-surface hover:bg-raised px-3 flex items-center justify-center gap-2 text-sm font-medium text-ink cursor-pointer transition-colors"
             >
-              <ClipboardList className="w-4 h-4 text-[#ece7e1]" />
+              <ClipboardList className="w-4 h-4 text-ink-soft" />
               New Routine
             </button>
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="h-11 rounded-xl bg-[#151311] hover:bg-[#1d1a18] border border-white/[0.07] px-3 flex items-center justify-center gap-2 text-sm font-medium text-white cursor-pointer transition-colors"
+              className="h-11 rounded-xl bg-surface hover:bg-raised px-3 flex items-center justify-center gap-2 text-sm font-medium text-ink cursor-pointer transition-colors"
             >
-              <Download className="w-4 h-4 text-[#ece7e1]" />
+              <Download className="w-4 h-4 text-ink-soft" />
               Import
             </button>
           </div>
@@ -560,7 +560,7 @@ export function WorkoutPage({
                       <button
                         type="button"
                         title="Hold and drag to reorder folder"
-                        className="p-1 mr-1 text-[#585552] hover:text-white cursor-grab active:cursor-grabbing touch-none shrink-0"
+                        className="p-1 mr-1 text-ink-faint hover:text-ink cursor-grab active:cursor-grabbing touch-none shrink-0"
                         {...handle}
                       >
                         <GripVertical className="w-4 h-4" />
@@ -570,12 +570,12 @@ export function WorkoutPage({
                         onClick={() =>
                           setCollapsed((p) => ({ ...p, [folder.id]: !(p[folder.id] ?? false) }))
                         }
-                        className="flex items-center gap-2.5 text-[15px] font-medium text-[#a39a91] hover:text-white cursor-pointer transition-colors min-w-0"
+                        className="flex flex-1 items-center gap-2.5 text-left text-sm font-medium text-ink-muted hover:text-ink cursor-pointer transition-colors min-w-0"
                       >
                         {isCollapsed ? (
-                          <ChevronRight className="w-4 h-4 text-[#a39a91] shrink-0" />
+                          <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
                         ) : (
-                          <ChevronDown className="w-4 h-4 text-[#a39a91] shrink-0" />
+                          <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" />
                         )}
                         <span className="truncate">
                           {folder.name} ({folderRoutines.length})
@@ -587,7 +587,7 @@ export function WorkoutPage({
                           <button
                             type="button"
                             aria-label={`${folder.name} options`}
-                            className="p-1.5 rounded-lg text-[#a39a91] hover:text-white hover:bg-white/[0.08] cursor-pointer"
+                            className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-ink/[0.08] cursor-pointer"
                           >
                             <MoreHorizontal className="w-5 h-5" />
                           </button>
@@ -595,7 +595,7 @@ export function WorkoutPage({
                         <DropdownMenu.Portal>
                           <DropdownMenu.Content
                             align="end"
-                            className="z-50 min-w-[170px] rounded-xl bg-[#1d1a18] border border-white/10 p-1 shadow-2xl text-sm text-[#ece7e1]"
+                            className="z-50 min-w-[170px] rounded-xl bg-raised border border-ink/10 p-1 shadow-2xl text-sm text-ink-soft"
                           >
                             <DropdownMenu.Item
                               onSelect={() => {
@@ -603,7 +603,7 @@ export function WorkoutPage({
                                 setDefaultFolderId(folder.id);
                                 setBuilderOpen(true);
                               }}
-                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2"
                             >
                               <Plus className="w-4 h-4" /> Add Routine
                             </DropdownMenu.Item>
@@ -613,25 +613,25 @@ export function WorkoutPage({
                                 setFolderName(folder.name);
                                 setFolderModalOpen(true);
                               }}
-                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2"
                             >
                               <Edit2 className="w-4 h-4" /> Rename Folder
                             </DropdownMenu.Item>
                             <DropdownMenu.Item
                               disabled={folders.indexOf(folder) === 0}
                               onSelect={() => void moveFolder(folder, -1)}
-                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40"
+                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2 data-[disabled]:opacity-40"
                             >
                               <ArrowUp className="w-4 h-4" /> Move up
                             </DropdownMenu.Item>
                             <DropdownMenu.Item
                               disabled={folders.indexOf(folder) === folders.length - 1}
                               onSelect={() => void moveFolder(folder, 1)}
-                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40"
+                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2 data-[disabled]:opacity-40"
                             >
                               <ArrowDown className="w-4 h-4" /> Move down
                             </DropdownMenu.Item>
-                            <DropdownMenu.Separator className="h-px bg-white/[0.08] my-1" />
+                            <DropdownMenu.Separator className="h-px bg-ink/[0.08] my-1" />
                             <DropdownMenu.Item
                               onSelect={async () => {
                                 await apiDelete(`/api/v1/routine-folders/${folder.id}`);
@@ -639,7 +639,7 @@ export function WorkoutPage({
                                 queryClient.invalidateQueries({ queryKey: ["routines"] });
                                 toast("Folder removed (routines preserved)", "info");
                               }}
-                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-[#F43F5E]/15 text-[#FB7185] flex items-center gap-2"
+                              className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-danger/15 text-danger flex items-center gap-2"
                             >
                               <Trash2 className="w-4 h-4" /> Delete Folder
                             </DropdownMenu.Item>
@@ -650,7 +650,7 @@ export function WorkoutPage({
 
                     {!isCollapsed && draggingFolderId !== folder.id && (
                       folderRoutines.length === 0 ? (
-                        <div className="text-xs text-[#8a8178] pl-7 pb-2">Empty folder.</div>
+                        <div className="text-xs text-ink-faint pl-7 pb-2">Empty folder.</div>
                       ) : (
                         <div className="pb-2">{renderRoutineGrid(folderRoutines)}</div>
                       )
@@ -667,12 +667,12 @@ export function WorkoutPage({
                   <button
                     type="button"
                     onClick={() => setUnassignedCollapsed((v) => !v)}
-                    className="flex items-center gap-2.5 py-2.5 px-1 text-[15px] font-medium text-[#a39a91] hover:text-white cursor-pointer transition-colors"
+                    className="flex items-center gap-2.5 py-2.5 px-1 text-sm font-medium text-ink-muted hover:text-ink cursor-pointer transition-colors"
                   >
                     {unassignedCollapsed ? (
-                      <ChevronRight className="w-4 h-4 text-[#a39a91]" />
+                      <ChevronRight className="w-4 h-4 text-ink-muted" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-[#a39a91]" />
+                      <ChevronDown className="w-4 h-4 text-ink-muted" />
                     )}
                     My Routines ({unassignedRoutines.length})
                   </button>
@@ -691,7 +691,7 @@ export function WorkoutPage({
         <div className="space-y-3">
           <div className="grid sm:grid-cols-[1fr_220px] gap-2.5">
             <div className="relative">
-              <Search className="w-4 h-4 text-[#8a8178] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 placeholder="Search exercise library..."
                 value={exSearch}
@@ -713,15 +713,15 @@ export function WorkoutPage({
               <button
                 key={ex.id}
                 onClick={() => onOpenExerciseDetail(ex.id)}
-                className="flex min-w-0 items-center gap-3 text-left rounded-xl bg-[#151311] border border-white/[0.08] p-3 hover:border-accent/50 hover:bg-[#23201d] transition-colors cursor-pointer"
+                className="flex min-w-0 items-center gap-3 text-left rounded-xl bg-surface p-3 hover:border-ink/40 hover:bg-raised transition-colors cursor-pointer"
               >
                 <ExerciseThumbnail name={ex.name} slug={ex.slug} imageUrls={ex.image_urls} className="w-11 h-11" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="text-sm font-semibold text-white truncate">{ex.name}</div>
+                    <div className="text-sm font-semibold text-ink truncate">{ex.name}</div>
                     {ex.is_custom && <Badge tone="cyan">Custom</Badge>}
                   </div>
-                  <div className="text-xs text-[#a39a91] mt-0.5 truncate">
+                  <div className="text-xs text-ink-muted mt-0.5 truncate">
                     {MUSCLE_GROUP_LABELS[ex.primary_muscle]} · {EQUIPMENT_LABELS[ex.equipment]}
                   </div>
                 </div>
@@ -747,12 +747,12 @@ export function WorkoutPage({
             <div className="space-y-2">
               <div className="flex gap-2">
                 <div className="relative min-w-0 flex-1">
-                  <Search className="w-4 h-4 text-[#8a8178] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     value={histSearch}
                     onChange={(e) => setHistSearch(e.target.value)}
                     placeholder="Search workouts or exercises..."
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#151311] pl-9 pr-3 text-sm text-white placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/50"
+                    className="h-10 w-full rounded-xl bg-surface pl-9 pr-3 text-sm text-ink placeholder-ink-faint focus:outline-none focus:ring-1 focus:ring-ink/40"
                   />
                 </div>
                 <SelectNative
@@ -768,7 +768,7 @@ export function WorkoutPage({
                   ))}
                 </SelectNative>
               </div>
-              {filteredHistory.length === 0 && <p className="py-6 text-center text-sm text-[#8a8178]">No workouts match.</p>}
+              {filteredHistory.length === 0 && <p className="py-6 text-center text-sm text-ink-faint">No workouts match.</p>}
             </div>
           )}
           {(historyData?.workouts ?? []).length === 0 ? (
@@ -792,20 +792,20 @@ export function WorkoutPage({
                         className="text-left min-w-0 w-full cursor-pointer group"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <h3 className="text-sm font-semibold text-white group-hover:text-accent-soft truncate">
+                          <h3 className="text-sm font-semibold text-ink group-hover:text-ink-soft truncate">
                             {w.title}
                           </h3>
                           {isExpanded ? (
-                            <ChevronDown className="w-3.5 h-3.5 text-[#8a8178] shrink-0" />
+                            <ChevronDown className="w-3.5 h-3.5 text-ink-faint shrink-0" />
                           ) : (
-                            <ChevronRight className="w-3.5 h-3.5 text-[#8a8178] shrink-0" />
+                            <ChevronRight className="w-3.5 h-3.5 text-ink-faint shrink-0" />
                           )}
                         </div>
-                        <div className="text-xs text-[#8a8178]">
+                        <div className="text-xs text-ink-faint">
                           {new Date(w.end_time ?? w.start_time).toLocaleString()}
                         </div>
                         {w.description && (
-                          <p className="text-xs text-[#a39a91] mt-1 whitespace-pre-line">{w.description}</p>
+                          <p className="text-xs text-ink-muted mt-1 whitespace-pre-line">{w.description}</p>
                         )}
                       </button>
                       <div className="flex items-center gap-1 flex-wrap -ml-1.5">
@@ -830,7 +830,7 @@ export function WorkoutPage({
                             }
                           }}
                         >
-                          <RotateCcw className="w-3.5 h-3.5 text-[#34D399]" />
+                          <RotateCcw className="w-3.5 h-3.5 text-success" />
                         </Button>
                         {hevySettings?.has_key && w.hevy_sync_status !== "synced" && (
                           <Button
@@ -851,7 +851,7 @@ export function WorkoutPage({
                               }
                             }}
                           >
-                            <Upload className={cn("w-3.5 h-3.5", w.hevy_sync_status === "failed" ? "text-[#FB7185]" : "text-[#a39a91]")} />
+                            <Upload className={cn("w-3.5 h-3.5", w.hevy_sync_status === "failed" ? "text-danger" : "text-ink-muted")} />
                           </Button>
                         )}
                         <Button
@@ -860,7 +860,7 @@ export function WorkoutPage({
                           title="Edit workout"
                           onClick={() => setEditWorkout(w)}
                         >
-                          <Edit2 className="w-3.5 h-3.5 text-[#a39a91]" />
+                          <Edit2 className="w-3.5 h-3.5 text-ink-muted" />
                         </Button>
                         <Button
                           size="icon"
@@ -868,7 +868,7 @@ export function WorkoutPage({
                           title="Share card"
                           onClick={() => setShareWorkout(w)}
                         >
-                          <Share2 className="w-3.5 h-3.5 text-[#a39a91]" />
+                          <Share2 className="w-3.5 h-3.5 text-ink-muted" />
                         </Button>
                         <Button
                           size="icon"
@@ -887,7 +887,7 @@ export function WorkoutPage({
                             }
                           }}
                         >
-                          <BookmarkPlus className="w-3.5 h-3.5 text-accent-soft" />
+                          <BookmarkPlus className="w-3.5 h-3.5 text-ink-soft" />
                         </Button>
                         <Button
                           size="icon"
@@ -895,12 +895,12 @@ export function WorkoutPage({
                           title="Delete workout"
                           onClick={() => setDeleteWorkout(w)}
                         >
-                          <Trash2 className="w-3.5 h-3.5 text-[#FB7185]" />
+                          <Trash2 className="w-3.5 h-3.5 text-danger" />
                         </Button>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#a39a91] tabular-nums">
+                    <div className="flex items-center justify-between gap-2 text-xs font-mono text-ink-muted tabular-nums">
                       <div className="flex items-center gap-3 flex-wrap">
                         <span>{formatDuration(w.duration_seconds)}</span>
                         <span>
@@ -908,8 +908,8 @@ export function WorkoutPage({
                         </span>
                         <span>{w.total_sets} sets</span>
                         {w.avg_heart_rate_bpm ? (
-                          <span className="inline-flex items-center gap-1 text-rose-300">
-                            <Heart className="w-3 h-3 fill-rose-400 text-rose-400" />
+                          <span className="inline-flex items-center gap-1 text-heart">
+                            <Heart className="w-3 h-3 fill-heart text-heart" />
                             {w.avg_heart_rate_bpm}
                           </span>
                         ) : null}
@@ -919,21 +919,21 @@ export function WorkoutPage({
                         onClick={() =>
                           setExpandedWorkouts((prev) => ({ ...prev, [w.id]: !isExpanded }))
                         }
-                        className="font-sans text-xs font-medium text-accent-soft hover:text-accent-soft cursor-pointer shrink-0"
+                        className="font-sans text-xs font-medium text-ink-soft hover:text-ink-soft cursor-pointer shrink-0"
                       >
                         {isExpanded ? "Hide sets" : "View sets"}
                       </button>
                     </div>
 
                     {!isExpanded && (
-                      <div className="text-xs text-[#d8d0c8] flex flex-wrap gap-1.5">
+                      <div className="text-xs text-ink-soft flex flex-wrap gap-1.5">
                         {w.exercises.map((e) => {
                           const completed = e.sets.filter((s) => s.is_completed);
                           const totalDistKm = completed.reduce((s, st) => s + (st.distance_km ?? 0), 0);
                           return (
                             <span
                               key={e.id ?? `${e.exercise_id}-${e.order_index}`}
-                              className="inline-flex items-center gap-1 rounded-md bg-[#0d0c0a] border border-white/[0.06] px-2 py-0.5 text-xs"
+                              className="inline-flex items-center gap-1 rounded-md bg-well border border-ink/[0.06] px-2 py-0.5 text-xs"
                             >
                               {e.superset_id !== null && (
                                 <span
@@ -955,7 +955,7 @@ export function WorkoutPage({
                   </div>
 
                   {isExpanded && (w.avg_heart_rate_bpm || (w.heart_rate_samples?.length ?? 0) > 0) && (
-                    <div className="px-4 pb-3 border-t border-white/[0.06] pt-3 bg-[#0d0c0a]/40">
+                    <div className="px-4 pb-3 border-t border-ink/[0.06] pt-3 bg-well/40">
                       <HeartRateTimelineChart
                         avgBpm={w.avg_heart_rate_bpm}
                         maxBpm={w.max_heart_rate_bpm}
@@ -972,7 +972,7 @@ export function WorkoutPage({
                   )}
 
                   {isExpanded && (
-                    <div className="border-t border-white/[0.06] bg-[#0d0c0a]/60 divide-y divide-white/[0.05]">
+                    <div className="border-t border-ink/[0.06] bg-well/60 divide-y divide-ink/[0.05]">
                       {w.exercises.map((e) => {
                         const hasSs = e.superset_id !== null && e.superset_id !== undefined;
                         const ssColor = hasSs
@@ -993,24 +993,24 @@ export function WorkoutPage({
                                 onClick={() => onOpenExerciseDetail(e.exercise_id)}
                                 className="flex items-center gap-2 text-left min-w-0 cursor-pointer group"
                               >
-                                <span className="text-xs font-semibold text-accent-soft group-hover:underline truncate">
+                                <span className="text-xs font-semibold text-ink-soft group-hover:underline truncate">
                                   {e.exercise_name}
                                 </span>
                                 {hasSs && (
                                   <span
-                                    className="px-1.5 py-0.5 rounded text-xs font-bold text-white shrink-0 leading-none"
+                                    className="px-1.5 py-0.5 rounded text-xs font-bold text-ink shrink-0 leading-none"
                                     style={{ backgroundColor: ssColor }}
                                   >
                                     SS {String.fromCharCode(65 + e.superset_id!)}
                                   </span>
                                 )}
                               </button>
-                              <span className="text-xs text-[#8a8178] font-mono shrink-0">
+                              <span className="text-xs text-ink-faint font-mono shrink-0">
                                 {e.sets.length} set{e.sets.length === 1 ? "" : "s"}
                               </span>
                             </div>
                             {e.notes && (
-                              <p className="text-xs text-[#a39a91] italic">{e.notes}</p>
+                              <p className="text-xs text-ink-muted italic">{e.notes}</p>
                             )}
                             <div className="space-y-1">
                               {e.sets.map((s, sIdx) => {
@@ -1025,12 +1025,12 @@ export function WorkoutPage({
                                     : String(workingNum);
                                 const badgeCls =
                                   s.set_type === "warmup"
-                                    ? "text-[#FBBF24] bg-[#F59E0B]/15"
+                                    ? "text-warning bg-warning/15"
                                     : s.set_type === "failure"
-                                    ? "text-[#FB7185] bg-[#F43F5E]/15"
+                                    ? "text-danger bg-danger/15"
                                     : s.set_type === "dropset"
-                                    ? "text-[#22D3EE] bg-[#06B6D4]/15"
-                                    : "text-[#d8d0c8] bg-white/[0.06]";
+                                    ? "text-water bg-water/15"
+                                    : "text-ink-soft bg-ink/[0.06]";
                                 const isCardio = s.distance_km !== null && s.distance_km > 0;
                                 const metricText = isCardio
                                   ? `${s.distance_km} km${s.duration_seconds ? ` · ${formatDuration(s.duration_seconds)}` : ""}`
@@ -1055,8 +1055,8 @@ export function WorkoutPage({
                                     >
                                       {badgeLabel}
                                     </span>
-                                    <span className="text-[#ece7e1]">{metricText}</span>
-                                    <span className="text-xs text-[#8a8178]">
+                                    <span className="text-ink-soft">{metricText}</span>
+                                    <span className="text-xs text-ink-faint">
                                       {s.rpe !== null ? `RPE ${s.rpe}` : ""}
                                     </span>
                                   </div>
@@ -1153,8 +1153,8 @@ function DropSection({
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
         "space-y-2.5 rounded-2xl transition-shadow",
-        active && "ring-2 ring-accent/60 bg-accent/[0.04]",
-        isDragging && "opacity-80 z-10 relative bg-[#0f0d0c] shadow-2xl"
+        active && "ring-2 ring-ink/40 bg-accent/[0.04]",
+        isDragging && "opacity-80 z-10 relative bg-canvas shadow-2xl"
       )}
     >
       {typeof children === "function" ? children(handle) : children}
@@ -1193,7 +1193,7 @@ function SortableRoutineCard({
     <div ref={setNodeRef} style={style} className={cn(isDragging && "opacity-75 z-10")}>
       <div
         className={cn(
-          "rounded-2xl bg-[#151311] border border-white/[0.07] p-4 flex flex-col justify-between gap-3 hover:border-white/[0.14] transition-colors h-full",
+          "rounded-2xl bg-surface p-4 flex flex-col justify-between gap-3 hover:border-ink/[0.14] transition-colors h-full",
           r.is_archived && "opacity-60"
         )}
       >
@@ -1203,14 +1203,14 @@ function SortableRoutineCard({
               <button
                 type="button"
                 title="Drag to reorder routine"
-                className="mt-0.5 p-0.5 text-[#585552] hover:text-white cursor-grab active:cursor-grabbing touch-none shrink-0"
+                className="mt-0.5 p-0.5 text-ink-faint hover:text-ink cursor-grab active:cursor-grabbing touch-none shrink-0"
                 {...attributes}
                 {...listeners}
               >
                 <GripVertical className="w-4 h-4" />
               </button>
               <div className="min-w-0">
-                <h3 className="text-[15px] font-semibold text-white truncate">{r.name}</h3>
+                <h3 className="text-sm font-semibold text-ink truncate">{r.name}</h3>
                 {r.is_archived && (
                   <div className="mt-0.5">
                     <Badge tone="amber">Archived</Badge>
@@ -1224,7 +1224,7 @@ function SortableRoutineCard({
                 <button
                   type="button"
                   aria-label={`${r.name} menu`}
-                  className="p-1 -mr-1 rounded-lg text-[#a39a91] hover:text-white hover:bg-white/[0.08] cursor-pointer shrink-0"
+                  className="p-1 -mr-1 rounded-lg text-ink-muted hover:text-ink hover:bg-ink/[0.08] cursor-pointer shrink-0"
                 >
                   <MoreHorizontal className="w-5 h-5" />
                 </button>
@@ -1232,37 +1232,37 @@ function SortableRoutineCard({
               <DropdownMenu.Portal>
                 <DropdownMenu.Content
                   align="end"
-                  className="z-50 min-w-[160px] rounded-xl bg-[#1d1a18] border border-white/10 p-1 shadow-2xl text-sm text-[#ece7e1]"
+                  className="z-50 min-w-[160px] rounded-xl bg-raised border border-ink/10 p-1 shadow-2xl text-sm text-ink-soft"
                 >
                   <DropdownMenu.Item
                     onSelect={onEdit}
-                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2"
                   >
                     <Edit2 className="w-4 h-4" /> Edit Routine
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
                     onSelect={onDuplicate}
-                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2"
                   >
                     <Copy className="w-4 h-4" /> Duplicate
                   </DropdownMenu.Item>
                   <DropdownMenu.Sub>
                     <DropdownMenu.SubTrigger
-                      className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                      className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2"
                     >
                       <FolderInput className="w-4 h-4" /> Move to folder
                     </DropdownMenu.SubTrigger>
                     <DropdownMenu.Portal>
                       <DropdownMenu.SubContent
                         sideOffset={6}
-                        className="z-50 min-w-[160px] max-h-64 overflow-y-auto rounded-xl bg-[#1d1a18] border border-white/10 p-1 shadow-2xl text-sm text-[#ece7e1]"
+                        className="z-50 min-w-[160px] max-h-64 overflow-y-auto rounded-xl bg-raised border border-ink/10 p-1 shadow-2xl text-sm text-ink-soft"
                       >
                         {[{ id: null as string | null, name: "No folder" }, ...folders].map((f) => (
                           <DropdownMenu.Item
                             key={f.id ?? "none"}
                             disabled={(r.folder_id ?? null) === f.id}
                             onSelect={() => onMoveToFolder(f.id)}
-                            className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] data-[disabled]:opacity-40 data-[disabled]:cursor-default"
+                            className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] data-[disabled]:opacity-40 data-[disabled]:cursor-default"
                           >
                             {f.name}
                           </DropdownMenu.Item>
@@ -1272,14 +1272,14 @@ function SortableRoutineCard({
                   </DropdownMenu.Sub>
                   <DropdownMenu.Item
                     onSelect={onToggleArchive}
-                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2"
+                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2"
                   >
                     <Archive className="w-4 h-4" /> {r.is_archived ? "Unarchive" : "Archive"}
                   </DropdownMenu.Item>
-                  <DropdownMenu.Separator className="h-px bg-white/[0.08] my-1" />
+                  <DropdownMenu.Separator className="h-px bg-ink/[0.08] my-1" />
                   <DropdownMenu.Item
                     onSelect={onDelete}
-                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-[#F43F5E]/15 text-[#FB7185] flex items-center gap-2"
+                    className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-danger/15 text-danger flex items-center gap-2"
                   >
                     <Trash2 className="w-4 h-4" /> Delete
                   </DropdownMenu.Item>
@@ -1288,7 +1288,7 @@ function SortableRoutineCard({
             </DropdownMenu.Root>
           </div>
 
-          <p className="text-xs text-[#a39a91] line-clamp-2 pl-5">
+          <p className="text-xs text-ink-muted line-clamp-2 pl-5">
             {r.exercises.length === 0
               ? "No exercises yet"
               : r.exercises.map((e) => e.exercise_name).join(", ")}
@@ -1298,7 +1298,7 @@ function SortableRoutineCard({
         <button
           type="button"
           onClick={onStart}
-          className="w-full h-11 rounded-xl bg-white/[0.07] hover:bg-white/[0.11] text-accent text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors press"
+          className="w-full h-11 rounded-xl bg-ink/[0.07] hover:bg-ink/[0.11] text-ink text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors press"
         >
           Start Routine
         </button>

@@ -306,12 +306,12 @@ export function NutritionPage({
         <Card className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Droplets className="w-4 h-4 text-[#06B6D4]" />
-              <span className="text-sm font-semibold text-white">Water Intake</span>
+              <Droplets className="w-4 h-4 text-water" />
+              <span className="text-sm font-semibold text-ink">Water Intake</span>
             </div>
             <span className="font-mono text-xs tabular-nums">
-              <span className="text-[#22D3EE] font-semibold">{waterDisplay(waterConsumed)}</span>
-              <span className="text-[#8a8178]"> / {waterDisplay(waterTarget)}</span>
+              <span className="text-water font-semibold">{waterDisplay(waterConsumed)}</span>
+              <span className="text-ink-faint"> / {waterDisplay(waterTarget)}</span>
             </span>
           </div>
           {/* 8-segment hydration cup indicator */}
@@ -322,10 +322,10 @@ export function NutritionPage({
               return (
                 <div
                   key={idx}
-                  className="h-3.5 rounded bg-white/[0.06] overflow-hidden border border-white/[0.05]"
+                  className="h-3.5 rounded bg-ink/[0.06] overflow-hidden border border-ink/[0.05]"
                 >
                   <div
-                    className="h-full bg-gradient-to-t from-[#06B6D4] to-accent transition-all duration-300"
+                    className="h-full bg-gradient-to-t from-water to-water transition-all duration-300"
                     style={{ width: `${segFill}%` }}
                   />
                 </div>
@@ -366,8 +366,8 @@ export function NutritionPage({
         <Card className="p-4 flex flex-col justify-between gap-3">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
-              <Scale className="w-4 h-4 text-[#10B981]" />
-              <span className="text-sm font-semibold text-white">Body Weight & Measurements</span>
+              <Scale className="w-4 h-4 text-success" />
+              <span className="text-sm font-semibold text-ink">Body Weight & Measurements</span>
             </div>
             <div className="flex gap-1.5">
               <Button size="sm" variant="secondary" onClick={() => setPhotosOpen(true)}>
@@ -381,12 +381,12 @@ export function NutritionPage({
           {latestMetric ? (
             <div className="flex items-baseline gap-4">
               <div>
-                <div className="font-mono text-2xl font-bold text-white tabular-nums">
+                <div className="font-stat text-3xl font-semibold text-ink tabular-nums">
                   {latestMetric.weight_kg !== null
                     ? `${formatWeight(latestMetric.weight_kg, weightUnit)} ${weightUnit}`
                     : "—"}
                 </div>
-                <div className="text-xs text-[#8a8178]">
+                <div className="text-xs text-ink-faint">
                   Last logged {latestMetric.recorded_date}
                 </div>
               </div>
@@ -394,14 +394,14 @@ export function NutritionPage({
                 <Badge tone="emerald">{latestMetric.body_fat_pct}% BF</Badge>
               )}
               {latestMetric.waist_cm !== null && (
-                <span className="text-xs font-mono text-[#a39a91] tabular-nums">
+                <span className="text-xs font-mono text-ink-muted tabular-nums">
                   Waist: {measUnit === "in" ? cmToIn(latestMetric.waist_cm) : latestMetric.waist_cm}{" "}
                   {measUnit}
                 </span>
               )}
             </div>
           ) : (
-            <div className="text-xs text-[#8a8178]">
+            <div className="text-xs text-ink-faint">
               No body metrics logged yet. Tap Log to record weight, body fat %, or circumferences.
             </div>
           )}
@@ -419,10 +419,10 @@ export function NutritionPage({
 
           return (
             <Card key={slot} className="overflow-hidden flex flex-col">
-              <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2 bg-[#211e1b]/60">
+              <div className="px-4 py-3 border-b border-ink/[0.06] flex items-center justify-between gap-2 bg-raised/60">
                 <div>
-                  <h3 className="text-sm font-semibold text-white">{SLOT_LABELS[slot]}</h3>
-                  <div className="text-xs font-mono text-[#a39a91] tabular-nums">
+                  <h3 className="text-sm font-semibold text-ink">{SLOT_LABELS[slot]}</h3>
+                  <div className="text-xs font-mono text-ink-muted tabular-nums">
                     {slotCal} kcal · P {slotPro}g · C {slotCarb}g · F {slotFat}g
                   </div>
                 </div>
@@ -437,16 +437,16 @@ export function NutritionPage({
                 </div>
               </div>
 
-              <div className="divide-y divide-white/[0.05] flex-1">
+              <div className="divide-y divide-ink/[0.05] flex-1">
                 {entries.length === 0 ? (
-                  <div className="px-4 py-5 text-xs text-[#8a8178] text-center">
+                  <div className="px-4 py-5 text-xs text-ink-faint text-center">
                     Nothing logged for {SLOT_LABELS[slot].toLowerCase()}.
                   </div>
                 ) : (
                   entries.map((entry) => (
                     <div
                       key={entry.id}
-                      className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-white/[0.02]"
+                      className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-ink/[0.02]"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
@@ -456,19 +456,19 @@ export function NutritionPage({
                               onClick={() =>
                                 setDetailFood({ id: entry.food_id!, slot: entry.meal_slot })
                               }
-                              className="truncate text-sm font-medium text-[#ece7e1] hover:text-accent-soft hover:underline text-left cursor-pointer"
+                              className="truncate text-sm font-medium text-ink-soft hover:text-ink-soft hover:underline text-left cursor-pointer"
                             >
                               {entry.name}
                             </button>
                           ) : (
-                            <span className="truncate text-sm font-medium text-[#ece7e1]">
+                            <span className="truncate text-sm font-medium text-ink-soft">
                               {entry.name}
                             </span>
                           )}
                           {entry.entry_type === "ai_parsed" && <Badge tone="blue">AI</Badge>}
                           {entry.entry_type === "recipe" && <Badge tone="emerald">Recipe</Badge>}
                         </div>
-                        <div className="text-xs font-mono text-[#8a8178] tabular-nums">
+                        <div className="text-xs font-mono text-ink-faint tabular-nums">
                           <button
                             type="button"
                             title="Edit entry"
@@ -479,7 +479,7 @@ export function NutritionPage({
                               setEditingByGrams(["g", "ml"].includes(entry.serving_unit.toLowerCase()) && entry.serving_size > 0);
                               setEditingSlot(entry.meal_slot);
                             }}
-                            className="underline decoration-dotted hover:text-white cursor-pointer"
+                            className="underline decoration-dotted hover:text-ink cursor-pointer"
                           >
                             {entry.quantity}×
                           </button>{" "}
@@ -489,7 +489,7 @@ export function NutritionPage({
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="font-mono text-xs font-semibold text-white tabular-nums">
+                        <span className="font-mono text-xs font-semibold text-ink tabular-nums">
                           {Math.round(entry.calories_kcal)}
                         </span>
                         <button
@@ -502,7 +502,7 @@ export function NutritionPage({
                               setEditingByGrams(["g", "ml"].includes(entry.serving_unit.toLowerCase()) && entry.serving_size > 0);
                             setEditingSlot(entry.meal_slot);
                           }}
-                          className="p-1 text-[#8a8178] hover:text-white cursor-pointer"
+                          className="p-1 text-ink-faint hover:text-ink cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
@@ -512,7 +512,7 @@ export function NutritionPage({
                             await apiDelete(`/api/v1/nutrition/logs/${entry.id}`);
                             queryClient.invalidateQueries({ queryKey: ["nutrition"] });
                           }}
-                          className="p-1 text-[#8a8178] hover:text-[#FB7185] cursor-pointer"
+                          className="p-1 text-ink-faint hover:text-danger cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -557,7 +557,7 @@ export function NutritionPage({
             type="date"
             value={date}
             onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="bg-transparent text-sm font-semibold text-white font-mono cursor-pointer focus:outline-none"
+            className="bg-transparent text-sm font-semibold text-ink font-mono cursor-pointer focus:outline-none"
           />
           <Button size="icon" variant="ghost" onClick={() => setDate(addDaysIsoDate(date, 1))}>
             <ChevronRight className="w-4 h-4" />
@@ -584,9 +584,9 @@ export function NutritionPage({
             <button
               type="button"
               onClick={() => setTargetCalcOpen(true)}
-              className="inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors bg-[#1d1a18] border-white/[0.08] text-[#d8d0c8] hover:border-accent/40 hover:text-white"
+              className="inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors bg-raised border-ink/[0.08] text-ink-soft hover:border-ink/40 hover:text-ink"
             >
-              <span className="w-2 h-2 rounded-full bg-[#34D399]" />
+              <span className="w-2 h-2 rounded-full bg-success" />
               Daily Target
             </button>
           ) : (
@@ -597,15 +597,15 @@ export function NutritionPage({
               className={cn(
                 "inline-flex items-center gap-2 h-8 rounded-xl px-3 text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-60",
                 day.day_type === "training"
-                  ? "bg-accent/15 border-accent/40 text-accent-soft"
-                  : "bg-[#1d1a18] border-white/[0.08] text-[#a39a91] hover:text-white"
+                  ? "bg-ink/10 border-ink/40 text-ink-soft"
+                  : "bg-raised border-ink/[0.08] text-ink-muted hover:text-ink"
               )}
               title="Tap to switch between Training and Rest Day targets"
             >
               <span
                 className={cn(
                   "w-2 h-2 rounded-full",
-                  day.day_type === "training" ? "bg-accent" : "bg-[#8a8178]"
+                  day.day_type === "training" ? "bg-accent" : "bg-ink-faint"
                 )}
               />
               {toggleDayTypeMutation.isPending
@@ -688,7 +688,7 @@ export function NutritionPage({
             </SelectNative>
           </div>
           {canGrams && (
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#0d0c0a] p-1 border border-white/[0.06]">
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-well p-1 border border-ink/[0.06]">
               {[
                 { v: false, label: "Servings" },
                 { v: true, label: editingEntry?.serving_unit.toLowerCase() === "ml" ? "Millilitres" : "Grams" },
@@ -699,7 +699,7 @@ export function NutritionPage({
                   onClick={() => setEditingByGrams(o.v)}
                   className={cn(
                     "h-8 rounded-lg text-xs font-semibold cursor-pointer",
-                    editingByGrams === o.v ? "bg-accent text-black" : "text-[#a39a91] hover:text-white"
+                    editingByGrams === o.v ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink"
                   )}
                 >
                   {o.label}
@@ -766,9 +766,9 @@ export function NutritionPage({
           {layout.map((sec, i) => (
             <div
               key={sec.id}
-              className="flex items-center gap-2 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2.5"
+              className="flex items-center gap-2 rounded-xl bg-well border border-ink/[0.06] px-3 py-2.5"
             >
-              <span className={cn("flex-1 text-sm font-medium", sec.visible ? "text-white" : "text-[#6f675f]")}>
+              <span className={cn("flex-1 text-sm font-medium", sec.visible ? "text-ink" : "text-ink-faint")}>
                 {NUTRITION_SECTION_LABELS[sec.id]}
               </span>
               <button
@@ -780,7 +780,7 @@ export function NutritionPage({
                   [next[i - 1], next[i]] = [next[i], next[i - 1]];
                   setLayout(next);
                 }}
-                className="p-1.5 text-[#a39a91] disabled:opacity-30 cursor-pointer"
+                className="p-1.5 text-ink-muted disabled:opacity-30 cursor-pointer"
               >
                 <ChevronUp className="w-4 h-4" />
               </button>
@@ -793,7 +793,7 @@ export function NutritionPage({
                   [next[i + 1], next[i]] = [next[i], next[i + 1]];
                   setLayout(next);
                 }}
-                className="p-1.5 text-[#a39a91] disabled:opacity-30 cursor-pointer"
+                className="p-1.5 text-ink-muted disabled:opacity-30 cursor-pointer"
               >
                 <ChevronDown className="w-4 h-4" />
               </button>
@@ -838,8 +838,8 @@ export function NutritionPage({
               <Input type="number" step="0.1" value={mFat} onChange={(e) => setMFat(e.target.value)} placeholder="15.0" />
             </div>
           </div>
-          <div className="pt-2 border-t border-white/[0.06]">
-            <div className="text-xs font-semibold text-[#a39a91] mb-2">
+          <div className="pt-2 border-t border-ink/[0.06]">
+            <div className="text-xs font-semibold text-ink-muted mb-2">
               Circumferences ({measUnit}) — optional
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">

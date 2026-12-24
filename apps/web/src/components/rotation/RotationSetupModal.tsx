@@ -13,13 +13,13 @@ function RoutineRow({ r, onAdd, indent }: { r: Routine; onAdd: () => void; inden
     <button
       type="button"
       onClick={onAdd}
-      className={cn("flex w-full items-center gap-3 py-2.5 pr-3 text-left hover:bg-white/[0.04] cursor-pointer", indent ? "pl-11" : "pl-3")}
+      className={cn("flex w-full items-center gap-3 py-2.5 pr-3 text-left hover:bg-ink/[0.04] cursor-pointer", indent ? "pl-11" : "pl-3")}
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-sm leading-snug text-white">{r.name}</span>
-        <span className="block text-xs text-[#8a8178]">{r.exercises.length} exercises</span>
+        <span className="block text-sm leading-snug text-ink">{r.name}</span>
+        <span className="block text-xs text-ink-faint">{r.exercises.length} exercises</span>
       </span>
-      <Plus className="w-4 h-4 text-[#a39a91]" />
+      <Plus className="w-4 h-4 text-ink-muted" />
     </button>
   );
 }
@@ -111,29 +111,29 @@ export function RotationSetupModal({
   return (
     <Modal open={open} onOpenChange={onOpenChange} title="Routine rotation" maxWidth="max-w-lg">
       <div className="space-y-5">
-        <p className="text-sm text-[#a39a91]">
+        <p className="text-sm text-ink-muted">
           Build a cycle of routines and rest days. Each day shows what is next, and the cycle moves on once you log a workout.
         </p>
 
         <section className="space-y-2">
           <Label>Cycle ({slots.length} {slots.length === 1 ? "day" : "days"})</Label>
-          {slots.length === 0 && <p className="text-xs text-[#8a8178]">Empty. Add routines or a folder.</p>}
+          {slots.length === 0 && <p className="text-xs text-ink-faint">Empty. Add routines or a folder.</p>}
           <ol className="space-y-1.5">
             {slots.map((id, i) => {
               const r = id ? byId.get(id) : null;
               return (
-                <li key={i} className="flex items-center gap-2 rounded-xl bg-white/[0.05] px-3 py-2">
-                  <span className="w-5 text-center text-xs font-bold tabular-nums text-[#8a8178]">{i + 1}</span>
-                  <span className={cn("min-w-0 flex-1 text-sm leading-snug", id ? "text-white" : "text-sky-300")}>
+                <li key={i} className="flex items-center gap-2 rounded-xl bg-ink/[0.05] px-3 py-2">
+                  <span className="w-5 text-center text-xs font-bold tabular-nums text-ink-faint">{i + 1}</span>
+                  <span className={cn("min-w-0 flex-1 text-sm leading-snug", id ? "text-ink" : "text-water")}>
                     {id ? r?.name ?? "Deleted routine" : "Rest day"}
                   </span>
-                  <button type="button" aria-label="Move up" onClick={() => move(i, -1)} className="p-1 text-[#a39a91] hover:text-white cursor-pointer">
+                  <button type="button" aria-label="Move up" onClick={() => move(i, -1)} className="p-1 text-ink-muted hover:text-ink cursor-pointer">
                     <ArrowUp className="w-4 h-4" />
                   </button>
-                  <button type="button" aria-label="Move down" onClick={() => move(i, 1)} className="p-1 text-[#a39a91] hover:text-white cursor-pointer">
+                  <button type="button" aria-label="Move down" onClick={() => move(i, 1)} className="p-1 text-ink-muted hover:text-ink cursor-pointer">
                     <ArrowDown className="w-4 h-4" />
                   </button>
-                  <button type="button" aria-label="Remove" onClick={() => setSlots((c) => c.filter((_, j) => j !== i))} className="p-1 text-[#FB7185] cursor-pointer">
+                  <button type="button" aria-label="Remove" onClick={() => setSlots((c) => c.filter((_, j) => j !== i))} className="p-1 text-danger cursor-pointer">
                     <X className="w-4 h-4" />
                   </button>
                 </li>
@@ -144,38 +144,38 @@ export function RotationSetupModal({
 
         <section className="space-y-2">
           <Label>Add to the cycle</Label>
-          <div className="overflow-hidden rounded-2xl border border-white/[0.08] divide-y divide-white/[0.06]">
+          <div className="overflow-hidden rounded-2xl border border-ink/[0.08] divide-y divide-ink/[0.06]">
             <button
               type="button"
               onClick={() => setSlots((c) => [...c, null])}
-              className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-white/[0.04] cursor-pointer"
+              className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-ink/[0.04] cursor-pointer"
             >
-              <BedDouble className="w-4 h-4 text-sky-300" />
-              <span className="flex-1 text-sm font-semibold text-sky-300">Rest day</span>
-              <Plus className="w-4 h-4 text-[#a39a91]" />
+              <BedDouble className="w-4 h-4 text-water" />
+              <span className="flex-1 text-sm font-semibold text-water">Rest day</span>
+              <Plus className="w-4 h-4 text-ink-muted" />
             </button>
             {groups.map((g) => {
               const isOpen = openFolders[g.id] ?? false;
               return (
                 <div key={g.id}>
-                  <div className="flex items-center gap-1 pr-2 hover:bg-white/[0.04]">
+                  <div className="flex items-center gap-1 pr-2 hover:bg-ink/[0.04]">
                     <button
                       type="button"
                       onClick={() => setOpenFolders((o) => ({ ...o, [g.id]: !isOpen }))}
                       className="flex flex-1 items-center gap-3 px-3 py-2.5 text-left cursor-pointer"
                       aria-expanded={isOpen}
                     >
-                      {isOpen ? <ChevronDown className="w-4 h-4 text-[#a39a91]" /> : <ChevronRight className="w-4 h-4 text-[#a39a91]" />}
-                      <FolderOpen className="w-4 h-4 text-accent" />
-                      <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-white">{g.name}</span>
-                      <span className="w-5 shrink-0 text-right text-xs tabular-nums text-[#8a8178]">{g.routines.length}</span>
+                      {isOpen ? <ChevronDown className="w-4 h-4 text-ink-muted" /> : <ChevronRight className="w-4 h-4 text-ink-muted" />}
+                      <FolderOpen className="w-4 h-4 text-ink" />
+                      <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-ink">{g.name}</span>
+                      <span className="w-5 shrink-0 text-right text-xs tabular-nums text-ink-faint">{g.routines.length}</span>
                     </button>
                     <button
                       type="button"
                       aria-label={`Add all ${g.routines.length} routines from ${g.name}`}
                       title="Add all routines in this folder"
                       onClick={() => setSlots((c) => [...c, ...g.routines.map((r) => r.id)])}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#a39a91] hover:bg-white/10 hover:text-white cursor-pointer"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-ink/10 hover:text-ink cursor-pointer"
                     >
                       <ListPlus className="h-5 w-5" />
                     </button>
@@ -193,13 +193,13 @@ export function RotationSetupModal({
             {unfiled.map((r) => (
               <RoutineRow key={r.id} r={r} onAdd={() => setSlots((c) => [...c, r.id])} />
             ))}
-            {routines.length === 0 && <p className="px-3 py-3 text-xs text-[#8a8178]">No routines yet. Create some on the Workout page first.</p>}
+            {routines.length === 0 && <p className="px-3 py-3 text-xs text-ink-faint">No routines yet. Create some on the Workout page first.</p>}
           </div>
         </section>
 
-        <section className="space-y-2 rounded-2xl border border-white/[0.08] p-3">
+        <section className="space-y-2 rounded-2xl border border-ink/[0.08] p-3">
           <label className="flex items-center justify-between gap-3 cursor-pointer">
-            <span className="text-sm font-semibold text-white">Auto reset to the first workout</span>
+            <span className="text-sm font-semibold text-ink">Auto reset to the first workout</span>
             <input type="checkbox" className="h-5 w-5 accent-[var(--color-accent)]" checked={reset.enabled} onChange={(e) => setReset({ ...reset, enabled: e.target.checked })} />
           </label>
           {reset.enabled && (
@@ -227,7 +227,7 @@ export function RotationSetupModal({
               )}
             </div>
           )}
-          <p className="text-xs text-[#8a8178]">Off by default: the cycle waits for you and never skips a workout you missed.</p>
+          <p className="text-xs text-ink-faint">Off by default: the cycle waits for you and never skips a workout you missed.</p>
         </section>
 
         <div className="flex gap-2">

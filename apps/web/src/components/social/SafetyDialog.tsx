@@ -105,8 +105,8 @@ export function SafetyDialog({
               className={cn(
                 "press w-full text-left rounded-xl border px-3.5 py-3 text-sm font-medium cursor-pointer",
                 reason === r.id
-                  ? "border-accent bg-accent/10 text-white"
-                  : "border-white/[0.08] text-[#d8d0c8]"
+                  ? "border-ink/40 bg-ink/10 text-ink"
+                  : "border-ink/[0.08] text-ink-soft"
               )}
             >
               {r.label}
@@ -131,7 +131,7 @@ export function SafetyDialog({
         >
           <Ban className="w-4 h-4" /> Block {target?.authorName}
         </Button>
-        <p className="text-xs text-[#8a8178]">
+        <p className="text-xs text-ink-faint">
           Blocking removes them as a friend and hides you and your posts from each other. You can
           unblock anyone from My Profile.
         </p>
@@ -161,16 +161,16 @@ export function BlockedUsersList() {
   };
 
   if (list.length === 0) {
-    return <p className="text-sm text-[#8a8178]">You haven't blocked anyone.</p>;
+    return <p className="text-sm text-ink-faint">You haven't blocked anyone.</p>;
   }
   return (
     <ul className="space-y-2">
       {list.map((u) => (
         <li
           key={u.id}
-          className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] px-3.5 py-3"
+          className="flex items-center justify-between gap-3 rounded-xl bg-well px-3.5 py-3"
         >
-          <span className="text-sm font-semibold text-white truncate">{u.display_name}</span>
+          <span className="text-sm font-semibold text-ink truncate">{u.display_name}</span>
           <Button size="sm" variant="secondary" onClick={() => void unblock(u.id)}>
             Unblock
           </Button>

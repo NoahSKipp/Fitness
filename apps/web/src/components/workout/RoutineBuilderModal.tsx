@@ -35,10 +35,10 @@ import { ExercisePickerModal } from "./ExercisePickerModal";
 
 const SET_TYPE_CYCLE: SetType[] = ["normal", "warmup", "failure", "dropset"];
 const SET_TYPE_BADGE: Record<SetType, { label: string; cls: string }> = {
-  normal: { label: "", cls: "bg-[#1d1a18] text-[#ece7e1]" },
-  warmup: { label: "W", cls: "bg-[#F59E0B]/20 text-[#FBBF24]" },
-  failure: { label: "F", cls: "bg-[#F43F5E]/20 text-[#FB7185]" },
-  dropset: { label: "D", cls: "bg-[#06B6D4]/20 text-[#22D3EE]" },
+  normal: { label: "", cls: "bg-raised text-ink-soft" },
+  warmup: { label: "W", cls: "bg-warning/20 text-warning" },
+  failure: { label: "F", cls: "bg-danger/20 text-danger" },
+  dropset: { label: "D", cls: "bg-water/20 text-water" },
 };
 
 const REST_OPTIONS = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300];
@@ -99,23 +99,23 @@ function SortableExerciseCard({
         borderLeftColor: ssColor,
         borderLeftWidth: ssColor ? 4 : 1,
       }}
-      className="rounded-xl bg-[#0d0c0a] border border-white/[0.08] p-3.5 space-y-3"
+      className="rounded-xl bg-well border border-ink/[0.08] p-3.5 space-y-3"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
-            className="p-1 text-[#8a8178] hover:text-white cursor-grab active:cursor-grabbing"
+            className="p-1 text-ink-faint hover:text-ink cursor-grab active:cursor-grabbing"
             {...attributes}
             {...listeners}
           >
             <GripVertical className="w-4 h-4" />
           </button>
           <div className="min-w-0">
-            <div className="text-sm font-semibold text-accent-soft truncate">
+            <div className="text-sm font-semibold text-ink-soft truncate">
               {item.exercise_name}
             </div>
-            <div className="text-xs text-[#8a8178] capitalize">
+            <div className="text-xs text-ink-faint capitalize">
               {item.primary_muscle.replace(/_/g, " ")} · {item.equipment.replace(/_/g, " ")}
             </div>
           </div>
@@ -131,10 +131,10 @@ function SortableExerciseCard({
             className={cn(
               "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium border cursor-pointer transition-colors",
               hasSuperset
-                ? "text-white border-white/20"
-                : "text-[#a39a91] border-white/8 hover:text-white"
+                ? "text-ink border-ink/20"
+                : "text-ink-muted border-ink/8 hover:text-ink"
             )}
-            style={hasSuperset ? { backgroundColor: `${ssColor}33` } : undefined}
+            style={hasSuperset ? { backgroundColor: `color-mix(in srgb, ${ssColor} 20%, transparent)` } : undefined}
           >
             <Link2 className="w-3 h-3" />
             {hasSuperset ? `SS ${String.fromCharCode(65 + item.superset_id!)}` : "SS"}
@@ -144,7 +144,7 @@ function SortableExerciseCard({
               <button
                 type="button"
                 aria-label="Exercise menu"
-                className="p-1.5 text-[#8a8178] hover:text-white rounded-lg hover:bg-white/[0.08] cursor-pointer"
+                className="p-1.5 text-ink-faint hover:text-ink rounded-lg hover:bg-ink/[0.08] cursor-pointer"
               >
                 <MoreVertical className="w-4 h-4" />
               </button>
@@ -152,34 +152,34 @@ function SortableExerciseCard({
             <DropdownMenu.Portal>
               <DropdownMenu.Content
                 align="end"
-                className="z-[80] min-w-[190px] rounded-xl bg-[#1d1a18] border border-white/10 p-1 shadow-2xl text-sm text-[#ece7e1]"
+                className="z-[80] min-w-[190px] rounded-xl bg-raised border border-ink/10 p-1 shadow-2xl text-sm text-ink-soft"
               >
-                <DropdownMenu.Item onSelect={onDuplicate} className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
+                <DropdownMenu.Item onSelect={onDuplicate} className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
                   <Copy className="w-4 h-4" /> Duplicate exercise
                 </DropdownMenu.Item>
-                <DropdownMenu.Item disabled={!onMoveUp} onSelect={() => onMoveUp?.()} className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
+                <DropdownMenu.Item disabled={!onMoveUp} onSelect={() => onMoveUp?.()} className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
                   <ArrowUp className="w-4 h-4" /> Move up
                 </DropdownMenu.Item>
-                <DropdownMenu.Item disabled={!onMoveDown} onSelect={() => onMoveDown?.()} className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
+                <DropdownMenu.Item disabled={!onMoveDown} onSelect={() => onMoveDown?.()} className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
                   <ArrowDown className="w-4 h-4" /> Move down
                 </DropdownMenu.Item>
                 <DropdownMenu.Sub>
-                  <DropdownMenu.SubTrigger className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
+                  <DropdownMenu.SubTrigger className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06] flex items-center gap-2 data-[disabled]:opacity-40 data-[disabled]:cursor-default">
                     <ArrowRightLeft className="w-4 h-4" /> Move to routine
                   </DropdownMenu.SubTrigger>
                   <DropdownMenu.Portal>
                     <DropdownMenu.SubContent
                       sideOffset={6}
-                      className="z-[80] min-w-[170px] max-h-64 overflow-y-auto rounded-xl bg-[#1d1a18] border border-white/10 p-1 shadow-2xl text-sm text-[#ece7e1]"
+                      className="z-[80] min-w-[170px] max-h-64 overflow-y-auto rounded-xl bg-raised border border-ink/10 p-1 shadow-2xl text-sm text-ink-soft"
                     >
                       {otherRoutines.length === 0 ? (
-                        <div className="px-3 py-2 text-xs text-[#8a8178]">No other routines</div>
+                        <div className="px-3 py-2 text-xs text-ink-faint">No other routines</div>
                       ) : (
                         otherRoutines.map((r) => (
                           <DropdownMenu.Item
                             key={r.id}
                             onSelect={() => onMoveToRoutine(r.id)}
-                            className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-white/[0.06]"
+                            className="px-3 py-2 rounded-lg cursor-pointer outline-none hover:bg-ink/[0.06]"
                           >
                             {r.name}
                           </DropdownMenu.Item>
@@ -194,7 +194,7 @@ function SortableExerciseCard({
           <button
             type="button"
             onClick={onRemove}
-            className="p-1.5 text-[#8a8178] hover:text-[#FB7185] rounded-lg hover:bg-[#F43F5E]/10 cursor-pointer"
+            className="p-1.5 text-ink-faint hover:text-danger rounded-lg hover:bg-danger/10 cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -226,7 +226,7 @@ function SortableExerciseCard({
 
       {/* Sets Table */}
       <div className="space-y-1.5">
-        <div className={cn("grid gap-1.5 text-xs font-semibold uppercase text-[#8a8178] px-1", rpeCols)}>
+        <div className={cn("grid gap-1.5 text-xs font-semibold uppercase text-ink-faint px-1", rpeCols)}>
           <span>Set</span>
           <span>{item.tracking_type === "distance_duration" ? "KM" : unit.toUpperCase()}</span>
           <span>
@@ -342,7 +342,7 @@ function SortableExerciseCard({
                       .map((st, i) => ({ ...st, set_index: i })),
                   })
                 }
-                className="h-8 w-8 flex items-center justify-center text-[#8a8178] hover:text-[#FB7185] cursor-pointer"
+                className="h-8 w-8 flex items-center justify-center text-ink-faint hover:text-danger cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -680,7 +680,7 @@ export function RoutineBuilderModal({
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#a39a91] ">
+              <span className="text-xs font-semibold text-ink-muted ">
                 Exercises ({exercises.length})
               </span>
               <Button size="sm" variant="secondary" onClick={() => setPickerOpen(true)}>
@@ -689,7 +689,7 @@ export function RoutineBuilderModal({
             </div>
 
             {exercises.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-[#8a8178]">
+              <div className="rounded-xl border border-dashed border-ink/10 p-6 text-center text-xs text-ink-faint">
                 No exercises added yet. Tap "Add Exercise" to build your routine.
               </div>
             ) : (
@@ -746,7 +746,7 @@ export function RoutineBuilderModal({
             )}
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-white/[0.08]">
+          <div className="flex justify-end gap-2 pt-3 border-t border-ink/[0.08]">
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>

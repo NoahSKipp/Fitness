@@ -107,7 +107,7 @@ export function AvatarUploader({
             variant="ghost"
             onClick={() => onChange(null)}
           >
-            <Trash2 className="w-3.5 h-3.5 text-[#FB7185]" /> Remove
+            <Trash2 className="w-3.5 h-3.5 text-danger" /> Remove
           </Button>
         )}
       </div>

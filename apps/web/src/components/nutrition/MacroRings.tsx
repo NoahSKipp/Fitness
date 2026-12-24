@@ -1,4 +1,3 @@
-import { useAccentShades } from "../../lib/appearance";
 import { cn } from "../ui/primitives";
 
 function ProgressBar({
@@ -23,31 +22,31 @@ function ProgressBar({
     <div className="space-y-1">
       <div className={cn("flex items-baseline justify-between gap-x-2 text-xs", compact && "flex-col gap-y-0.5")}>
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <span className={cn("font-medium", compact ? "text-[#a39a91] text-xs" : "text-[#ece7e1]")}>
+          <span className={cn("font-medium", compact ? "text-ink-muted text-xs" : "text-ink-soft")}>
             {label}
           </span>
           {!compact && target > 0 && (
-            <span className={cn("text-xs font-mono tabular-nums", over ? "text-[#FB7185]" : "text-[#8a8178]")}>
+            <span className={cn("text-xs font-mono tabular-nums", over ? "text-danger" : "text-ink-faint")}>
               {over ? `${Math.abs(delta)}${unit} over` : `${delta}${unit} left`}
             </span>
           )}
         </div>
         <span className="font-mono tabular-nums text-xs whitespace-nowrap shrink-0">
-          <span className={over ? "text-[#FB7185] font-semibold" : "text-white font-semibold"}>
+          <span className={over ? "text-danger font-semibold" : "text-ink font-semibold"}>
             {Math.round(value)}
           </span>
-          <span className="text-[#8a8178]">
+          <span className="text-ink-faint">
             /{Math.round(target)}
             {unit}
           </span>
         </span>
       </div>
-      <div className={cn("w-full rounded-full bg-white/[0.07] overflow-hidden", compact ? "h-1.5" : "h-2")}>
+      <div className={cn("w-full rounded-sm bg-ink/[0.07] overflow-hidden", compact ? "h-1.5" : "h-2")}>
         <div
-          className="h-full rounded-full transition-all duration-300"
+          className="h-full transition-[width] duration-300"
           style={{
             width: `${pct}%`,
-            backgroundColor: over ? "#F43F5E" : color,
+            backgroundColor: over ? "var(--color-danger)" : color,
           }}
         />
       </div>
@@ -80,117 +79,59 @@ export function MacroRings({
     sodium_mg: number;
   };
 }) {
-  const radius = 58;
-  const circumference = 2 * Math.PI * radius;
   const ratio = target.calories_kcal > 0 ? totals.calories_kcal / target.calories_kcal : 0;
-  const clamped = Math.min(1, Math.max(0, ratio));
-  const offset = circumference * (1 - clamped);
   const goal = Math.round(target.calories_kcal);
   const food = Math.round(totals.calories_kcal);
   const remaining = goal - food;
-  const accentRing = useAccentShades().accent;
-  const isOver = remaining < 0;
-  // Status colour: still eating (accent) -> on target (green) -> slightly over (amber) -> over (red)
+  // Still eating (chalk), on target, slightly over, over
   const status =
     ratio > 1.15
-      ? { ring: "#F43F5E", text: "text-[#FB7185]" }
+      ? { bar: "bg-danger", text: "text-danger" }
       : ratio > 1.05
-      ? { ring: "#F59E0B", text: "text-[#FBBF24]" }
+      ? { bar: "bg-warning", text: "text-warning" }
       : ratio >= 0.9
-      ? { ring: "#34D399", text: "text-[#34D399]" }
-      : { ring: accentRing, text: "text-white" };
-  const ringIsAccent = status.ring === accentRing;
+      ? { bar: "bg-success", text: "text-success" }
+      : { bar: "bg-ink", text: "text-ink" };
 
   return (
-    <div className="space-y-4 font-nutrition">
-      {/* Goal − Food = Remaining strip */}
-      <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2 text-center">
-        <div>
-          <div className="text-xs text-[#8a8178]">{burnedKcal > 0 ? `Goal (+${Math.round(burnedKcal)} burned)` : "Goal"}</div>
-          <div className="font-mono text-sm font-bold text-white tabular-nums">{goal.toLocaleString()}</div>
-        </div>
-        <span className="text-sm font-mono text-[#4B5563]">−</span>
-        <div>
-          <div className="text-xs text-[#8a8178]">Food</div>
-          <div className="font-mono text-sm font-bold text-accent-soft tabular-nums">{food.toLocaleString()}</div>
-        </div>
-        <span className="text-sm font-mono text-[#4B5563]">=</span>
-        <div>
-          <div className="text-xs text-[#8a8178]">
-            {isOver ? "Over" : "Remaining"}
-          </div>
-          <div
-            className={cn(
-              "font-mono text-sm font-bold tabular-nums",
-              ringIsAccent ? "text-white" : status.text
-            )}
-          >
+    <div className="space-y-5 font-nutrition">
+      <div>
+        <div className="flex items-baseline gap-2">
+          <span className={cn("font-stat text-5xl font-bold leading-none", status.text)}>
             {Math.abs(remaining).toLocaleString()}
-          </div>
+          </span>
+          <span className="text-sm text-ink-muted">{remaining < 0 ? "kcal over" : "kcal left"}</span>
+        </div>
+        <div className="mt-3 h-5 w-full rounded-md bg-well overflow-hidden">
+          <div
+            className={cn("h-full transition-[width] duration-300", status.bar)}
+            style={{ width: `${Math.min(100, Math.max(0, ratio * 100))}%` }}
+          />
+        </div>
+        <div className="mt-1.5 flex justify-between gap-3 text-xs text-ink-muted tabular-nums">
+          <span>{food.toLocaleString()} eaten</span>
+          <span>
+            {goal.toLocaleString()} goal{burnedKcal > 0 ? ` (${Math.round(burnedKcal)} burned)` : ""}
+          </span>
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center gap-6">
-        {/* SVG Calorie Ring */}
-        <div className="relative w-36 h-36 shrink-0">
-          <svg className="w-full h-full -rotate-90" viewBox="0 0 140 140">
-            <circle
-              cx="70"
-              cy="70"
-              r={radius}
-              fill="none"
-              stroke="rgba(255,255,255,0.07)"
-              strokeWidth="12"
-            />
-            <circle
-              cx="70"
-              cy="70"
-              r={radius}
-              fill="none"
-              stroke={status.ring}
-              strokeWidth="12"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={offset}
-              className="transition-all duration-500"
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span
-              className={cn(
-                "font-mono text-2xl font-bold tabular-nums leading-none",
-                status.text
-              )}
-            >
-              {Math.abs(remaining).toLocaleString()}
-            </span>
-            <span className="text-xs text-[#a39a91] mt-1">
-              {isOver ? "kcal over" : "kcal left"}
-            </span>
-            <span className="text-xs font-mono text-[#8a8178] tabular-nums mt-0.5">
-              {Math.round(clamped * 100)}% of goal
-            </span>
-          </div>
+      <div className="space-y-3">
+          <ProgressBar label="Protein" value={totals.protein_g} target={target.protein_g} color="var(--color-protein)" />
+          <ProgressBar label="Carbs" value={totals.carbs_g} target={target.carbs_g} color="var(--color-carbs)" />
+          <ProgressBar label="Fat" value={totals.fat_g} target={target.fat_g} color="var(--color-fat)" />
         </div>
-
-        {/* Primary Macros */}
-        <div className="flex-1 w-full space-y-3">
-          <ProgressBar label="Protein" value={totals.protein_g} target={target.protein_g} color="#10B981" />
-          <ProgressBar label="Carbs" value={totals.carbs_g} target={target.carbs_g} color="#F59E0B" />
-          <ProgressBar label="Fat" value={totals.fat_g} target={target.fat_g} color="#F43F5E" />
-        </div>
-      </div>
 
       {/* Micros Row */}
-      <div className="grid grid-cols-3 gap-4 pt-3 border-t border-white/[0.06]">
-        <ProgressBar label="Fiber" value={totals.fiber_g} target={target.fiber_g} color="#06B6D4" compact />
-        <ProgressBar label="Sugar" value={totals.sugar_g} target={target.sugar_g} color="#FBBF24" compact />
+      <div className="grid grid-cols-3 gap-4 pt-3 border-t border-ink/[0.06]">
+        <ProgressBar label="Fiber" value={totals.fiber_g} target={target.fiber_g} color="var(--color-ink-muted)" compact />
+        <ProgressBar label="Sugar" value={totals.sugar_g} target={target.sugar_g} color="var(--color-ink-muted)" compact />
         <ProgressBar
           label="Sodium"
           value={totals.sodium_mg}
           target={target.sodium_mg}
           unit="mg"
-          color="#a39a91"
+          color="var(--color-ink-muted)"
           compact
         />
       </div>

@@ -64,13 +64,13 @@ export function ExerciseArt({
   return (
     <div
       className={cn(
-        "relative aspect-[4/3] w-full max-w-full max-h-64 rounded-2xl border border-white/[0.08] overflow-hidden",
+        "relative aspect-[4/3] w-full max-w-full max-h-64 rounded-2xl border border-ink/[0.08] overflow-hidden",
         className
       )}
       style={{ backgroundColor: BACKDROP }}
     >
       <Frames frames={frames} active={step} className="pb-6" />
-      <span className="absolute bottom-1.5 left-0 right-0 text-center text-[10px] text-slate-500 select-none">Exercise data by RepDB (repdb.co)</span>
+      <span className="absolute bottom-1.5 left-0 right-0 text-center text-xs text-slate-500 select-none">Exercise data by RepDB (repdb.co)</span>
       {controls && animated && (
         <button
           type="button"
@@ -78,7 +78,7 @@ export function ExerciseArt({
           aria-label={playing ? "Pause demonstration" : "Play demonstration"}
           className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center cursor-pointer"
         >
-          {playing ? <Pause className="w-4 h-4 fill-white" /> : <Play className="w-4 h-4 fill-white ml-0.5" />}
+          {playing ? <Pause className="w-4 h-4 fill-ink" /> : <Play className="w-4 h-4 fill-ink ml-0.5" />}
         </button>
       )}
     </div>
@@ -92,7 +92,7 @@ export function ExerciseArtThumb({ exercise, className }: { exercise: ExerciseLi
   const frames = exerciseArtFrames(folder);
   const src = frames[frames.length - 1];
   return (
-    <div className={cn("relative overflow-hidden rounded-full border border-white/10", className)} style={{ backgroundColor: BACKDROP }}>
+    <div className={cn("relative overflow-hidden rounded-full border border-ink/10", className)} style={{ backgroundColor: BACKDROP }}>
       <img src={src} alt="" draggable={false} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
     </div>
   );

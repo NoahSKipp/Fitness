@@ -228,14 +228,14 @@ function WorkoutPostCard({
           />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-semibold text-white group-hover:text-accent-soft truncate">
+              <span className="text-sm font-semibold text-ink group-hover:text-ink-soft truncate">
                 {post.author.display_name}
               </span>
               {post.author.is_private && (
-                <Lock className="w-3 h-3 text-amber-300 shrink-0" />
+                <Lock className="w-3 h-3 text-warning shrink-0" />
               )}
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-[#8a8178]">
+            <div className="flex items-center gap-1.5 text-xs text-ink-faint">
               {post.author.username && <span>@{post.author.username}</span>}
               <span>·</span>
               <span>{timeAgo(post.created_at)}</span>
@@ -254,18 +254,18 @@ function WorkoutPostCard({
               className={cn(
                 "inline-flex h-7 w-7 items-center justify-center rounded-full border cursor-pointer transition-colors",
                 post.visibility === "private"
-                  ? "bg-amber-500/15 border-amber-500/30 text-amber-300 hover:bg-amber-500/25"
-                  : "bg-white/[0.05] border-white/10 text-[#a39a91] hover:text-white hover:bg-white/10"
+                  ? "bg-warning/15 border-warning/30 text-warning hover:bg-warning/25"
+                  : "bg-ink/[0.05] border-ink/10 text-ink-muted hover:text-ink hover:bg-ink/10"
               )}
             >
               {post.visibility === "private" ? <Lock className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5" />}
             </button>
           ) : post.visibility === "private" ? (
-            <Lock className="w-3.5 h-3.5 text-amber-300" aria-label="Private" />
+            <Lock className="w-3.5 h-3.5 text-warning" aria-label="Private" />
           ) : post.visibility === "public" ? (
-            <Globe className="w-3.5 h-3.5 text-[#8a8178]" aria-label="Public" />
+            <Globe className="w-3.5 h-3.5 text-ink-faint" aria-label="Public" />
           ) : (
-            <Users className="w-3.5 h-3.5 text-[#8a8178]" aria-label="Friends" />
+            <Users className="w-3.5 h-3.5 text-ink-faint" aria-label="Friends" />
           )}
           {post.author.id !== currentUserId && onReport && (
             <button
@@ -278,7 +278,7 @@ function WorkoutPostCard({
                   authorName: post.author.display_name,
                 })
               }
-              className="text-[#8a8178] hover:text-white p-2 -m-1 cursor-pointer"
+              className="text-ink-faint hover:text-ink p-2 -m-1 cursor-pointer"
               aria-label="Report or block"
             >
               <Flag className="w-4 h-4" />
@@ -286,7 +286,7 @@ function WorkoutPostCard({
           )}
           {post.author.id === currentUserId && post.workout && (
             <Button size="icon" variant="ghost" aria-label="Edit workout" onClick={() => void openEditor()}>
-              <Pencil className="w-3.5 h-3.5 text-[#a39a91]" />
+              <Pencil className="w-3.5 h-3.5 text-ink-muted" />
             </Button>
           )}
           {post.author.id === currentUserId && (
@@ -296,7 +296,7 @@ function WorkoutPostCard({
               aria-label="Delete post"
               onClick={() => setConfirmDelete(true)}
             >
-              <Trash2 className="w-3.5 h-3.5 text-[#FB7185]" />
+              <Trash2 className="w-3.5 h-3.5 text-danger" />
             </Button>
           )}
         </div>
@@ -305,18 +305,18 @@ function WorkoutPostCard({
       {/* Title, Routine Badge & Description */}
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-base font-bold text-white">{post.title}</h3>
+          <h3 className="text-base font-bold text-ink">{post.title}</h3>
           {post.workout?.routine_name && post.workout.routine_name !== post.title && (
             <Badge tone="blue">{post.workout.routine_name}</Badge>
           )}
         </div>
         {post.workout?.gym && (
-          <div className="flex items-center gap-1 text-xs text-[#8a8178]">
+          <div className="flex items-center gap-1 text-xs text-ink-faint">
             <MapPin className="w-3 h-3" /> {post.workout.gym}
           </div>
         )}
         {descriptionText && (
-          <p className="text-sm text-[#d8d0c8] whitespace-pre-line leading-relaxed">
+          <p className="text-sm text-ink-soft whitespace-pre-line leading-relaxed">
             {descriptionText}
           </p>
         )}
@@ -331,7 +331,7 @@ function WorkoutPostCard({
         className={isPager ? "flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-2 items-start" : "contents"}
       >
       {post.photo_url && (
-        <div className={cn("rounded-xl overflow-hidden border border-white/[0.08] bg-[#0a0908]", isPager && "shrink-0 w-full snap-center")}>
+        <div className={cn("rounded-xl overflow-hidden border border-ink/[0.08] bg-canvas", isPager && "shrink-0 w-full snap-center")}>
           <img
             src={post.photo_url}
             alt={post.title}
@@ -349,44 +349,44 @@ function WorkoutPostCard({
           onClick={() => setDetailOpen(true)}
           onKeyDown={(e) => e.key === "Enter" && setDetailOpen(true)}
           className={cn(
-            "rounded-xl bg-[#0d0c0a] border border-white/[0.07] p-3.5 space-y-3 cursor-pointer active:bg-[#12100e] transition-colors",
+            "rounded-xl bg-well border border-ink/[0.07] p-3.5 space-y-3 cursor-pointer active:bg-well transition-colors",
             isPager && "shrink-0 w-full snap-center"
           )}
         >
           <div className="flex flex-wrap items-end gap-x-5 gap-y-2.5 pb-1">
             <div>
-              <div className="text-[11px] text-[#8a8178]">Time</div>
-              <div className="text-base font-bold text-white tabular-nums leading-tight">
+              <div className="text-xs text-ink-faint">Time</div>
+              <div className="text-base font-bold text-ink tabular-nums leading-tight">
                 {formatDuration(post.workout.duration_seconds)}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[#8a8178]">Volume</div>
-              <div className="text-base font-bold text-white tabular-nums leading-tight">
+              <div className="text-xs text-ink-faint">Volume</div>
+              <div className="text-base font-bold text-ink tabular-nums leading-tight">
                 {Math.round(formatWeight(post.workout.total_volume_kg, weightUnit)).toLocaleString()}{" "}
-                <span className="text-xs font-semibold text-[#a39a91]">{weightUnit}</span>
+                <span className="text-xs font-semibold text-ink-muted">{weightUnit}</span>
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[#8a8178]">Sets</div>
-              <div className="text-base font-bold text-white tabular-nums leading-tight">
+              <div className="text-xs text-ink-faint">Sets</div>
+              <div className="text-base font-bold text-ink tabular-nums leading-tight">
                 {post.workout.total_sets}
               </div>
             </div>
             {post.workout.pr_count > 0 && (
               <div>
-                <div className="text-[11px] text-[#8a8178]">Records</div>
-                <div className="inline-flex items-center gap-1 text-base font-bold text-amber-300 tabular-nums leading-tight">
-                  <Trophy className="w-4 h-4 text-amber-400" />
+                <div className="text-xs text-ink-faint">Records</div>
+                <div className="inline-flex items-center gap-1 text-base font-bold text-warning tabular-nums leading-tight">
+                  <Trophy className="w-4 h-4 text-warning" />
                   {post.workout.pr_count}
                 </div>
               </div>
             )}
             {post.workout.avg_heart_rate_bpm ? (
               <div>
-                <div className="text-[11px] text-[#8a8178]">Avg HR</div>
-                <div className="inline-flex items-center gap-1 text-base font-bold text-rose-300 tabular-nums leading-tight">
-                  <Heart className="w-3.5 h-3.5 fill-rose-400 text-rose-400" />
+                <div className="text-xs text-ink-faint">Avg HR</div>
+                <div className="inline-flex items-center gap-1 text-base font-bold text-heart tabular-nums leading-tight">
+                  <Heart className="w-3.5 h-3.5 fill-heart text-heart" />
                   {post.workout.avg_heart_rate_bpm}
                 </div>
               </div>
@@ -409,7 +409,7 @@ function WorkoutPostCard({
           )}
 
           {post.workout.exercises.length > 0 && (
-            <div className="divide-y divide-white/[0.05] border-t border-white/[0.06] pt-2">
+            <div className="divide-y divide-ink/[0.05] border-t border-ink/[0.06] pt-2">
               {(showAllEx ? post.workout.exercises : post.workout.exercises.slice(0, 3)).map((ex, i) => (
                 <div
                   key={`${ex.exercise_id}-${i}`}
@@ -422,7 +422,7 @@ function WorkoutPostCard({
                       className="w-8 h-8 rounded-md"
                     />
                     <div className="min-w-0">
-                      <div className="text-xs font-medium text-[#ece7e1] truncate">
+                      <div className="text-xs font-medium text-ink-soft truncate">
                         {ex.sets_count} {ex.sets_count === 1 ? "set" : "sets"} · {ex.name}
                       </div>
                     </div>
@@ -436,7 +436,7 @@ function WorkoutPostCard({
                     e.stopPropagation();
                     setShowAllEx((v) => !v);
                   }}
-                  className="w-full pt-2 text-xs text-[#a39a91] hover:text-white text-center cursor-pointer"
+                  className="w-full pt-2 text-xs text-ink-muted hover:text-ink text-center cursor-pointer"
                 >
                   {showAllEx
                     ? "Show less"
@@ -454,7 +454,7 @@ function WorkoutPostCard({
           {[0, 1].map((i) => (
             <span
               key={i}
-              className={cn("w-1.5 h-1.5 rounded-full transition-colors", page === i ? "bg-accent" : "bg-white/25")}
+              className={cn("w-1.5 h-1.5 rounded-full transition-colors", page === i ? "bg-ink" : "bg-ink/25")}
             />
           ))}
         </div>
@@ -487,7 +487,7 @@ function WorkoutPostCard({
       />
 
       {/* Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-ink/[0.06]">
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -496,18 +496,18 @@ function WorkoutPostCard({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
               post.liked_by_me
-                ? "bg-[#F43F5E]/15 text-[#FB7185]"
-                : "text-[#a39a91] hover:text-white hover:bg-white/[0.06]"
+                ? "bg-danger/15 text-danger"
+                : "text-ink-muted hover:text-ink hover:bg-ink/[0.06]"
             )}
           >
-            <Heart className={cn("w-4 h-4", post.liked_by_me && "fill-[#FB7185]")} />
+            <Heart className={cn("w-4 h-4", post.liked_by_me && "fill-danger")} />
             <span className="tabular-nums">{post.like_count}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setCommentsOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#a39a91] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink hover:bg-ink/[0.06] cursor-pointer"
           >
             <MessageCircle className="w-4 h-4" />
             <span className="tabular-nums">{post.comment_count}</span>
@@ -521,7 +521,7 @@ function WorkoutPostCard({
             disabled={copying}
             onClick={handleCopyRoutine}
           >
-            <BookmarkPlus className="w-3.5 h-3.5 text-accent-soft" />
+            <BookmarkPlus className="w-3.5 h-3.5 text-ink-soft" />
             {copying ? "Saving..." : "Copy as Routine"}
           </Button>
         )}
@@ -533,7 +533,7 @@ function WorkoutPostCard({
           {displayedComments.map((c) => (
             <div
               key={c.id}
-              className="flex items-start justify-between gap-2 rounded-lg bg-[#0d0c0a] px-3 py-2 text-xs"
+              className="flex items-start justify-between gap-2 rounded-lg bg-well px-3 py-2 text-xs"
             >
               <div className="flex items-start gap-2 min-w-0">
                 <UserAvatar
@@ -542,9 +542,9 @@ function WorkoutPostCard({
                   size="xs"
                 />
                 <div className="min-w-0">
-                  <span className="font-semibold text-white mr-1.5">{c.author.display_name}</span>
-                  <span className="text-[#d8d0c8]">{c.content}</span>
-                  <div className="text-xs text-[#8a8178] mt-0.5">{timeAgo(c.created_at)}</div>
+                  <span className="font-semibold text-ink mr-1.5">{c.author.display_name}</span>
+                  <span className="text-ink-soft">{c.content}</span>
+                  <div className="text-xs text-ink-faint mt-0.5">{timeAgo(c.created_at)}</div>
                 </div>
               </div>
               {c.author.id !== currentUserId && onReport && (
@@ -558,7 +558,7 @@ function WorkoutPostCard({
                       authorName: c.author.display_name,
                     })
                   }
-                  className="text-[#8a8178] hover:text-white p-1 cursor-pointer shrink-0"
+                  className="text-ink-faint hover:text-ink p-1 cursor-pointer shrink-0"
                   aria-label="Report comment"
                 >
                   <Flag className="w-3.5 h-3.5" />
@@ -568,7 +568,7 @@ function WorkoutPostCard({
                 <button
                   type="button"
                   onClick={() => void handleDeleteComment(c.id)}
-                  className="text-[#8a8178] hover:text-[#FB7185] p-1 cursor-pointer shrink-0"
+                  className="text-ink-faint hover:text-danger p-1 cursor-pointer shrink-0"
                   aria-label="Delete comment"
                 >
                   <X className="w-3 h-3" />
@@ -778,7 +778,7 @@ export function SocialPage() {
           </div>
 
           {feedLoading ? (
-            <div className="py-12 text-center text-xs text-[#8a8178]">Loading workout feed...</div>
+            <div className="py-12 text-center text-xs text-ink-faint">Loading workout feed...</div>
           ) : (feedData?.posts ?? []).length === 0 ? (
             <EmptyState
               icon={<Users className="w-6 h-6" />}
@@ -807,7 +807,7 @@ export function SocialPage() {
       {tab === "friends" && (
         <div className="space-y-4">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#8a8178] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               placeholder="Search athletes by name or @username..."
               value={searchQuery}
@@ -818,16 +818,16 @@ export function SocialPage() {
 
           {searchQuery.trim() && (
             <Card className="p-4 space-y-2.5">
-              <div className="text-xs font-semibold text-[#a39a91]">
+              <div className="text-xs font-semibold text-ink-muted">
                 Search Results
               </div>
               {(searchResults?.users ?? []).length === 0 ? (
-                <div className="text-xs text-[#8a8178]">No athletes match "{searchQuery}".</div>
+                <div className="text-xs text-ink-faint">No athletes match "{searchQuery}".</div>
               ) : (
                 (searchResults?.users ?? []).map((u) => (
                   <div
                     key={u.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-well border border-ink/[0.06] px-3 py-2.5"
                   >
                     <button
                       type="button"
@@ -836,10 +836,10 @@ export function SocialPage() {
                     >
                       <UserAvatar name={u.display_name} avatarUrl={u.avatar_url} size="sm" />
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold text-white truncate">
+                        <div className="text-sm font-semibold text-ink truncate">
                           {u.display_name}
                         </div>
-                        <div className="text-xs text-[#8a8178] truncate">
+                        <div className="text-xs text-ink-faint truncate">
                           {u.username ? `@${u.username}` : u.bio ?? "Athlete"}
                         </div>
                       </div>
@@ -854,14 +854,14 @@ export function SocialPage() {
           )}
 
           {(friendsData?.incoming_requests ?? []).length > 0 && (
-            <Card className="p-4 space-y-2.5 border-accent/35">
-              <div className="text-xs font-semibold text-accent-soft">
+            <Card className="p-4 space-y-2.5 border-ink/40">
+              <div className="text-xs font-semibold text-ink-soft">
                 Follow Requests ({friendsData!.incoming_requests.length})
               </div>
               {friendsData!.incoming_requests.map((req) => (
                 <div
                   key={req.friendship_id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-well px-3 py-2.5"
                 >
                   <button
                     type="button"
@@ -874,10 +874,10 @@ export function SocialPage() {
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-white truncate">
+                      <div className="text-sm font-semibold text-ink truncate">
                         {req.user.display_name}
                       </div>
-                      <div className="text-xs text-[#8a8178]">
+                      <div className="text-xs text-ink-faint">
                         {req.user.username ? `@${req.user.username}` : "Wants to follow you"}
                       </div>
                     </div>
@@ -891,7 +891,7 @@ export function SocialPage() {
                       variant="ghost"
                       onClick={() => void removeFriendship(req.friendship_id)}
                     >
-                      <X className="w-4 h-4 text-[#FB7185]" />
+                      <X className="w-4 h-4 text-danger" />
                     </Button>
                   </div>
                 </div>
@@ -902,18 +902,18 @@ export function SocialPage() {
           <FriendsNutritionSection />
 
           <Card className="p-4 space-y-2.5">
-            <div className="text-xs font-semibold text-[#a39a91]">
+            <div className="text-xs font-semibold text-ink-muted">
               Following ({friendsData?.following?.length ?? 0})
             </div>
             {(friendsData?.following ?? []).length === 0 ? (
-              <div className="text-xs text-[#8a8178] py-3">
+              <div className="text-xs text-ink-faint py-3">
                 You are not following anyone yet. Search or pick athletes below.
               </div>
             ) : (
               friendsData!.following.map((f) => (
                 <div
                   key={f.friendship_id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-well border border-ink/[0.06] px-3 py-2.5"
                 >
                   <button
                     type="button"
@@ -926,10 +926,10 @@ export function SocialPage() {
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-white truncate">
+                      <div className="text-sm font-semibold text-ink truncate">
                         {f.user.display_name}
                       </div>
-                      <div className="text-xs text-[#8a8178] truncate">
+                      <div className="text-xs text-ink-faint truncate">
                         {f.user.username ? `@${f.user.username}` : f.user.bio ?? ""}
                       </div>
                     </div>
@@ -939,7 +939,7 @@ export function SocialPage() {
                     variant="ghost"
                     onClick={() => void removeFriendship(f.friendship_id)}
                   >
-                    <UserMinus className="w-3.5 h-3.5 text-[#a39a91]" /> Unfollow
+                    <UserMinus className="w-3.5 h-3.5 text-ink-muted" /> Unfollow
                   </Button>
                 </div>
               ))
@@ -948,13 +948,13 @@ export function SocialPage() {
 
           {(friendsData?.followers ?? []).length > 0 && (
             <Card className="p-4 space-y-2.5">
-              <div className="text-xs font-semibold text-[#a39a91]">
+              <div className="text-xs font-semibold text-ink-muted">
                 Followers ({friendsData!.followers.length})
               </div>
               {friendsData!.followers.map((f) => (
                 <div
                   key={f.friendship_id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-well border border-ink/[0.06] px-3 py-2.5"
                 >
                   <button
                     type="button"
@@ -963,14 +963,14 @@ export function SocialPage() {
                   >
                     <UserAvatar name={f.user.display_name} avatarUrl={f.user.avatar_url} size="sm" />
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-white truncate">{f.user.display_name}</div>
-                      <div className="text-xs text-[#8a8178] truncate">
+                      <div className="text-sm font-semibold text-ink truncate">{f.user.display_name}</div>
+                      <div className="text-xs text-ink-faint truncate">
                         {f.user.username ? `@${f.user.username}` : f.user.bio ?? ""}
                       </div>
                     </div>
                   </button>
                   {f.i_follow_back ? (
-                    <span className="text-xs text-[#8a8178] shrink-0">Following</span>
+                    <span className="text-xs text-ink-faint shrink-0">Following</span>
                   ) : (
                     <Button size="sm" variant="secondary" onClick={() => void sendFriendReq(f.user.id)}>
                       <UserPlus className="w-3.5 h-3.5" /> Follow back
@@ -983,13 +983,13 @@ export function SocialPage() {
 
           {(friendsData?.outgoing_requests ?? []).length > 0 && (
             <Card className="p-4 space-y-2.5">
-              <div className="text-xs font-semibold text-[#a39a91]">
+              <div className="text-xs font-semibold text-ink-muted">
                 Pending Sent ({friendsData!.outgoing_requests.length})
               </div>
               {friendsData!.outgoing_requests.map((req) => (
                 <div
                   key={req.friendship_id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-well px-3 py-2.5"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <UserAvatar
@@ -998,10 +998,10 @@ export function SocialPage() {
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-white truncate">
+                      <div className="text-sm font-semibold text-ink truncate">
                         {req.user.display_name}
                       </div>
-                      <div className="text-xs text-[#8a8178]">Follow request pending</div>
+                      <div className="text-xs text-ink-faint">Follow request pending</div>
                     </div>
                   </div>
                   <Button
@@ -1018,13 +1018,13 @@ export function SocialPage() {
 
           {(friendsData?.discover ?? []).length > 0 && (
             <Card className="p-4 space-y-2.5">
-              <div className="text-xs font-semibold text-[#a39a91]">
+              <div className="text-xs font-semibold text-ink-muted">
                 Discover Athletes on Server
               </div>
               {friendsData!.discover.map((u) => (
                 <div
                   key={u.id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-well border border-ink/[0.06] px-3 py-2.5"
                 >
                   <button
                     type="button"
@@ -1033,10 +1033,10 @@ export function SocialPage() {
                   >
                     <UserAvatar name={u.display_name} avatarUrl={u.avatar_url} size="sm" />
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-white truncate">
+                      <div className="text-sm font-semibold text-ink truncate">
                         {u.display_name}
                       </div>
-                      <div className="text-xs text-[#8a8178] truncate">
+                      <div className="text-xs text-ink-faint truncate">
                         {u.username ? `@${u.username}` : u.bio ?? "Anvil athlete"}
                       </div>
                     </div>
@@ -1086,14 +1086,14 @@ export function SocialPage() {
               />
             </div>
 
-            <label className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3 cursor-pointer">
+            <label className="flex items-center justify-between gap-3 rounded-xl bg-well border border-ink/[0.06] p-3 cursor-pointer">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-accent/15 text-accent-soft flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-ink/10 text-ink-soft flex items-center justify-center shrink-0">
                   <Lock className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-white">Private Profile</div>
-                  <div className="text-xs text-[#8a8178]">
+                  <div className="text-xs font-semibold text-ink">Private Profile</div>
+                  <div className="text-xs text-ink-faint">
                     Default new workouts to private and hide your profile &amp; posts from non-followers.
                   </div>
                 </div>
@@ -1117,26 +1117,26 @@ export function SocialPage() {
           </Card>
 
           <Card className="p-4 space-y-3">
-            <h3 className="text-base font-semibold text-white">Blocked athletes</h3>
+            <h3 className="text-base font-semibold text-ink">Blocked athletes</h3>
             <BlockedUsersList />
           </Card>
 
           <div className="grid grid-cols-3 gap-3">
             <Card className="p-3.5 text-center">
-              <div className="text-xs text-[#8a8178]">Workouts (8w)</div>
-              <div className="font-mono text-xl font-bold text-white tabular-nums mt-1">
+              <div className="text-xs text-ink-faint">Workouts (8w)</div>
+              <div className="font-mono text-xl font-bold text-ink tabular-nums mt-1">
                 {myAnalytics?.total_workouts ?? 0}
               </div>
             </Card>
             <Card className="p-3.5 text-center">
-              <div className="text-xs text-[#8a8178]">Volume (8w)</div>
-              <div className="font-mono text-xl font-bold text-accent-soft tabular-nums mt-1">
+              <div className="text-xs text-ink-faint">Volume (8w)</div>
+              <div className="font-mono text-xl font-bold text-ink-soft tabular-nums mt-1">
                 {Math.round(formatWeight(myAnalytics?.total_volume_kg ?? 0, weightUnit)).toLocaleString()}
               </div>
             </Card>
             <Card className="p-3.5 text-center">
-              <div className="text-xs text-[#8a8178]">Followers · Following</div>
-              <div className="font-mono text-xl font-bold text-[#34D399] tabular-nums mt-1">
+              <div className="text-xs text-ink-faint">Followers · Following</div>
+              <div className="font-mono text-xl font-bold text-success tabular-nums mt-1">
                 {friendsData?.followers?.length ?? 0} · {friendsData?.following?.length ?? 0}
               </div>
             </Card>
@@ -1144,17 +1144,17 @@ export function SocialPage() {
 
           {weeklyBuckets.length > 0 && (
             <Card className="p-4">
-              <div className="text-xs font-semibold text-white mb-3">
+              <div className="text-xs font-semibold text-ink mb-3">
                 8-Week Consistency (Workouts / Week)
               </div>
               <div className="h-36">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={weeklyBuckets}>
-                    <XAxis dataKey="week" stroke="#8a8178" fontSize={11} />
-                    <YAxis stroke="#8a8178" fontSize={11} allowDecimals={false} />
+                    <XAxis dataKey="week" stroke="var(--color-ink-faint)" fontSize={11} />
+                    <YAxis stroke="var(--color-ink-faint)" fontSize={11} allowDecimals={false} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#151311",
+                        backgroundColor: "var(--color-surface)",
                         border: "1px solid rgba(255,255,255,0.12)",
                         borderRadius: "8px",
                         fontSize: "12px",
@@ -1168,11 +1168,11 @@ export function SocialPage() {
           )}
 
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold text-[#a39a91]">
+            <h3 className="text-xs font-semibold text-ink-muted">
               My Workouts Feed
             </h3>
             {(myPostsData?.posts ?? []).length === 0 ? (
-              <div className="text-xs text-[#8a8178]">
+              <div className="text-xs text-ink-faint">
                 Complete a workout to see it here automatically.
               </div>
             ) : (
@@ -1217,7 +1217,7 @@ export function SocialPage() {
         fullScreenMobile
       >
         {!viewedProfile ? (
-          <div className="py-10 text-center text-xs text-[#8a8178]">Loading profile...</div>
+          <div className="py-10 text-center text-xs text-ink-faint">Loading profile...</div>
         ) : (
           <div className="space-y-4">
             {!viewedProfile.profile_locked && <ProfileMediaStrip posts={viewedProfile.posts} />}
@@ -1230,18 +1230,18 @@ export function SocialPage() {
                 />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-lg font-bold text-white truncate">
+                    <span className="text-lg font-bold text-ink truncate">
                       {viewedProfile.user.display_name}
                     </span>
                     {viewedProfile.user.is_private && (
-                      <Lock className="w-4 h-4 text-amber-300 shrink-0" />
+                      <Lock className="w-4 h-4 text-warning shrink-0" />
                     )}
                   </div>
                   {viewedProfile.user.username && (
-                    <div className="text-xs text-accent-soft">@{viewedProfile.user.username}</div>
+                    <div className="text-xs text-ink-soft">@{viewedProfile.user.username}</div>
                   )}
                   {viewedProfile.user.bio && (
-                    <p className="text-xs text-[#a39a91] mt-1">{viewedProfile.user.bio}</p>
+                    <p className="text-xs text-ink-muted mt-1">{viewedProfile.user.bio}</p>
                   )}
                   {(viewedProfile.badges ?? []).length > 0 && (
                     <div className="flex gap-1.5 mt-2">
@@ -1288,7 +1288,7 @@ export function SocialPage() {
                     variant="outline"
                     onClick={() => void removeFriendship(viewedProfile.friendship_id!)}
                   >
-                    <UserCheck className="w-3.5 h-3.5 text-[#34D399]" /> Following
+                    <UserCheck className="w-3.5 h-3.5 text-success" /> Following
                   </Button>
                 )}
                 {viewedProfile.friendship_status !== "self" && (
@@ -1302,7 +1302,7 @@ export function SocialPage() {
                         authorName: viewedProfile.user.display_name,
                       })
                     }
-                    className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#8a8178] hover:text-white cursor-pointer"
+                    className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-ink-faint hover:text-ink cursor-pointer"
                   >
                     <Flag className="w-3.5 h-3.5" /> Report or block
                   </button>
@@ -1311,12 +1311,12 @@ export function SocialPage() {
             </div>
 
             {viewedProfile.profile_locked ? (
-              <div className="rounded-2xl bg-[#0d0c0a] border border-white/[0.07] p-8 text-center space-y-2">
-                <div className="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-300 flex items-center justify-center mx-auto">
+              <div className="rounded-2xl bg-well border border-ink/[0.07] p-8 text-center space-y-2">
+                <div className="w-11 h-11 rounded-2xl bg-warning/15 text-warning flex items-center justify-center mx-auto">
                   <Lock className="w-5 h-5" />
                 </div>
-                <div className="text-sm font-semibold text-white">This Profile is Private</div>
-                <div className="text-xs text-[#a39a91]">
+                <div className="text-sm font-semibold text-ink">This Profile is Private</div>
+                <div className="text-xs text-ink-muted">
                   Follow them to see their workouts and stats. They need to approve your request.
                 </div>
               </div>
@@ -1330,7 +1330,7 @@ export function SocialPage() {
 
                 <div className="space-y-3">
                   {viewedProfile.posts.length === 0 ? (
-                    <div className="text-xs text-[#8a8178] text-center py-6">
+                    <div className="text-xs text-ink-faint text-center py-6">
                       No visible workout posts yet.
                     </div>
                   ) : (

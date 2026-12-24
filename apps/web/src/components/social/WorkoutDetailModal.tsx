@@ -13,11 +13,11 @@ type PostWorkout = NonNullable<SocialPost["workout"]>;
 function setLabels(sets: NonNullable<SocialPostExercise["sets"]>) {
   let n = 0;
   return sets.map((s) => {
-    if (s.set_type === "warmup") return { text: "W", cls: "text-amber-400" };
-    if (s.set_type === "failure") return { text: "F", cls: "text-rose-400" };
-    if (s.set_type === "dropset") return { text: "D", cls: "text-sky-400" };
+    if (s.set_type === "warmup") return { text: "W", cls: "text-warning" };
+    if (s.set_type === "failure") return { text: "F", cls: "text-heart" };
+    if (s.set_type === "dropset") return { text: "D", cls: "text-water" };
     n += 1;
-    return { text: String(n), cls: "text-white" };
+    return { text: String(n), cls: "text-ink" };
   });
 }
 
@@ -84,7 +84,7 @@ export function WorkoutDetailModal({
             <button
               type="button"
               onClick={onEdit}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.06] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-xs font-semibold text-ink hover:bg-ink/[0.06] cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5" /> Edit workout
             </button>
@@ -92,7 +92,7 @@ export function WorkoutDetailModal({
           <button
             type="button"
             onClick={() => setShareOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.06] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-xs font-semibold text-ink hover:bg-ink/[0.06] cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" /> Share card
           </button>
@@ -106,23 +106,23 @@ export function WorkoutDetailModal({
           <Stat label="Sets">{workout.total_sets}</Stat>
           {workout.pr_count > 0 && (
             <Stat label="Records">
-              <span className="inline-flex items-center gap-1 text-amber-300">
-                <Trophy className="w-4 h-4 text-amber-400" />
+              <span className="inline-flex items-center gap-1 text-warning">
+                <Trophy className="w-4 h-4 text-warning" />
                 {workout.pr_count}
               </span>
             </Stat>
           )}
           {workout.avg_heart_rate_bpm ? (
             <Stat label="Avg HR">
-              <span className="inline-flex items-center gap-1 text-rose-300">
-                <Heart className="w-3.5 h-3.5 fill-rose-400 text-rose-400" />
+              <span className="inline-flex items-center gap-1 text-heart">
+                <Heart className="w-3.5 h-3.5 fill-heart text-heart" />
                 {workout.avg_heart_rate_bpm}
               </span>
             </Stat>
           ) : null}
           {workout.active_calories_kcal ? (
             <Stat label="Calories">
-              <span className="inline-flex items-center gap-1 text-amber-300">
+              <span className="inline-flex items-center gap-1 text-warning">
                 <Flame className="w-4 h-4" />
                 {Math.round(workout.active_calories_kcal)}
               </span>
@@ -132,16 +132,16 @@ export function WorkoutDetailModal({
 
         {split.length > 0 && (
           <section>
-            <h3 className="text-lg font-bold text-white mb-3">Muscle split</h3>
+            <h3 className="text-lg font-bold text-ink mb-3">Muscle split</h3>
             <div className="space-y-3">
               {shownSplit.map((r) => (
                 <div key={r.muscle}>
-                  <div className="text-sm text-[#d8d0c8] mb-1">
+                  <div className="text-sm text-ink-soft mb-1">
                     {MUSCLE_GROUP_LABELS[r.muscle as MuscleGroup] ?? r.muscle}
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="h-3 rounded-sm bg-accent" style={{ width: `${Math.max(4, r.pct * 0.8)}%` }} />
-                    <span className="text-sm text-[#a39a91] tabular-nums">{r.pct}%</span>
+                    <div className="h-3 rounded-sm bg-ink" style={{ width: `${Math.max(4, r.pct * 0.8)}%` }} />
+                    <span className="text-sm text-ink-muted tabular-nums">{r.pct}%</span>
                   </div>
                 </div>
               ))}
@@ -150,7 +150,7 @@ export function WorkoutDetailModal({
               <button
                 type="button"
                 onClick={() => setAllMuscles((v) => !v)}
-                className="mt-3 text-sm font-medium text-accent cursor-pointer"
+                className="mt-3 text-sm font-medium text-ink cursor-pointer"
               >
                 {allMuscles ? "Show less" : `Show ${split.length - 3} more`}
               </button>
@@ -174,40 +174,40 @@ export function WorkoutDetailModal({
       </div>
 
       <section className="pb-6">
-        <h3 className="px-4 text-lg font-bold text-white mb-1">Workout</h3>
+        <h3 className="px-4 text-lg font-bold text-ink mb-1">Workout</h3>
         {workout.exercises.map((ex, i) => {
           const labels = setLabels(ex.sets ?? []);
           return (
-            <div key={`${ex.exercise_id}-${i}`} className="border-t border-white/[0.06] first:border-t-0 pt-4">
+            <div key={`${ex.exercise_id}-${i}`} className="border-t border-ink/[0.06] first:border-t-0 pt-4">
               <div className="flex items-center gap-3 px-4">
                 <ExerciseThumbnail name={ex.name} imageUrls={ex.image_urls} className="w-10 h-10 rounded-full" />
-                <div className="text-base font-semibold text-accent-soft">{ex.name}</div>
+                <div className="text-base font-semibold text-ink-soft">{ex.name}</div>
               </div>
               {ex.notes && (
-                <div className="flex gap-2 px-4 mt-2 text-sm text-[#a39a91]">
+                <div className="flex gap-2 px-4 mt-2 text-sm text-ink-muted">
                   <StickyNote className="w-4 h-4 shrink-0 mt-0.5" />
                   <span className="whitespace-pre-line">{ex.notes}</span>
                 </div>
               )}
-              <div className="grid grid-cols-[3rem_1fr] px-4 mt-3 text-[11px] uppercase tracking-wide text-[#8a8178]">
+              <div className="grid grid-cols-[3rem_1fr] px-4 mt-3 text-xs uppercase tracking-wide text-ink-faint">
                 <span>Set</span>
                 <span>Weight &amp; reps</span>
               </div>
               <div className="mt-1">
                 {(ex.sets ?? []).length === 0 ? (
-                  <div className="px-4 py-3 text-sm text-[#a39a91]">
+                  <div className="px-4 py-3 text-sm text-ink-muted">
                     {ex.sets_count} sets{ex.best_set_label ? ` · best ${ex.best_set_label}` : ""}
                   </div>
                 ) : (
                   (ex.sets ?? []).map((s, j) => (
                     <div
                       key={j}
-                      className={`grid grid-cols-[3rem_1fr] items-center px-4 py-3 text-base ${j % 2 === 0 ? "bg-white/[0.04]" : ""}`}
+                      className={`grid grid-cols-[3rem_1fr] items-center px-4 py-3 text-base ${j % 2 === 0 ? "bg-ink/[0.04]" : ""}`}
                     >
                       <span className={`font-bold ${labels[j].cls}`}>{labels[j].text}</span>
-                      <span className="text-white tabular-nums">
+                      <span className="text-ink tabular-nums">
                         {setValue(s, unit)}
-                        {s.rpe ? <span className="ml-2 text-xs text-[#8a8178]">RPE {s.rpe}</span> : null}
+                        {s.rpe ? <span className="ml-2 text-xs text-ink-faint">RPE {s.rpe}</span> : null}
                       </span>
                     </div>
                   ))
@@ -224,8 +224,8 @@ export function WorkoutDetailModal({
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] text-[#8a8178]">{label}</div>
-      <div className="text-base font-bold text-white tabular-nums leading-tight">{children}</div>
+      <div className="text-xs text-ink-faint">{label}</div>
+      <div className="text-base font-bold text-ink tabular-nums leading-tight">{children}</div>
     </div>
   );
 }

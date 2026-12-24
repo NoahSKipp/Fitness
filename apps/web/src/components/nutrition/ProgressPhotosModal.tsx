@@ -165,10 +165,10 @@ export function ProgressPhotosModal({
       ) : viewing ? (
         <div className="space-y-3">
           <img src={viewing.image} alt="Progress" className="w-full max-h-[60vh] object-contain rounded-2xl bg-black" />
-          <div className="text-sm text-white font-semibold capitalize">
+          <div className="text-sm text-ink font-semibold capitalize">
             {viewing.pose} · {caption(viewing)}
           </div>
-          {viewing.note && <p className="text-sm text-[#a39a91]">{viewing.note}</p>}
+          {viewing.note && <p className="text-sm text-ink-muted">{viewing.note}</p>}
           <div className="flex gap-3">
             <Button variant="secondary" onClick={() => setViewing(null)}>
               Back
@@ -203,7 +203,7 @@ export function ProgressPhotosModal({
           </div>
 
           {compare && (
-            <p className="text-sm text-[#a39a91]">
+            <p className="text-sm text-ink-muted">
               {picked.length < 2 ? "Pick two photos to compare." : "Oldest on the left, newest on the right."}
             </p>
           )}
@@ -213,16 +213,16 @@ export function ProgressPhotosModal({
               {comparePair.map((p) => (
                 <figure key={p.id} className="space-y-1">
                   <img src={p.image} alt="" className="w-full aspect-[3/4] object-cover rounded-xl bg-black" />
-                  <figcaption className="text-xs text-[#a39a91] text-center">{caption(p)}</figcaption>
+                  <figcaption className="text-xs text-ink-muted text-center">{caption(p)}</figcaption>
                 </figure>
               ))}
             </div>
           )}
 
           {isLoading ? (
-            <div className="py-10 text-center text-sm text-[#8a8178]">Loading...</div>
+            <div className="py-10 text-center text-sm text-ink-faint">Loading...</div>
           ) : photos.length === 0 ? (
-            <div className="py-10 text-center text-sm text-[#8a8178]">
+            <div className="py-10 text-center text-sm text-ink-faint">
               No photos yet. Take one in the same light and pose each time.
             </div>
           ) : (
@@ -234,11 +234,11 @@ export function ProgressPhotosModal({
                   onClick={() => (compare ? togglePick(p.id) : setViewing(p))}
                   className={cn(
                     "press relative aspect-[3/4] rounded-xl overflow-hidden bg-black cursor-pointer border-2",
-                    picked.includes(p.id) ? "border-accent" : "border-transparent"
+                    picked.includes(p.id) ? "border-ink/40" : "border-transparent"
                   )}
                 >
                   <img src={p.image} alt="" loading="lazy" className="w-full h-full object-cover" />
-                  <span className="absolute bottom-0 inset-x-0 bg-black/60 text-[11px] text-white py-0.5 text-center">
+                  <span className="absolute bottom-0 inset-x-0 bg-black/60 text-xs text-white py-0.5 text-center">
                     {prettyDate(p.taken_date)}
                   </span>
                 </button>

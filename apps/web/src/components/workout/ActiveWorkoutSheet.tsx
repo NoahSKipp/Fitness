@@ -18,6 +18,8 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  NotebookPen,
+  Minus,
   AlarmClock,
   ArrowLeft,
   ArrowLeftRight,
@@ -87,6 +89,8 @@ import { ExerciseThumbnail } from "./ExerciseMedia";
 import { HeartRateTimelineChart } from "./HeartRateTimelineChart";
 import { ProgressionChip } from "./ProgressionChip";
 import { MiniMuscleSilhouette, MuscleMap } from "./MuscleMap";
+import { LoadedBar } from "./LoadedBar";
+import { findCurrentSet } from "../../lib/current-set";
 import { PlateCalculatorModal } from "./PlateCalculatorModal";
 import { PrCelebrationHost, usePrCelebration } from "./PrCelebration";
 import { RestTimerBar } from "./RestTimerBar";
@@ -161,11 +165,11 @@ function RoutineCue({ exerciseId }: { exerciseId: string }) {
     ?.exercises.find((e) => e.exercise_id === exerciseId)
     ?.notes?.trim();
   if (!cue) return null;
-  return <p className="text-sm leading-snug text-[#d8d0c8] whitespace-pre-line">{cue}</p>;
+  return <p className="text-sm leading-snug text-ink-soft whitespace-pre-line">{cue}</p>;
 }
 
 /** A note only you can see. It is pinned to the exercise and shows up every time you do it. */
-function PrivateExerciseNote({ exerciseId }: { exerciseId: string }) {
+function PrivateExerciseNote({ exerciseId, open }: { exerciseId: string; open: boolean }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { data } = useQuery({
@@ -198,6 +202,8 @@ function PrivateExerciseNote({ exerciseId }: { exerciseId: string }) {
     }
   };
 
+  if (!open && !saved && draft === null) return null;
+
   return (
     <div className="relative">
       <AutoGrowTextarea
@@ -205,9 +211,66 @@ function PrivateExerciseNote({ exerciseId }: { exerciseId: string }) {
         value={value}
         onChange={(v) => setDraft(v)}
         onBlur={() => void commit()}
-        className="min-h-8 rounded-xl border border-dashed border-white/10 bg-[#0d0c0a] px-3 py-2 pr-8 text-xs leading-snug text-white placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/50"
+        className="min-h-8 rounded-xl border border-dashed border-ink/10 bg-well px-3 py-2 pr-8 text-xs leading-snug text-ink placeholder-ink-faint focus:outline-none focus:ring-1 focus:ring-ink/40"
       />
-      <Lock className="pointer-events-none absolute right-2.5 top-2.5 h-3 w-3 text-[#7a7168]" />
+      <Lock className="pointer-events-none absolute right-2.5 top-2.5 h-3 w-3 text-ink-faint" />
+    </div>
+  );
+}
+
+/** Logged values read as plain text but stay editable. */
+const doneInput = "!bg-transparent !border-transparent";
+
+/** Big − value + control for the set you are about to do. */
+function Stepper({
+  label,
+  value,
+  placeholder,
+  step,
+  fallback,
+  decimal,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  placeholder: string;
+  step: number;
+  /** What +/− counts from while the field is still empty (last time's value). */
+  fallback: number;
+  decimal?: boolean;
+  onChange: (v: number | null) => void;
+}) {
+  const bump = (dir: 1 | -1) => {
+    haptic("tap");
+    const from = value === "" ? fallback : parseFloat(value) || 0;
+    onChange(Math.max(0, Math.round((from + dir * step) * 100) / 100));
+  };
+  const btn =
+    "h-14 w-12 shrink-0 flex items-center justify-center rounded-lg text-ink cursor-pointer active:bg-raised-hover";
+  return (
+    <div className="min-w-0">
+      <div className="mb-1 text-center text-xs text-ink-muted">{label}</div>
+      <div className="flex items-center rounded-lg bg-well">
+        <button type="button" aria-label={`Less ${label}`} onClick={() => bump(-1)} className={btn}>
+          <Minus className="w-5 h-5" />
+        </button>
+        <input
+          type="number"
+          step="any"
+          inputMode={decimal ? "decimal" : "numeric"}
+          aria-label={label}
+          value={value}
+          placeholder={placeholder}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) =>
+            onChange(e.target.value === "" ? null : decimal ? parseFloat(e.target.value) || 0 : parseInt(e.target.value, 10) || 0)
+          }
+          className="h-14 w-full min-w-0 bg-transparent text-center font-stat text-3xl font-bold text-ink placeholder-ink-faint focus:outline-none"
+        />
+        <button type="button" aria-label={`More ${label}`} onClick={() => bump(1)} className={btn}>
+          <Plus className="w-5 h-5" />
+        </button>
+      </div>
     </div>
   );
 }
@@ -221,6 +284,7 @@ function SortableActiveExercise({
   showPlateCalc,
   tightTop,
   tightBottom,
+  liveSetIndex,
   onSwap,
   onOpenPlateCalc,
   onOpenDetail,
@@ -233,6 +297,8 @@ function SortableActiveExercise({
   showPlateCalc: boolean;
   tightTop: boolean;
   tightBottom: boolean;
+  /** Index of the set being done right now, if it is in this exercise. */
+  liveSetIndex: number | null;
   onSwap: () => void;
   onOpenPlateCalc: (weightUnitVal: number) => void;
   onOpenDetail: () => void;
@@ -249,6 +315,7 @@ function SortableActiveExercise({
   } = useActiveWorkoutStore();
 
   const { toast } = useToast();
+  const [notesOpen, setNotesOpen] = useState(false);
   const [restOpen, setRestOpen] = useState(false);
   const [typeSheetFor, setTypeSheetFor] = useState<number | null>(null);
   const [prSets, setPrSets] = useState<Record<string, string>>({});
@@ -315,7 +382,7 @@ function SortableActiveExercise({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "bg-[#151311] border border-white/[0.07] overflow-hidden",
+        "bg-surface overflow-hidden",
         tightTop ? "rounded-t-lg" : "rounded-t-2xl",
         tightBottom ? "rounded-b-lg" : "rounded-b-2xl"
       )}
@@ -327,7 +394,7 @@ function SortableActiveExercise({
             <button
               type="button"
               aria-label="Drag to reorder exercise"
-              className="p-0.5 text-[#7a7168] hover:text-white cursor-grab active:cursor-grabbing touch-none shrink-0"
+              className="p-0.5 text-ink-faint hover:text-ink cursor-grab active:cursor-grabbing touch-none shrink-0"
               {...attributes}
               {...listeners}
             >
@@ -351,19 +418,19 @@ function SortableActiveExercise({
               className="text-left min-w-0 cursor-pointer group flex-1"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-base font-bold leading-snug text-accent group-hover:text-accent-hover line-clamp-2">
+                <span className="text-base font-bold leading-snug text-ink group-hover:text-ink line-clamp-2">
                   {ex.exercise_name}
                 </span>
                 {hasSuperset && (
                   <span
-                    className="px-1.5 py-0.5 rounded text-xs font-bold text-white shrink-0 leading-none"
+                    className="px-1.5 py-0.5 rounded text-xs font-bold text-black shrink-0 leading-none"
                     style={{ backgroundColor: ssColor }}
                   >
                     Superset {String.fromCharCode(65 + ex.superset_id!)}
                   </span>
                 )}
               </div>
-              <div className="mt-0.5 text-sm text-[#a39a91] capitalize truncate">
+              <div className="mt-0.5 text-sm text-ink-muted capitalize truncate">
                 {ex.primary_muscle.replace(/_/g, " ")} · {ex.equipment.replace(/_/g, " ")}
               </div>
             </button>
@@ -375,7 +442,7 @@ function SortableActiveExercise({
               <button
                 type="button"
                 aria-label="Exercise options"
-                className="h-9 w-9 flex items-center justify-center rounded-lg text-[#a39a91] hover:text-white hover:bg-white/[0.06] cursor-pointer shrink-0"
+                className="h-9 w-9 flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-ink/[0.06] cursor-pointer shrink-0"
               >
                 <MoreVertical className="w-4 h-4" />
               </button>
@@ -384,13 +451,13 @@ function SortableActiveExercise({
               <DropdownMenu.Content
                 align="end"
                 sideOffset={6}
-                className="z-[70] min-w-[200px] rounded-xl bg-[#1d1a18] border border-white/12 p-1.5 shadow-2xl text-xs text-[#f6f3ef]"
+                className="z-[70] min-w-[200px] rounded-xl bg-raised border border-ink/12 p-1.5 shadow-2xl text-xs text-ink"
               >
                 <DropdownMenu.Item
                   onSelect={onSwap}
-                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-white/10"
+                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-ink/10"
                 >
-                  <ArrowLeftRight className="w-3.5 h-3.5 text-accent" />
+                  <ArrowLeftRight className="w-3.5 h-3.5 text-ink" />
                   Replace Exercise
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
@@ -399,40 +466,40 @@ function SortableActiveExercise({
                       superset_id: !hasSuperset ? 0 : ex.superset_id! >= 3 ? null : ex.superset_id! + 1,
                     })
                   }
-                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-white/10"
+                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-ink/10"
                 >
-                  <Link2 className="w-3.5 h-3.5 text-[#22D3EE]" />
+                  <Link2 className="w-3.5 h-3.5 text-water" />
                   {hasSuperset ? `Cycle Superset (${String.fromCharCode(65 + ex.superset_id!)} → next)` : "Add to Superset A"}
                 </DropdownMenu.Item>
                 {hasSuperset && (
                   <DropdownMenu.Item
                     onSelect={() => updateExerciseField(exIndex, { superset_id: null })}
-                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-white/10"
+                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-ink/10"
                   >
-                    <X className="w-3.5 h-3.5 text-[#a39a91]" />
+                    <X className="w-3.5 h-3.5 text-ink-muted" />
                     Remove from Superset
                   </DropdownMenu.Item>
                 )}
                 {showPlateCalc && (
                   <DropdownMenu.Item
                     onSelect={() => onOpenPlateCalc(suggestedPlateWeight)}
-                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-white/10"
+                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-ink/10"
                   >
-                    <Calculator className="w-3.5 h-3.5 text-[#FBBF24]" />
+                    <Calculator className="w-3.5 h-3.5 text-warning" />
                     Plate Calculator
                   </DropdownMenu.Item>
                 )}
                 <DropdownMenu.Item
                   onSelect={onOpenDetail}
-                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-white/10"
+                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-ink/10"
                 >
-                  <BarChart2 className="w-3.5 h-3.5 text-[#34D399]" />
+                  <BarChart2 className="w-3.5 h-3.5 text-success" />
                   Exercise History &amp; PRs
                 </DropdownMenu.Item>
-                <DropdownMenu.Separator className="my-1 h-px bg-white/[0.08]" />
+                <DropdownMenu.Separator className="my-1 h-px bg-ink/[0.08]" />
                 <DropdownMenu.Item
                   onSelect={() => removeExercise(exIndex)}
-                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none text-[#EF4444] hover:bg-[#EF4444]/15"
+                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none text-danger hover:bg-danger/15"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Remove Exercise
@@ -444,16 +511,6 @@ function SortableActiveExercise({
 
         <RoutineCue exerciseId={ex.exercise_id} />
 
-        {/* Shared note: appears on your post, so everyone who can see the workout can read it. */}
-        <AutoGrowTextarea
-          placeholder="Note for this workout (visible on your post)..."
-          value={ex.notes ?? ""}
-          onChange={(v) => updateExerciseField(exIndex, { notes: v })}
-          className="min-h-8 rounded-xl border border-white/10 bg-[#0d0c0a] px-3 py-2 text-xs leading-snug text-white placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/50"
-        />
-
-        <PrivateExerciseNote exerciseId={ex.exercise_id} />
-
         {/* Rest timer pill row */}
         <div className="flex items-center gap-2">
           <Popover.Root open={restOpen} onOpenChange={setRestOpen}>
@@ -463,21 +520,21 @@ function SortableActiveExercise({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium cursor-pointer transition-colors",
                   restSecs > 0
-                    ? "bg-accent/15 text-accent hover:bg-accent/25"
-                    : "bg-[#1d1a18] text-[#a39a91] hover:text-white"
+                    ? "bg-ink/10 text-ink hover:bg-ink/15"
+                    : "bg-raised text-ink-muted hover:text-ink"
                 )}
               >
                 <Timer className="w-3.5 h-3.5" />
-                Rest Timer: <span className="font-mono font-semibold">{formatRestLabel(restSecs)}</span>
+                Rest <span className="font-semibold tabular-nums">{formatRestLabel(restSecs)}</span>
               </button>
             </Popover.Trigger>
             <Popover.Portal>
               <Popover.Content
                 align="start"
                 sideOffset={6}
-                className="z-[70] w-60 rounded-xl bg-[#1d1a18] border border-white/12 p-3 shadow-2xl space-y-2.5"
+                className="z-[70] w-60 rounded-xl bg-raised border border-ink/12 p-3 shadow-2xl space-y-2.5"
               >
-                <div className="text-xs font-semibold text-[#a39a91]">
+                <div className="text-xs font-semibold text-ink-muted">
                   Auto-Rest Timer
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -492,8 +549,8 @@ function SortableActiveExercise({
                       className={cn(
                         "py-1.5 rounded-lg font-mono text-xs font-semibold cursor-pointer transition-colors",
                         restSecs === s
-                          ? "bg-accent text-on-accent"
-                          : "bg-[#100f0d] text-[#d8d0c8] hover:bg-white/10"
+                          ? "bg-primary text-on-primary"
+                          : "bg-canvas text-ink-soft hover:bg-ink/10"
                       )}
                     >
                       {formatRestLabel(s)}
@@ -508,14 +565,38 @@ function SortableActiveExercise({
             <button
               type="button"
               onClick={() => startRestTimer(restSecs, ex.exercise_name)}
-              className="inline-flex items-center gap-1 rounded-full bg-[#1d1a18] hover:bg-[#282421] px-2.5 py-1 text-xs font-medium text-[#ece7e1] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 rounded-full bg-raised hover:bg-raised-hover px-2.5 py-1 text-xs font-medium text-ink-soft cursor-pointer transition-colors"
               title="Start rest timer now"
             >
               <Play className="w-3 h-3 fill-current" />
               Start
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setNotesOpen((v) => !v)}
+            aria-expanded={notesOpen}
+            className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer"
+          >
+            <NotebookPen className="w-3.5 h-3.5" />
+            Notes
+          </button>
         </div>
+
+        {/* Shared note: appears on your post, so everyone who can see the workout can read it. */}
+        {(notesOpen || ex.notes) && (
+          <AutoGrowTextarea
+            placeholder="Note for this workout (visible on your post)..."
+            value={ex.notes ?? ""}
+            onChange={(v) => {
+              setNotesOpen(true);
+              updateExerciseField(exIndex, { notes: v });
+            }}
+            className="min-h-8 rounded-lg bg-well px-3 py-2 text-xs leading-snug text-ink placeholder-ink-faint focus:outline-none focus:ring-1 focus:ring-ink/40"
+          />
+        )}
+        <PrivateExerciseNote exerciseId={ex.exercise_id} open={notesOpen} />
       </div>
 
       <ProgressionChip ex={ex} exIndex={exIndex} unit={unit} />
@@ -524,14 +605,14 @@ function SortableActiveExercise({
       <div className="px-2 pb-3 pt-1">
         <div
           className={cn(
-            "grid gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#a39a91] px-1.5 pb-1.5 items-center",
+            "grid gap-1.5 text-xs font-semibold text-ink-muted px-1.5 pb-1.5 items-center",
             gridCols
           )}
         >
           <span className="text-center">Set</span>
-          <span>Prev</span>
-          <span className="text-center">{isDistDur ? "KM" : unit.toUpperCase()}</span>
-          <span className="text-center">{isDuration || isDistDur ? "SEC" : "REPS"}</span>
+          <span>Last</span>
+          <span className="text-center">{isDistDur ? "km" : unit}</span>
+          <span className="text-center">{isDuration || isDistDur ? "sec" : "reps"}</span>
           {showRpe && <span className="text-center">{rpeMode.toUpperCase()}</span>}
           <span className="text-center">
             <Check className="w-3.5 h-3.5 mx-auto" />
@@ -544,12 +625,12 @@ function SortableActiveExercise({
             const workingNum = getWorkingSetNumber(ex.sets, sIdx);
             const typeBadge =
               set.set_type === "warmup"
-                ? { text: "W", cls: "bg-[#F59E0B]/20 text-[#FBBF24]" }
+                ? { text: "W", cls: "bg-warning/20 text-warning" }
                 : set.set_type === "failure"
-                ? { text: "F", cls: "bg-[#EF4444]/20 text-[#F87171]" }
+                ? { text: "F", cls: "bg-danger/20 text-danger" }
                 : set.set_type === "dropset"
-                ? { text: "D", cls: "bg-[#06B6D4]/20 text-[#22D3EE]" }
-                : { text: String(workingNum), cls: "bg-[#1d1a18] text-[#f6f3ef]" };
+                ? { text: "D", cls: "bg-water/20 text-water" }
+                : { text: String(workingNum), cls: "bg-raised text-ink" };
 
             const ghostText = ghost
               ? isDuration
@@ -566,6 +647,122 @@ function SortableActiveExercise({
                 ? String(rpeMode === "rir" ? rpeToRir(set.rpe) : set.rpe)
                 : "";
 
+            const typeSheet = (
+                <SetTypeSheet
+                  open={typeSheetFor === sIdx}
+                  current={set.set_type}
+                  workingNumber={workingNum}
+                  canRemove={ex.sets.length > 1}
+                  onSelect={(t) => updateSet(exIndex, sIdx, { set_type: t })}
+                  onRemove={() => removeSet(exIndex, sIdx)}
+                  onClose={() => setTypeSheetFor(null)}
+                />
+            );
+            const typeButton = (
+              <>
+                <button
+                  type="button"
+                  title="Change set type or remove set"
+                  onClick={() => setTypeSheetFor(sIdx)}
+                  className={cn(
+                    "h-11 rounded-lg text-sm font-bold tabular-nums cursor-pointer active:scale-95 transition-transform",
+                    typeBadge.cls,
+                    set.is_completed && "!bg-transparent"
+                  )}
+                >
+                  {typeBadge.text}
+                </button>
+                {typeSheet}
+              </>
+            );
+            const effortSelect = showRpe ? (
+                  <SelectNative
+                    value={effortVal}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      updateSet(exIndex, sIdx, {
+                        rpe:
+                          v === ""
+                            ? null
+                            : rpeMode === "rir"
+                            ? rirToRpe(parseFloat(v))
+                            : parseFloat(v),
+                      });
+                    }}
+                    className={cn("h-11 text-center text-sm font-semibold px-0.5", set.is_completed && doneInput)}
+                  >
+                    <option value="">—</option>
+                    {(rpeMode === "rpe"
+                      ? [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
+                      : [4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5, 0]
+                    ).map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </SelectNative>
+            ) : null;
+
+            if (sIdx === liveSetIndex && !isDuration && !isDistDur) {
+              const ghostWeight = ghost?.weight_kg != null ? Number(formatWeight(ghost.weight_kg, unit)) : null;
+              const load = weightVal === "" ? ghostWeight : parseFloat(weightVal);
+              return (
+                <div key={set.clientId ?? sIdx} data-live-set className="scroll-my-3 rounded-lg bg-raised border-l-4 border-accent p-3 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        title="Change set type or remove set"
+                        onClick={() => setTypeSheetFor(sIdx)}
+                        className="inline-flex items-center gap-1 font-display text-2xl font-bold text-ink cursor-pointer"
+                      >
+                        {set.set_type === "warmup"
+                          ? "Warm-up"
+                          : `${set.set_type === "failure" ? "Failure set" : set.set_type === "dropset" ? "Drop set" : "Set"} ${workingNum}`}
+                        <ChevronDown className="w-4 h-4 text-ink-muted" />
+                      </button>
+                      {typeSheet}
+                      {ghost && <div className="text-sm text-ink-muted tabular-nums">Last time {ghostText}</div>}
+                    </div>
+                    {showRpe && (
+                      <label className="flex items-center gap-2 text-xs text-ink-muted">
+                        {rpeMode.toUpperCase()}
+                        <span className="w-16">{effortSelect}</span>
+                      </label>
+                    )}
+                  </div>
+                  {ex.equipment === "barbell" && load !== null && <LoadedBar weight={load} unit={unit} />}
+                  <div className="grid grid-cols-2 gap-2">
+                    <Stepper
+                      label={unit}
+                      decimal
+                      value={weightVal}
+                      placeholder={ghostWeight !== null ? String(ghostWeight) : "0"}
+                      fallback={ghostWeight ?? 0}
+                      step={unit === "lb" ? 5 : 2.5}
+                      onChange={(v) => updateSet(exIndex, sIdx, { weight_kg: v === null ? null : toKg(v, unit) })}
+                    />
+                    <Stepper
+                      label="reps"
+                      value={set.reps === null ? "" : String(set.reps)}
+                      placeholder={ghost?.reps?.toString() ?? "0"}
+                      fallback={ghost?.reps ?? 0}
+                      step={1}
+                      onChange={(v) => updateSet(exIndex, sIdx, { reps: v })}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleComplete(sIdx)}
+                    aria-label="Complete set"
+                    className="h-14 w-full rounded-xl bg-primary text-on-primary font-display text-xl font-bold inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                  >
+                    <Check className="w-5 h-5 stroke-[3]" /> Done
+                  </button>
+                </div>
+              );
+            }
+
             return (
               <SwipeToDelete
                 key={set.clientId ?? sIdx}
@@ -578,32 +775,12 @@ function SortableActiveExercise({
               >
               <div
                 className={cn(
-                  "grid gap-1.5 items-center rounded-xl px-1.5 py-1 transition-colors",
+                  "grid gap-1.5 items-center rounded-md px-1.5 transition-colors",
                   gridCols,
-                  set.is_completed ? "bg-[#10B981]/12 set-flash" : "bg-transparent hover:bg-white/[0.02]"
+                  set.is_completed ? "py-0 set-flash" : "py-1.5 hover:bg-ink/[0.02]"
                 )}
               >
-                {/* Set type (opens bottom sheet) */}
-                <button
-                  type="button"
-                  title="Change set type or remove set"
-                  onClick={() => setTypeSheetFor(sIdx)}
-                  className={cn(
-                    "h-11 rounded-lg text-sm font-bold tabular-nums cursor-pointer active:scale-95 transition-transform",
-                    typeBadge.cls
-                  )}
-                >
-                  {typeBadge.text}
-                </button>
-                <SetTypeSheet
-                  open={typeSheetFor === sIdx}
-                  current={set.set_type}
-                  workingNumber={workingNum}
-                  canRemove={ex.sets.length > 1}
-                  onSelect={(t) => updateSet(exIndex, sIdx, { set_type: t })}
-                  onRemove={() => removeSet(exIndex, sIdx)}
-                  onClose={() => setTypeSheetFor(null)}
-                />
+                {typeButton}
 
                 {/* Previous ghost values (1-tap fill) */}
                 <button
@@ -618,7 +795,7 @@ function SortableActiveExercise({
                       duration_seconds: ghost.duration_seconds,
                     });
                   }}
-                  className="text-left text-sm font-medium text-[#867d74] hover:text-[#ece7e1] truncate tabular-nums disabled:cursor-default cursor-pointer"
+                  className="text-left text-sm font-medium text-ink-faint hover:text-ink-soft truncate tabular-nums disabled:cursor-default cursor-pointer"
                   title={ghost ? "Tap to copy previous values" : undefined}
                 >
                   {ghostText}
@@ -637,7 +814,7 @@ function SortableActiveExercise({
                         distance_km: e.target.value === "" ? null : Number(e.target.value),
                       })
                     }
-                    className="h-11 text-center text-base font-bold tabular-nums px-1"
+                    className={cn("h-11 text-center text-base font-bold tabular-nums px-1", set.is_completed && doneInput)}
                   />
                 ) : (
                   <Input
@@ -659,7 +836,7 @@ function SortableActiveExercise({
                           e.target.value === "" ? null : toKg(parseFloat(e.target.value) || 0, unit),
                       })
                     }
-                    className="h-11 text-center text-base font-bold tabular-nums px-1"
+                    className={cn("h-11 text-center text-base font-bold tabular-nums px-1", set.is_completed && doneInput)}
                   />
                 )}
 
@@ -676,7 +853,7 @@ function SortableActiveExercise({
                           e.target.value === "" ? null : parseInt(e.target.value, 10) || 0,
                       })
                     }
-                    className="h-11 text-center text-base font-bold tabular-nums px-1"
+                    className={cn("h-11 text-center text-base font-bold tabular-nums px-1", set.is_completed && doneInput)}
                   />
                 ) : (
                   <Input
@@ -689,38 +866,12 @@ function SortableActiveExercise({
                         reps: e.target.value === "" ? null : parseInt(e.target.value, 10) || 0,
                       })
                     }
-                    className="h-11 text-center text-base font-bold tabular-nums px-1"
+                    className={cn("h-11 text-center text-base font-bold tabular-nums px-1", set.is_completed && doneInput)}
                   />
                 )}
 
                 {/* RPE / RIR Select */}
-                {showRpe && (
-                  <SelectNative
-                    value={effortVal}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      updateSet(exIndex, sIdx, {
-                        rpe:
-                          v === ""
-                            ? null
-                            : rpeMode === "rir"
-                            ? rirToRpe(parseFloat(v))
-                            : parseFloat(v),
-                      });
-                    }}
-                    className="h-11 text-center text-sm font-semibold px-0.5"
-                  >
-                    <option value="">—</option>
-                    {(rpeMode === "rpe"
-                      ? [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
-                      : [4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5, 0]
-                    ).map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </SelectNative>
-                )}
+                {effortSelect}
 
                 {/* Complete Set Checkmark */}
                 <button
@@ -731,8 +882,8 @@ function SortableActiveExercise({
                   className={cn(
                     "h-11 w-11 mx-auto rounded-xl flex items-center justify-center transition-colors active:scale-90 cursor-pointer",
                     set.is_completed
-                      ? "bg-[#10B981] text-[#13100d] shadow-md shadow-[#10B981]/30 animate-check-pop"
-                      : "bg-[#1d1a18] text-[#a39a91] hover:bg-[#282421] hover:text-white"
+                      ? "text-success animate-check-pop"
+                      : "bg-raised text-ink-muted hover:bg-raised-hover hover:text-ink"
                   )}
                 >
                   {prSets[set.clientId ?? String(sIdx)] && set.is_completed ? (
@@ -819,19 +970,21 @@ export function ActiveWorkoutSheet({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [togglingPostVis, setTogglingPostVis] = useState(false);
 
-  // Jump to the exercise in progress whenever the workout sheet is (re)opened
+  const live = workout ? findCurrentSet(workout.exercises) : null;
+  const resting = useActiveWorkoutStore((s) => s.restTimer !== null);
+  const liveKey = live ? `${live.exerciseIndex}:${live.setIndex}` : null;
+
+  // Keep the set you are about to do in view, on opening and after each completed set
   useEffect(() => {
-    if (!workout || !sheetOpen) return;
-    const cur = workout.exercises.findIndex((e) => e.sets.some((st) => !st.is_completed));
-    if (cur <= 0) return;
+    if (!sheetOpen || !liveKey) return;
     const t = window.setTimeout(() => {
-      document
-        .querySelector<HTMLElement>(`[data-ex-index="${cur}"]`)
-        ?.scrollIntoView({ block: "start", behavior: "smooth" });
+      const el =
+        document.querySelector<HTMLElement>("[data-live-set]") ??
+        document.querySelector<HTMLElement>(`[data-ex-index="${liveKey.split(":")[0]}"]`);
+      el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }, 350);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sheetOpen, workout?.id]);
+  }, [sheetOpen, liveKey, resting]);
 
   // Screen Wake Lock while workout sheet is open & enabled
   useEffect(() => {
@@ -1094,20 +1247,20 @@ export function ActiveWorkoutSheet({
   return (
     <>
       {workout && sheetOpen && (
-        <div className="fixed inset-0 h-[100dvh] z-50 bg-[#0a0908] flex flex-col safe-pt safe-pb">
+        <div className="fixed inset-0 h-[100dvh] z-50 bg-canvas flex flex-col safe-pt safe-pb">
           {/* Top header */}
-          <header className="bg-[#100f0d] border-b border-white/[0.07] shrink-0">
+          <header className="bg-canvas border-b border-ink/[0.07] shrink-0">
             <div className="max-w-3xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={closeSheet}
                   aria-label="Minimize workout"
-                  className="p-1.5 -ml-1 rounded-lg text-[#f6f3ef] hover:bg-white/[0.06] cursor-pointer shrink-0"
+                  className="p-1.5 -ml-1 rounded-lg text-ink hover:bg-ink/[0.06] cursor-pointer shrink-0"
                 >
                   <ChevronDown className="w-5 h-5" />
                 </button>
-                <span className="text-[17px] font-semibold text-white truncate">
+                <span className="text-lg font-semibold text-ink truncate">
                   Log Workout
                 </span>
               </div>
@@ -1125,7 +1278,7 @@ export function ActiveWorkoutSheet({
                       setSettingsOpen(true);
                     }
                   }}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center text-[#f6f3ef] hover:bg-white/[0.08] cursor-pointer transition-colors"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center text-ink hover:bg-ink/[0.08] cursor-pointer transition-colors"
                 >
                   <AlarmClock className="w-5 h-5" />
                 </button>
@@ -1133,7 +1286,7 @@ export function ActiveWorkoutSheet({
                   type="button"
                   disabled={finishing}
                   onClick={handleOpenSaveModal}
-                  className="h-9 px-4 rounded-xl bg-accent hover:bg-accent-hover text-on-accent text-[14px] font-semibold cursor-pointer active:scale-[0.98] transition-all disabled:opacity-50"
+                  className="h-9 px-4 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-sm font-semibold cursor-pointer active:scale-[0.98] transition-all disabled:opacity-50"
                 >
                   {finishing ? "Saving..." : "Finish"}
                 </button>
@@ -1145,14 +1298,14 @@ export function ActiveWorkoutSheet({
               <button
                 type="button"
                 onClick={() => setSettingsOpen(true)}
-                className="w-full border-t border-white/[0.05] bg-[#151311]/80 hover:bg-[#1d1a18] transition-colors cursor-pointer"
+                className="w-full border-t border-ink/[0.05] bg-surface hover:bg-raised transition-colors cursor-pointer"
               >
-                <div className="max-w-3xl mx-auto px-4 h-8 flex items-center justify-between text-[12px]">
-                  <span className="inline-flex items-center gap-1.5 text-[#a39a91] truncate">
+                <div className="max-w-3xl mx-auto px-4 h-8 flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-ink-muted truncate">
                     <span
                       className={cn(
                         "w-1.5 h-1.5 rounded-full shrink-0",
-                        wearConnected ? "bg-[#34D399]" : "bg-[#7a7168]"
+                        wearConnected ? "bg-success" : "bg-ink-faint"
                       )}
                     />
                     <Watch className="w-3.5 h-3.5 shrink-0" />
@@ -1163,12 +1316,12 @@ export function ActiveWorkoutSheet({
                     </span>
                   </span>
                   {liveBpm ? (
-                    <span className="inline-flex items-center gap-1 font-mono font-semibold text-rose-400 tabular-nums shrink-0">
-                      <Heart className="w-3 h-3 fill-rose-500 text-rose-500 animate-pulse" />
+                    <span className="inline-flex items-center gap-1 font-mono font-semibold text-heart tabular-nums shrink-0">
+                      <Heart className="w-3 h-3 fill-heart text-heart animate-pulse" />
                       {liveBpm} BPM
                     </span>
                   ) : (
-                    <span className="text-xs text-[#7a7168] shrink-0">
+                    <span className="text-xs text-ink-faint shrink-0">
                       {syncing ? "Syncing…" : "Settings"}
                     </span>
                   )}
@@ -1177,24 +1330,27 @@ export function ActiveWorkoutSheet({
             )}
 
             {/* Left-aligned Duration / Volume / Sets + Tappable Mini Muscle Silhouette */}
-            <div className="border-t border-white/[0.06] bg-[#0a0908]">
+            <div className="border-t border-ink/[0.06] bg-canvas">
               <div className="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
                 <div className="grid grid-cols-3 gap-5 sm:gap-8 min-w-0">
                   <div>
-                    <div className="text-xs text-[#a39a91] font-medium">Duration</div>
-                    <div className="font-mono text-[15px] font-semibold text-accent tabular-nums leading-snug">
+                    <div className="flex items-center gap-1.5 text-xs text-ink-muted font-medium">
+                      <span className="w-2 h-2 rounded-full bg-accent" />
+                      Duration
+                    </div>
+                    <div className="font-stat text-xl font-semibold text-ink leading-tight">
                       {formatDuration(elapsed)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-[#a39a91] font-medium">Volume</div>
-                    <div className="font-mono text-[15px] font-semibold text-white tabular-nums leading-snug">
+                    <div className="text-xs text-ink-muted font-medium">Volume</div>
+                    <div className="font-stat text-xl font-semibold text-ink leading-tight">
                       {Math.round(formatWeight(totalVolumeKg, unit)).toLocaleString()} {unit}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-[#a39a91] font-medium">Sets</div>
-                    <div className="font-mono text-[15px] font-semibold text-white tabular-nums leading-snug">
+                    <div className="text-xs text-ink-muted font-medium">Sets</div>
+                    <div className="font-stat text-xl font-semibold text-ink leading-tight">
                       {completedSets}
                     </div>
                   </div>
@@ -1204,7 +1360,7 @@ export function ActiveWorkoutSheet({
                   type="button"
                   aria-label="Open muscle distribution"
                   onClick={() => setMuscleSheetOpen(true)}
-                  className="shrink-0 rounded-xl px-1.5 py-1 hover:bg-[#151311] active:bg-[#1d1a18] transition-colors cursor-pointer"
+                  className="shrink-0 rounded-xl px-1.5 py-1 hover:bg-surface active:bg-raised transition-colors cursor-pointer"
                 >
                   <MiniMuscleSilhouette activeMuscles={activeMuscles} />
                 </button>
@@ -1213,22 +1369,22 @@ export function ActiveWorkoutSheet({
           </header>
 
           {/* Main Scrollable Content */}
-          <div className="flex-1 overflow-y-auto px-4 py-4 bg-[#0a0908]">
+          <div className="flex-1 overflow-y-auto px-4 py-4 bg-canvas">
             <div className="max-w-3xl mx-auto pb-8 flex flex-col min-h-full">
               {workout.exercises.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center py-8">
-                  <Dumbbell className="w-11 h-11 text-[#a39a91]/75 stroke-[1.5] mb-4" />
-                  <h2 className="text-[20px] font-bold text-white tracking-tight">
+                  <Dumbbell className="w-11 h-11 text-ink-muted/75 stroke-[1.5] mb-4" />
+                  <h2 className="text-xl font-bold text-ink tracking-tight">
                     Get started
                   </h2>
-                  <p className="mt-1.5 text-[14px] text-[#a39a91] text-center max-w-[260px]">
+                  <p className="mt-1.5 text-sm text-ink-muted text-center max-w-[260px]">
                     Add an exercise to start your workout
                   </p>
 
                   <button
                     type="button"
                     onClick={() => setPickerMode({ open: true, swapIndex: null })}
-                    className="mt-6 w-full h-12 rounded-xl bg-accent hover:bg-accent-hover text-on-accent text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition-all"
+                    className="mt-6 w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition-all"
                   >
                     <Plus className="w-5 h-5 stroke-[2.25]" /> Add Exercise
                   </button>
@@ -1237,14 +1393,14 @@ export function ActiveWorkoutSheet({
                     <button
                       type="button"
                       onClick={() => setSettingsOpen(true)}
-                      className="h-11 rounded-xl bg-[#1d1a18] hover:bg-[#282421] text-white text-[14px] font-medium cursor-pointer transition-colors"
+                      className="h-11 rounded-xl bg-raised hover:bg-raised-hover text-ink text-sm font-medium cursor-pointer transition-colors"
                     >
                       Settings
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDiscard(true)}
-                      className="h-11 rounded-xl bg-[#1d1a18] hover:bg-[#2A1B1D] text-[#EF4444] text-[14px] font-medium cursor-pointer transition-colors"
+                      className="h-11 rounded-xl bg-raised hover:bg-danger-well text-danger text-sm font-medium cursor-pointer transition-colors"
                     >
                       Discard Workout
                     </button>
@@ -1258,13 +1414,13 @@ export function ActiveWorkoutSheet({
                       value={workout.title}
                       onChange={(e) => updateMeta({ title: e.target.value })}
                       placeholder="Workout title"
-                      className="w-full bg-transparent text-[18px] font-bold text-white placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/40 rounded-lg px-1 py-0.5"
+                      className="w-full bg-transparent text-lg font-bold text-ink placeholder-ink-faint focus:outline-none focus:ring-1 focus:ring-ink/40 rounded-lg px-1 py-0.5"
                     />
                     <AutoGrowTextarea
                       value={workout.description ?? ""}
                       onChange={(v) => updateMeta({ description: v })}
                       placeholder="Workout notes (energy, sleep, pump)..."
-                      className="bg-transparent text-[13px] leading-snug text-[#a39a91] placeholder-[#7a7168] focus:outline-none focus:ring-1 focus:ring-accent/40 rounded-lg px-1 py-0.5"
+                      className="bg-transparent text-xs leading-snug text-ink-muted placeholder-ink-faint focus:outline-none focus:ring-1 focus:ring-ink/40 rounded-lg px-1 py-0.5"
                     />
                   </div>
 
@@ -1339,6 +1495,7 @@ export function ActiveWorkoutSheet({
                                 rpeMode={rpeMode}
                                 showRpe={prefs.showRpe}
                                 showPlateCalc={prefs.showPlateCalc}
+                                liveSetIndex={live?.exerciseIndex === i ? live.setIndex : null}
                                 tightTop={tightTop}
                                 tightBottom={tightBottom}
                                 onSwap={() => setPickerMode({ open: true, swapIndex: i })}
@@ -1355,7 +1512,7 @@ export function ActiveWorkoutSheet({
                   <button
                     type="button"
                     onClick={() => setPickerMode({ open: true, swapIndex: null })}
-                    className="w-full h-12 rounded-xl bg-accent hover:bg-accent-hover text-on-accent text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition-all"
+                    className="w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition-all"
                   >
                     <Plus className="w-5 h-5 stroke-[2.25]" /> Add Exercise
                   </button>
@@ -1364,14 +1521,14 @@ export function ActiveWorkoutSheet({
                     <button
                       type="button"
                       onClick={() => setSettingsOpen(true)}
-                      className="h-11 rounded-xl bg-[#1d1a18] hover:bg-[#282421] text-white text-[14px] font-medium cursor-pointer transition-colors"
+                      className="h-11 rounded-xl bg-raised hover:bg-raised-hover text-ink text-sm font-medium cursor-pointer transition-colors"
                     >
                       Settings
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDiscard(true)}
-                      className="h-11 rounded-xl bg-[#1d1a18] hover:bg-[#2A1B1D] text-[#EF4444] text-[14px] font-medium cursor-pointer transition-colors"
+                      className="h-11 rounded-xl bg-raised hover:bg-danger-well text-danger text-sm font-medium cursor-pointer transition-colors"
                     >
                       Discard Workout
                     </button>
@@ -1390,17 +1547,17 @@ export function ActiveWorkoutSheet({
       <Dialog.Root open={muscleSheetOpen} onOpenChange={setMuscleSheetOpen}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-[55] bg-black/75 backdrop-blur-sm" />
-          <Dialog.Content className="fixed inset-x-0 bottom-0 sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 z-[56] w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#151311] border border-white/[0.08] px-5 pt-3 pb-6 shadow-2xl safe-pb focus:outline-none">
-            <div className="w-10 h-1 rounded-full bg-[#3d3834] mx-auto mb-4 sm:hidden" />
+          <Dialog.Content className="fixed inset-x-0 bottom-0 sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 z-[56] w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-surface px-5 pt-3 pb-6 shadow-2xl safe-pb focus:outline-none">
+            <div className="w-10 h-1 rounded-full bg-raised-hover mx-auto mb-4 sm:hidden" />
             <div className="flex items-center justify-between mb-4">
-              <Dialog.Title className="text-[18px] font-bold text-white">
+              <Dialog.Title className="text-lg font-bold text-ink">
                 Muscle Distribution
               </Dialog.Title>
               <Dialog.Close asChild>
                 <button
                   type="button"
                   aria-label="Close muscle distribution"
-                  className="w-8 h-8 rounded-full bg-[#1d1a18] text-[#a39a91] hover:text-white flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-raised text-ink-muted hover:text-ink flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1413,7 +1570,7 @@ export function ActiveWorkoutSheet({
 
             {workout && workout.exercises.length === 0 ? (
               <div className="mt-4 text-center space-y-4">
-                <p className="text-[14px] text-[#a39a91]">
+                <p className="text-sm text-ink-muted">
                   Start adding exercises to see which muscles you&apos;re working
                 </p>
                 <button
@@ -1422,7 +1579,7 @@ export function ActiveWorkoutSheet({
                     setMuscleSheetOpen(false);
                     setPickerMode({ open: true, swapIndex: null });
                   }}
-                  className="w-full h-12 rounded-xl bg-accent hover:bg-accent-hover text-on-accent text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  className="w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
                   <Plus className="w-5 h-5 stroke-[2.25]" /> Add Exercises
                 </button>
@@ -1437,11 +1594,11 @@ export function ActiveWorkoutSheet({
                     .map(([muscle, score]) => (
                       <span
                         key={muscle}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#1d1a18] border border-white/[0.06] px-3 py-1 text-xs font-medium text-white capitalize"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-raised border border-ink/[0.06] px-3 py-1 text-xs font-medium text-ink capitalize"
                       >
                         <span className="w-2 h-2 rounded-full bg-accent" />
                         {muscle.replace(/_/g, " ")}
-                        <span className="text-[#a39a91] tabular-nums">{score}</span>
+                        <span className="text-ink-muted tabular-nums">{score}</span>
                       </span>
                     ))}
                 </div>
@@ -1451,7 +1608,7 @@ export function ActiveWorkoutSheet({
                     setMuscleSheetOpen(false);
                     setPickerMode({ open: true, swapIndex: null });
                   }}
-                  className="w-full h-11 rounded-xl bg-[#1d1a18] hover:bg-[#282421] text-accent text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="w-full h-11 rounded-xl bg-raised hover:bg-raised-hover text-ink text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Plus className="w-4 h-4" /> Add More Exercises
                 </button>
@@ -1472,38 +1629,38 @@ export function ActiveWorkoutSheet({
         maxWidth="max-w-lg"
         fullScreenMobile
         hideHeader
-        contentClassName="bg-[#0a0908]"
-        bodyClassName="p-0 flex flex-col bg-[#0a0908]"
+        contentClassName="bg-canvas"
+        bodyClassName="p-0 flex flex-col bg-canvas"
       >
-        <div className="flex items-center justify-between px-4 h-14 bg-[#100f0d] border-b border-white/[0.07] shrink-0">
+        <div className="flex items-center justify-between px-4 h-14 bg-canvas border-b border-ink/[0.07] shrink-0">
           <button
             type="button"
             onClick={() => setSettingsOpen(false)}
             aria-label="Back"
-            className="p-1.5 -ml-1.5 rounded-lg text-white hover:bg-white/[0.06] cursor-pointer"
+            className="p-1.5 -ml-1.5 rounded-lg text-ink hover:bg-ink/[0.06] cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h2 className="text-[16px] font-semibold text-white">Workout Settings</h2>
+          <h2 className="text-base font-semibold text-ink">Workout Settings</h2>
           <button
             type="button"
             onClick={() => setSettingsOpen(false)}
-            className="text-[15px] font-semibold text-accent hover:text-accent-hover cursor-pointer"
+            className="text-sm font-semibold text-ink hover:text-ink cursor-pointer"
           >
             Done
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto divide-y divide-white/[0.08] bg-[#0a0908]">
+        <div className="flex-1 overflow-y-auto divide-y divide-ink/[0.08] bg-canvas">
           {/* Wear OS Watch */}
           <div className="px-4 py-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#1d1a18] flex items-center justify-center shrink-0">
-                <Watch className={cn("w-4.5 h-4.5", wearConnected ? "text-[#34D399]" : "text-[#a39a91]")} />
+              <div className="w-9 h-9 rounded-xl bg-raised flex items-center justify-center shrink-0">
+                <Watch className={cn("w-4.5 h-4.5", wearConnected ? "text-success" : "text-ink-muted")} />
               </div>
               <div className="min-w-0">
-                <div className="text-[15px] font-medium text-white">Wear OS Watch</div>
-                <div className="text-[13px] text-[#a39a91] truncate">
+                <div className="text-sm font-medium text-ink">Wear OS Watch</div>
+                <div className="text-xs text-ink-muted truncate">
                   {wearConnected
                     ? `Connected · ${wearDeviceName ?? "Watch"}${liveBpm ? ` (${liveBpm} BPM)` : ""}`
                     : "Disconnected — open Anvil on your watch"}
@@ -1513,7 +1670,7 @@ export function ActiveWorkoutSheet({
             <span
               className={cn(
                 "w-2.5 h-2.5 rounded-full shrink-0",
-                wearConnected ? "bg-[#34D399]" : "bg-[#48484A]"
+                wearConnected ? "bg-success" : "bg-ink-faint"
               )}
             />
           </div>
@@ -1521,12 +1678,12 @@ export function ActiveWorkoutSheet({
           {/* Sounds */}
           <div className="px-4 py-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#1d1a18] flex items-center justify-center shrink-0 text-[#a39a91]">
+              <div className="w-9 h-9 rounded-xl bg-raised flex items-center justify-center shrink-0 text-ink-muted">
                 <Volume2 className="w-4.5 h-4.5" />
               </div>
               <div className="min-w-0">
-                <div className="text-[15px] font-medium text-white">Sounds</div>
-                <div className="text-[13px] text-[#a39a91]">
+                <div className="text-sm font-medium text-ink">Sounds</div>
+                <div className="text-xs text-ink-muted">
                   Play audio alert when rest timer finishes
                 </div>
               </div>
@@ -1543,15 +1700,15 @@ export function ActiveWorkoutSheet({
             <button
               type="button"
               onClick={() => setRestPickerExpanded((v) => !v)}
-              className="w-full px-4 py-4 flex items-center justify-between gap-3 hover:bg-[#151311] transition-colors cursor-pointer text-left"
+              className="w-full px-4 py-4 flex items-center justify-between gap-3 hover:bg-surface transition-colors cursor-pointer text-left"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#1d1a18] flex items-center justify-center shrink-0 text-[#a39a91]">
+                <div className="w-9 h-9 rounded-xl bg-raised flex items-center justify-center shrink-0 text-ink-muted">
                   <Timer className="w-4.5 h-4.5" />
                 </div>
-                <div className="text-[15px] font-medium text-white">Default Rest Timer</div>
+                <div className="text-sm font-medium text-ink">Default Rest Timer</div>
               </div>
-              <div className="flex items-center gap-1.5 text-[14px] text-[#a39a91] shrink-0">
+              <div className="flex items-center gap-1.5 text-sm text-ink-muted shrink-0">
                 <span className="tabular-nums">{formatRestLabel(defaultRest)}</span>
                 <ChevronRight
                   className={cn(
@@ -1574,8 +1731,8 @@ export function ActiveWorkoutSheet({
                     className={cn(
                       "h-10 rounded-xl text-sm font-medium font-mono cursor-pointer transition-colors",
                       defaultRest === secs
-                        ? "bg-accent text-on-accent"
-                        : "bg-[#1d1a18] text-[#ece7e1] hover:bg-[#282421]"
+                        ? "bg-primary text-on-primary"
+                        : "bg-raised text-ink-soft hover:bg-raised-hover"
                     )}
                   >
                     {formatRestLabel(secs)}
@@ -1588,12 +1745,12 @@ export function ActiveWorkoutSheet({
           {/* Keep Screen Awake */}
           <div className="px-4 py-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#1d1a18] flex items-center justify-center shrink-0 text-[#a39a91]">
+              <div className="w-9 h-9 rounded-xl bg-raised flex items-center justify-center shrink-0 text-ink-muted">
                 <Settings className="w-4.5 h-4.5" />
               </div>
               <div className="min-w-0">
-                <div className="text-[15px] font-medium text-white">Keep Screen Awake</div>
-                <div className="text-[13px] text-[#a39a91]">
+                <div className="text-sm font-medium text-ink">Keep Screen Awake</div>
+                <div className="text-xs text-ink-muted">
                   Prevents your phone screen from dimming during an active workout
                 </div>
               </div>
@@ -1608,12 +1765,12 @@ export function ActiveWorkoutSheet({
           {/* Plate Calculator */}
           <div className="px-4 py-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#1d1a18] flex items-center justify-center shrink-0 text-[#a39a91]">
+              <div className="w-9 h-9 rounded-xl bg-raised flex items-center justify-center shrink-0 text-ink-muted">
                 <Calculator className="w-4.5 h-4.5" />
               </div>
               <div className="min-w-0">
-                <div className="text-[15px] font-medium text-white">Plate Calculator</div>
-                <div className="text-[13px] text-[#a39a91]">
+                <div className="text-sm font-medium text-ink">Plate Calculator</div>
+                <div className="text-xs text-ink-muted">
                   Show barbell plate calculator option inside exercise menus
                 </div>
               </div>
@@ -1628,12 +1785,12 @@ export function ActiveWorkoutSheet({
           {/* RPE / RIR Tracking */}
           <div className="px-4 py-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#1d1a18] flex items-center justify-center shrink-0 text-[#a39a91]">
+              <div className="w-9 h-9 rounded-xl bg-raised flex items-center justify-center shrink-0 text-ink-muted">
                 <BarChart2 className="w-4.5 h-4.5" />
               </div>
               <div className="min-w-0">
-                <div className="text-[15px] font-medium text-white">RPE / RIR Tracking</div>
-                <div className="text-[13px] text-[#a39a91]">
+                <div className="text-sm font-medium text-ink">RPE / RIR Tracking</div>
+                <div className="text-xs text-ink-muted">
                   Display the {rpeMode.toUpperCase()} effort column on each set row
                 </div>
               </div>
@@ -1748,7 +1905,7 @@ export function ActiveWorkoutSheet({
               <button
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 py-5 text-sm text-[#d8d0c8] hover:border-accent/40 cursor-pointer"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-ink/15 py-5 text-sm text-ink-soft hover:border-ink/40 cursor-pointer"
               >
                 <ImagePlus className="w-4.5 h-4.5" /> Add a photo
               </button>
@@ -1778,7 +1935,7 @@ export function ActiveWorkoutSheet({
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 shrink-0 text-[#8a8178]" />
+                  <MapPin className="w-4 h-4 shrink-0 text-ink-faint" />
                   <SelectNative
                     aria-label="Gym"
                     value={saveGym}
@@ -1798,42 +1955,42 @@ export function ActiveWorkoutSheet({
                 </div>
               )}
               {saveGym && saveGym !== (user?.default_gym ?? "") && (
-                <p className="mt-1 text-[11px] text-[#8a8178]">Will be your default for future workouts.</p>
+                <p className="mt-1 text-xs text-ink-faint">Will be your default for future workouts.</p>
               )}
             </div>
 
             {/* Live Stats Preview */}
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-2.5">
-                <div className="text-xs text-[#a39a91]">Time</div>
-                <div className="font-mono text-sm font-bold text-accent tabular-nums">
+              <div className="rounded-xl bg-well border border-ink/[0.06] p-2.5">
+                <div className="text-xs text-ink-muted">Time</div>
+                <div className="font-mono text-sm font-bold text-ink tabular-nums">
                   {formatDuration(elapsed)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-2.5">
-                <div className="text-xs text-[#a39a91]">Volume</div>
-                <div className="font-mono text-sm font-bold text-white tabular-nums">
+              <div className="rounded-xl bg-well border border-ink/[0.06] p-2.5">
+                <div className="text-xs text-ink-muted">Volume</div>
+                <div className="font-mono text-sm font-bold text-ink tabular-nums">
                   {Math.round(formatWeight(totalVolumeKg, unit)).toLocaleString()} {unit}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-2.5">
-                <div className="text-xs text-[#a39a91]">Sets</div>
-                <div className="font-mono text-sm font-bold text-[#34D399] tabular-nums">
+              <div className="rounded-xl bg-well border border-ink/[0.06] p-2.5">
+                <div className="text-xs text-ink-muted">Sets</div>
+                <div className="font-mono text-sm font-bold text-success tabular-nums">
                   {completedSets}
                 </div>
               </div>
             </div>
 
             {heartRateSamples.length > 0 && (
-              <div className="flex items-center justify-between rounded-xl bg-rose-500/10 border border-rose-500/25 px-3 py-2 text-xs">
-                <span className="flex items-center gap-1.5 text-rose-300 font-semibold">
-                  <Heart className="w-3.5 h-3.5 fill-rose-400 text-rose-400" />
+              <div className="flex items-center justify-between rounded-xl bg-heart/10 border border-heart/25 px-3 py-2 text-xs">
+                <span className="flex items-center gap-1.5 text-heart font-semibold">
+                  <Heart className="w-3.5 h-3.5 fill-heart text-heart" />
                   {Math.round(
                     heartRateSamples.reduce((acc, s) => acc + s.bpm, 0) / heartRateSamples.length
                   )}{" "}
                   BPM avg recorded
                 </span>
-                <span className="text-xs text-[#a39a91]">
+                <span className="text-xs text-ink-muted">
                   {heartRateSamples.length} samples
                   {activeCaloriesKcal > 0 ? ` · ${Math.round(activeCaloriesKcal)} kcal` : ""}
                   {wearDeviceName ? ` · ${wearDeviceName}` : ""}
@@ -1842,19 +1999,19 @@ export function ActiveWorkoutSheet({
             )}
 
             {/* Keep Workout Private Switch */}
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.07] p-3">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-well border border-ink/[0.07] p-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className={cn(
                     "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
-                    savePrivate ? "bg-amber-500/15 text-amber-300" : "bg-accent/15 text-accent"
+                    savePrivate ? "bg-warning/15 text-warning" : "bg-ink/10 text-ink"
                   )}
                 >
                   {savePrivate ? <Lock className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-white">Keep Workout Private</div>
-                  <div className="text-xs text-[#a39a91]">
+                  <div className="text-xs font-semibold text-ink">Keep Workout Private</div>
+                  <div className="text-xs text-ink-muted">
                     {savePrivate
                       ? "Only visible to you in your history & private feed."
                       : "Posts automatically to the social feed for likes & comments."}
@@ -1899,21 +2056,21 @@ export function ActiveWorkoutSheet({
         {finishSummary && (
           <div className="space-y-4">
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
-                <div className="text-xs text-[#a39a91]">Duration</div>
-                <div className="font-mono text-base font-bold text-white tabular-nums mt-0.5">
+              <div className="rounded-xl bg-well border border-ink/[0.06] p-3">
+                <div className="text-xs text-ink-muted">Duration</div>
+                <div className="font-mono text-base font-bold text-ink tabular-nums mt-0.5">
                   {formatDuration(finishSummary.workout.duration_seconds)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
-                <div className="text-xs text-[#a39a91]">Volume</div>
-                <div className="font-mono text-base font-bold text-white tabular-nums mt-0.5">
+              <div className="rounded-xl bg-well border border-ink/[0.06] p-3">
+                <div className="text-xs text-ink-muted">Volume</div>
+                <div className="font-mono text-base font-bold text-ink tabular-nums mt-0.5">
                   {Math.round(formatWeight(finishSummary.workout.total_volume_kg, unit)).toLocaleString()} {unit}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
-                <div className="text-xs text-[#a39a91]">Sets</div>
-                <div className="font-mono text-base font-bold text-[#34D399] tabular-nums mt-0.5">
+              <div className="rounded-xl bg-well border border-ink/[0.06] p-3">
+                <div className="text-xs text-ink-muted">Sets</div>
+                <div className="font-mono text-base font-bold text-success tabular-nums mt-0.5">
                   {finishSummary.workout.total_sets}
                 </div>
               </div>
@@ -1933,17 +2090,17 @@ export function ActiveWorkoutSheet({
             />
 
             {finishSummary.new_prs.length > 0 && (
-              <div className="rounded-xl bg-[#10B981]/10 border border-[#10B981]/25 p-3.5 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#34D399] ">
+              <div className="rounded-xl bg-success/10 border border-success/25 p-3.5 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-success ">
                   <Award className="w-4 h-4" />
                   {finishSummary.new_prs.length} New Personal Record{finishSummary.new_prs.length > 1 ? "s" : ""}!
                 </div>
                 <div className="space-y-1.5">
                   {finishSummary.new_prs.map((pr) => (
                     <div key={pr.id} className="flex items-center justify-between text-xs">
-                      <span className="text-white truncate pr-2">
+                      <span className="text-ink truncate pr-2">
                         {pr.exercise_name}{" "}
-                        <span className="text-[#a39a91]">
+                        <span className="text-ink-muted">
                           ({pr.record_type.replace(/_/g, " ")})
                         </span>
                       </span>
@@ -1957,12 +2114,12 @@ export function ActiveWorkoutSheet({
             )}
 
             {finishSummary.routine_diff_detected && !finishSummary.routine_updated && (
-              <div className="rounded-xl bg-accent/10 border border-accent/30 p-3.5 space-y-2.5">
-                <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <RefreshCw className="w-4 h-4 text-accent" />
+              <div className="rounded-xl bg-ink/10 border border-ink/40 p-3.5 space-y-2.5">
+                <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <RefreshCw className="w-4 h-4 text-ink" />
                   Update routine with new values?
                 </div>
-                <ul className="text-xs text-[#a39a91] space-y-1 list-disc list-inside">
+                <ul className="text-xs text-ink-muted space-y-1 list-disc list-inside">
                   {finishSummary.routine_diff_summary.slice(0, 4).map((line, i) => (
                     <li key={i}>{line}</li>
                   ))}
@@ -1991,16 +2148,16 @@ export function ActiveWorkoutSheet({
 
             {/* Auto-post status with 1-tap privacy toggle */}
             {finishSummary.post_id && (
-              <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0d0c0a] border border-white/[0.08] px-3.5 py-2.5">
-                <div className="flex items-center gap-2 min-w-0 text-xs font-semibold text-white">
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-well border border-ink/[0.08] px-3.5 py-2.5">
+                <div className="flex items-center gap-2 min-w-0 text-xs font-semibold text-ink">
                   {finishSummary.post_visibility === "private" ? (
                     <>
-                      <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      <Lock className="w-3.5 h-3.5 text-warning shrink-0" />
                       <span>Saved Privately</span>
                     </>
                   ) : (
                     <>
-                      <Globe className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
+                      <Globe className="w-3.5 h-3.5 text-success shrink-0" />
                       <span>Posted to Feed</span>
                     </>
                   )}

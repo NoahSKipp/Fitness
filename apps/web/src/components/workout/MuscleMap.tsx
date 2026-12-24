@@ -196,7 +196,7 @@ export function MuscleMap({
   return (
     <div
       className={cn(
-        !frameless && "rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5",
+        !frameless && "rounded-xl bg-well border border-ink/[0.06] p-3.5",
         className
       )}
     >
@@ -222,7 +222,7 @@ export function MuscleMap({
             hiddenParts={HIDDEN_PARTS}
           />
           {!hideLegend && (
-            <span className="text-xs font-semibold text-[#867d74] mt-1.5">
+            <span className="text-xs font-semibold text-ink-faint mt-1.5">
               Front
             </span>
           )}
@@ -244,7 +244,7 @@ export function MuscleMap({
             hiddenParts={HIDDEN_PARTS}
           />
           {!hideLegend && (
-            <span className="text-xs font-semibold text-[#867d74] mt-1.5">
+            <span className="text-xs font-semibold text-ink-faint mt-1.5">
               Back
             </span>
           )}
@@ -256,11 +256,11 @@ export function MuscleMap({
           {activeMuscles ? (
             activeList.length > 0 ? (
               activeList.slice(0, 6).map(([muscle, count]) => (
-                <span key={muscle} className="inline-flex items-center gap-1.5 text-[#ece7e1]">
+                <span key={muscle} className="inline-flex items-center gap-1.5 text-ink-soft">
                   <span className="w-2.5 h-2.5 rounded-sm bg-accent" />
                   <span>
                     {MUSCLE_GROUP_LABELS[muscle] ?? muscle}{" "}
-                    <span className="text-[#a39a91] tabular-nums">({count})</span>
+                    <span className="text-ink-muted tabular-nums">({count})</span>
                   </span>
                 </span>
               ))
@@ -268,14 +268,14 @@ export function MuscleMap({
           ) : (
             <>
               {primaryMuscle && (
-                <span className="inline-flex items-center gap-1.5 text-[#ece7e1]">
+                <span className="inline-flex items-center gap-1.5 text-ink-soft">
                   <span className="w-2.5 h-2.5 rounded-sm bg-accent" />
                   Primary: <strong>{MUSCLE_GROUP_LABELS[primaryMuscle]}</strong>
                 </span>
               )}
               {visibleSecondary.length > 0 && (
-                <span className="inline-flex items-center gap-1.5 text-[#a39a91]">
-                  <span className="w-2.5 h-2.5 rounded-sm border border-accent/40" style={{ backgroundColor: shades.dark }} />
+                <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                  <span className="w-2.5 h-2.5 rounded-sm border border-ink/40" style={{ backgroundColor: shades.dark }} />
                   Secondary: {visibleSecondary.map((m) => MUSCLE_GROUP_LABELS[m]).join(", ")}
                 </span>
               )}

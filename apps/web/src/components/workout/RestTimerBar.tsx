@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Timer, X } from "lucide-react";
-import { formatDuration } from "@anvil/shared";
+import { formatDuration, formatWeight } from "@anvil/shared";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
+import { findCurrentSet } from "../../lib/current-set";
 import { playRestCompleteAlert } from "../../lib/audio";
 import { Button } from "../ui/primitives";
 
 export function RestTimerBar() {
-  const { restTimer, adjustRestTimer, clearRestTimer } = useActiveWorkoutStore();
+  const { workout, restTimer, adjustRestTimer, clearRestTimer } = useActiveWorkoutStore();
   const soundEnabled = useAuthStore((s) => s.user?.rest_timer_sound ?? true);
+  const unit = useAuthStore((s) => s.user?.weight_unit ?? "kg");
   const [remaining, setRemaining] = useState(0);
   const alertedForRef = useRef<number | null>(null);
 
@@ -33,35 +34,44 @@ export function RestTimerBar() {
 
   if (!restTimer) return null;
 
+  const cur = workout ? findCurrentSet(workout.exercises) : null;
+  const ex = cur && workout ? workout.exercises[cur.exerciseIndex] : null;
+  const set = ex && cur ? ex.sets[cur.setIndex] : null;
+  const ghost = ex && cur ? ex.previous_sets[cur.setIndex] : null;
+  const kg = set?.weight_kg ?? ghost?.weight_kg ?? null;
+  const reps = set?.reps ?? ghost?.reps ?? null;
+  const next = ex
+    ? `Next: ${ex.exercise_name}${kg !== null && reps !== null ? `, ${formatWeight(kg, unit)} ${unit} × ${reps}` : ""}`
+    : null;
+
   const pct = Math.max(0, Math.min(100, (remaining / Math.max(1, restTimer.totalSeconds)) * 100));
 
   return (
-    <div className="animate-fade-up border-t border-accent/30 bg-[#100f0d] px-4 py-3 shrink-0 safe-pb">
-      <div className="flex items-center justify-between gap-3 mb-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <Timer className="w-5 h-5 text-accent shrink-0" />
-          <div className="min-w-0">
-            <div className="text-sm font-medium text-[#a39a91] truncate">Rest · {restTimer.exerciseName}</div>
-            <div className={`text-2xl font-extrabold tabular-nums leading-tight transition-colors ${remaining <= 5 ? "text-accent" : "text-white"}`}>
-              {formatDuration(remaining)}
-            </div>
+    <div className="animate-fade-up bg-surface px-4 py-3 shrink-0 safe-pb">
+      <div className="flex items-end justify-between gap-3 mb-3">
+        <div className="min-w-0">
+          <div className="text-sm text-ink-muted">Rest</div>
+          <div
+            role="timer"
+            className="font-stat text-7xl font-bold leading-[0.85] text-ink"
+          >
+            {formatDuration(remaining).replace(/^0/, "")}
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <Button size="sm" variant="secondary" onClick={() => adjustRestTimer(-15)}>
-            -15s
+          <Button variant="secondary" aria-label="15 seconds less" onClick={() => adjustRestTimer(-15)}>
+            −15
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => adjustRestTimer(15)}>
-            +15s
+          <Button variant="secondary" aria-label="15 seconds more" onClick={() => adjustRestTimer(15)}>
+            +15
           </Button>
-          <Button size="sm" variant="outline" onClick={clearRestTimer}>
-            <X className="w-3.5 h-3.5 mr-0.5" /> Skip
-          </Button>
+          <Button onClick={clearRestTimer}>Skip</Button>
         </div>
       </div>
-      <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+      {next && <div className="mb-3 truncate text-sm text-ink-soft tabular-nums">{next}</div>}
+      <div className="h-1.5 w-full rounded-sm bg-ink/10 overflow-hidden">
         <div
-          className="h-full rounded-full bg-accent transition-[width] duration-300 ease-linear"
+          className="h-full bg-accent transition-[width] duration-300 ease-linear"
           style={{ width: `${pct}%` }}
         />
       </div>

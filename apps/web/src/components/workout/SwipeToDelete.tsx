@@ -103,11 +103,11 @@ export function SwipeToDelete({
     >
       <div
         aria-hidden
-        className="absolute inset-0 rounded-xl bg-[#EF4444] flex items-center justify-end pr-5"
+        className="absolute inset-0 rounded-xl bg-danger flex items-center justify-end pr-5"
         style={{ opacity: dx < 0 ? 0.35 + reveal * 0.65 : 0 }}
       >
         <Trash2
-          className="text-white"
+          className="text-ink"
           style={{ width: 22, height: 22, transform: `scale(${0.7 + reveal * 0.5})`, opacity: reveal }}
         />
       </div>
@@ -116,7 +116,7 @@ export function SwipeToDelete({
         style={{
           transform: `translateX(${dx}px)`,
           transition: dragging.current ? "none" : "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)",
-          background: dx < 0 ? "#151311" : undefined,
+          background: dx < 0 ? "var(--color-surface)" : undefined,
         }}
       >
         {children}

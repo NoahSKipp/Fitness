@@ -90,14 +90,14 @@ export function ProgressionChip({
       <div
         className={cn(
           "rounded-xl border px-2.5 py-2",
-          down ? "border-amber-500/30 bg-amber-500/10" : "border-accent/25 bg-accent/10"
+          down ? "border-warning/30 bg-warning/10" : "border-ink/40 bg-ink/10"
         )}
       >
         <div className="flex items-center gap-2">
-          <Icon className={cn("w-4 h-4 shrink-0", down ? "text-amber-300" : "text-accent")} />
+          <Icon className={cn("w-4 h-4 shrink-0", down ? "text-warning" : "text-ink")} />
           <button type="button" onClick={apply} className="min-w-0 flex-1 text-left cursor-pointer" title="Tap to fill your open sets">
-            <span className="text-[11px] uppercase tracking-wide text-[#a39a91]">{ACTION_LABEL[suggestion.action]}</span>
-            <span className="ml-2 text-sm font-bold text-white tabular-nums">
+            <span className="text-xs uppercase tracking-wide text-ink-muted">{ACTION_LABEL[suggestion.action]}</span>
+            <span className="ml-2 text-sm font-bold text-ink tabular-nums">
               {suggestion.weight} {unit} × {suggestion.reps}
             </span>
           </button>
@@ -105,18 +105,18 @@ export function ProgressionChip({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-label="Why this suggestion"
-            className="inline-flex items-center gap-0.5 text-xs text-[#a39a91] hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-0.5 text-xs text-ink-muted hover:text-ink cursor-pointer"
           >
             Why
             {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
         {open && (
-          <div className="mt-2 space-y-1.5 text-xs text-[#d8d0c8]">
+          <div className="mt-2 space-y-1.5 text-xs text-ink-soft">
             {suggestion.reasons.map((r, i) => (
               <p key={i}>{r}</p>
             ))}
-            <p className="text-[#8a8178]">
+            <p className="text-ink-faint">
               Est. 1RM {suggestion.e1rm} {unit}
               {suggestion.trend_pct !== null && ` · ${suggestion.trend_pct >= 0 ? "+" : ""}${suggestion.trend_pct}% vs recent`} · range{" "}
               {suggestion.rep_range.min}-{suggestion.rep_range.max}{routineRange ? " (your routine)" : ""} · confidence {suggestion.confidence}

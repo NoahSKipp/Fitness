@@ -72,8 +72,8 @@ export function HevyCrosspostCard() {
   return (
     <Card className="p-5 space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-white">Hevy crosspost</h2>
-        <p className="text-sm text-[#a39a91]">
+        <h2 className="text-lg font-bold text-ink">Hevy crosspost</h2>
+        <p className="text-sm text-ink-muted">
           When you finish a workout here, also log it in your Hevy account. Needs Hevy PRO for the API key.
         </p>
       </div>
@@ -81,9 +81,9 @@ export function HevyCrosspostCard() {
       <div className="space-y-2">
         <Label>Hevy API key</Label>
         {data?.has_key ? (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-[#1d1a18] px-3 py-2.5 text-sm text-white">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-raised px-3 py-2.5 text-sm text-ink">
             <span className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-[#34D399]" /> Key saved <span className="text-[#8a8178]">{data.key_preview}</span>
+              <CheckCircle2 className="h-4 w-4 text-success" /> Key saved <span className="text-ink-faint">{data.key_preview}</span>
             </span>
             <span className="flex gap-1">
               <Button size="sm" variant="ghost" onClick={test} disabled={busy}>
@@ -112,7 +112,7 @@ export function HevyCrosspostCard() {
           href="https://hevy.com/settings?developer"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-accent underline"
+          className="inline-flex items-center gap-1 text-xs text-ink underline"
         >
           Get your key at hevy.com/settings?developer <ExternalLink className="h-3 w-3" />
         </a>
@@ -120,8 +120,8 @@ export function HevyCrosspostCard() {
 
       <div className="flex items-center justify-between gap-4">
         <div>
-          <div className="text-sm font-semibold text-white">Send finished workouts to Hevy</div>
-          <div className="text-xs text-[#8a8178]">Off by default. You can also send single workouts from History.</div>
+          <div className="text-sm font-semibold text-ink">Send finished workouts to Hevy</div>
+          <div className="text-xs text-ink-faint">Off by default. You can also send single workouts from History.</div>
         </div>
         <Toggle checked={!!data?.enabled} disabled={!data?.has_key} onChange={setEnabled} ariaLabel="Crosspost to Hevy" />
       </div>
@@ -129,10 +129,10 @@ export function HevyCrosspostCard() {
       {data?.last_sync && (
         <div
           className={`rounded-xl p-3 text-xs leading-relaxed ${
-            data.last_sync.status === "failed" ? "bg-[#FB7185]/10 text-[#FDA4AF]" : "bg-[#1d1a18] text-[#a39a91]"
+            data.last_sync.status === "failed" ? "bg-danger/10 text-danger" : "bg-raised text-ink-muted"
           }`}
         >
-          <p className="font-semibold text-white">
+          <p className="font-semibold text-ink">
             Last attempt: {data.last_sync.status === "failed" ? "failed" : "sent"} · {data.last_sync.workout}
           </p>
           <p>{new Date(data.last_sync.at).toLocaleString()}</p>
@@ -140,14 +140,14 @@ export function HevyCrosspostCard() {
         </div>
       )}
 
-      <div className="rounded-xl bg-[#1d1a18] p-3 text-xs leading-relaxed text-[#a39a91] space-y-1">
-        <p className="font-semibold text-white">What gets sent</p>
+      <div className="rounded-xl bg-raised p-3 text-xs leading-relaxed text-ink-muted space-y-1">
+        <p className="font-semibold text-ink">What gets sent</p>
         <p>
           Title, notes, start and end time, every completed set (weight, reps, distance, time, RPE, set type), exercise
           notes, supersets, the workout photo (Hevy keeps one resized to 800 px), and whether it is private. Your gym is
           added to the workout notes as "📍 Gym". Edits to a workout later update it in Hevy.
         </p>
-        <p className="font-semibold text-white pt-1">What Hevy does not accept</p>
+        <p className="font-semibold text-ink pt-1">What Hevy does not accept</p>
         <p>
           Hevy's public API has no fields for location or comments, so likes and comments stay in Anvil. Exercises Hevy
           does not know are created as custom exercises in your Hevy account. Deleting a workout here does not delete it

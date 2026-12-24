@@ -104,7 +104,7 @@ function isoDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** Hevy-style weekly body graphic: week navigation, day chips, heat map and sets per muscle. */
+/** Weekly body graphic: week navigation, day chips, heat map and sets per muscle. */
 const BODY_PERIODS = [7, 14, 30, 60, 90] as const;
 
 function PeriodSelect({ value, onChange }: { value: number; onChange: (n: number) => void }) {
@@ -184,16 +184,16 @@ function BodyDistribution() {
         <PeriodSelect value={period} onChange={setPeriod} />
       </div>
       <div className="flex items-center justify-between">
-        <button type="button" aria-label="Previous week" disabled={rolling} onClick={() => setWeekOffset((w) => w - 1)} className="p-2 text-accent cursor-pointer disabled:opacity-0">
+        <button type="button" aria-label="Previous week" disabled={rolling} onClick={() => setWeekOffset((w) => w - 1)} className="p-2 text-ink cursor-pointer disabled:opacity-0">
           <ChevronLeft className="w-5 h-5" />
         </button>
-        <span className="text-sm font-semibold text-white" title={rolling ? undefined : `${fmt(monday)} – ${fmt(sunday)}`}>{label}</span>
+        <span className="text-sm font-semibold text-ink" title={rolling ? undefined : `${fmt(monday)} – ${fmt(sunday)}`}>{label}</span>
         <button
           type="button"
           aria-label="Next week"
           disabled={rolling || weekOffset >= 0}
           onClick={() => setWeekOffset((w) => Math.min(0, w + 1))}
-          className={cn("p-2 text-accent cursor-pointer", rolling ? "disabled:opacity-0" : "disabled:opacity-30")}
+          className={cn("p-2 text-ink cursor-pointer", rolling ? "disabled:opacity-0" : "disabled:opacity-30")}
         >
           <ChevronRight className="w-5 h-5" />
         </button>
@@ -212,10 +212,10 @@ function BodyDistribution() {
                 else cur.add(d.date);
                 setPicked(Array.from(cur));
               }}
-              className="flex flex-col items-center gap-1 rounded-xl bg-white/[0.05] py-2 cursor-pointer"
+              className="flex flex-col items-center gap-1 rounded-xl bg-ink/[0.05] py-2 cursor-pointer"
             >
-              <span className="text-[10px] uppercase text-[#8a8178]">{dt.toLocaleDateString(undefined, { weekday: "short" })}</span>
-              <span className={cn("flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold tabular-nums", on ? "bg-accent text-on-accent" : "text-[#a39a91]")}>
+              <span className="text-xs uppercase text-ink-faint">{dt.toLocaleDateString(undefined, { weekday: "short" })}</span>
+              <span className={cn("flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold tabular-nums", on ? "bg-primary text-on-primary" : "text-ink-muted")}>
                 {dt.getDate()}
               </span>
               <span className={cn("h-1 w-1 rounded-full", Object.keys(d.muscles).length > 0 ? "bg-accent" : "bg-transparent")} />
@@ -225,13 +225,13 @@ function BodyDistribution() {
       </div>}
       <MuscleMap activeMuscles={totals} frameless hideLegend />
       <div className="-mx-4 -mb-4 rounded-b-2xl overflow-hidden">
-        <div className="grid grid-cols-[1fr_auto_4rem] gap-2 bg-white/[0.06] px-4 py-3 text-sm text-[#a39a91]">
+        <div className="grid grid-cols-[1fr_auto_4rem] gap-2 bg-ink/[0.06] px-4 py-3 text-sm text-ink-muted">
           <span>Muscle</span>
           <span>Last trained</span>
           <span className="text-right">Sets</span>
         </div>
-        <div className="divide-y divide-white/[0.06]">
-          <div className="grid grid-cols-[1fr_auto_4rem] gap-2 px-4 py-3 text-base font-semibold text-white">
+        <div className="divide-y divide-ink/[0.06]">
+          <div className="grid grid-cols-[1fr_auto_4rem] gap-2 px-4 py-3 text-base font-semibold text-ink">
             <span>Total</span>
             <span />
             <span className="text-right tabular-nums">{Math.round(totalSets * 10) / 10}</span>
@@ -239,18 +239,18 @@ function BodyDistribution() {
           {rows.map((r) => {
             const ago = lastTrained.get(r.m);
             const tone =
-              r.sets === 0 ? "text-[#8a8178]" : r.sets / weeks < 10 ? "text-amber-300" : r.sets / weeks <= 20 ? "text-emerald-300" : "text-rose-300";
+              r.sets === 0 ? "text-ink-faint" : r.sets / weeks < 10 ? "text-warning" : r.sets / weeks <= 20 ? "text-success" : "text-heart";
             return (
               <div key={r.m} className="grid grid-cols-[1fr_auto_4rem] items-center gap-2 px-4 py-3 text-base">
-                <span className={r.sets > 0 ? "text-white" : "text-[#8a8178]"}>{MUSCLE_GROUP_LABELS[r.m]}</span>
-                <span className={cn("text-xs", ago === undefined ? "text-[#5f574f]" : ago <= 1 ? "text-amber-300" : "text-[#a39a91]")}>
+                <span className={r.sets > 0 ? "text-ink" : "text-ink-faint"}>{MUSCLE_GROUP_LABELS[r.m]}</span>
+                <span className={cn("text-xs", ago === undefined ? "text-ink-faint" : ago <= 1 ? "text-warning" : "text-ink-muted")}>
                   {ago === undefined ? "30d+" : ago === 0 ? "today" : `${ago}d ago`}
                 </span>
                 <span className={cn("text-right font-semibold tabular-nums", tone)}>{Math.round(r.sets * 10) / 10}</span>
               </div>
             );
           })}
-          <p className="px-4 py-3 text-xs text-[#8a8178]">
+          <p className="px-4 py-3 text-xs text-ink-faint">
             Sets are coloured against the 10-20 hard sets per muscle per week range that research links to the best hypertrophy
             return (Schoenfeld et al. 2017){rolling ? `; for the ${period}-day view the colour uses your average per week` : ""}. Muscles trained today or yesterday are likely still recovering.
           </p>
@@ -373,7 +373,7 @@ export function AnalyticsPage() {
   }));
 
   const tooltipStyle = {
-    backgroundColor: "#151311",
+    backgroundColor: "var(--color-surface)",
     border: "1px solid rgba(255,255,255,0.12)",
     borderRadius: "8px",
     fontSize: "12px",
@@ -409,9 +409,9 @@ export function AnalyticsPage() {
       desc: "Number of sets logged for each muscle group.",
       icon: BarChart3,
       node: (<><Card className="p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">Weekly Sets by Muscle Group</h2>
+          <h2 className="text-sm font-semibold text-ink">Weekly Sets by Muscle Group</h2>
           {muscleData.length === 0 ? (
-            <div className="h-60 flex items-center justify-center text-xs text-[#8a8178]">
+            <div className="h-60 flex items-center justify-center text-xs text-ink-faint">
               No muscle data yet.
             </div>
           ) : (
@@ -419,10 +419,10 @@ export function AnalyticsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={muscleData} layout="vertical" margin={{ left: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis type="number" stroke="#8a8178" fontSize={11} />
-                  <YAxis type="category" dataKey="muscle" stroke="#a39a91" fontSize={11} width={85} />
+                  <XAxis type="number" stroke="var(--color-ink-faint)" fontSize={11} />
+                  <YAxis type="category" dataKey="muscle" stroke="var(--color-ink-muted)" fontSize={11} width={85} />
                   <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "rgba(255,255,255,0.05)" }} />
-                  <Bar dataKey="weekly_sets" name="Sets / week" fill="#10B981" radius={[0, 6, 6, 0]} />
+                  <Bar dataKey="weekly_sets" name="Sets / week" fill="var(--color-success)" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -437,9 +437,9 @@ export function AnalyticsPage() {
       desc: "See how balanced your training is across muscles.",
       icon: Radar2,
       node: (<>        <Card className="p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">Muscle Balance Radar</h2>
+          <h2 className="text-sm font-semibold text-ink">Muscle Balance Radar</h2>
           {muscleData.length < 3 ? (
-            <div className="h-60 flex items-center justify-center text-xs text-[#8a8178]">
+            <div className="h-60 flex items-center justify-center text-xs text-ink-faint">
               Train at least 3 muscle groups to display the balance radar.
             </div>
           ) : (
@@ -447,7 +447,7 @@ export function AnalyticsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart data={muscleData}>
                   <PolarGrid stroke="rgba(255,255,255,0.1)" />
-                  <PolarAngleAxis dataKey="muscle" stroke="#a39a91" fontSize={10} />
+                  <PolarAngleAxis dataKey="muscle" stroke="var(--color-ink-muted)" fontSize={10} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Radar name="Weekly Sets" dataKey="weekly_sets" stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.35} />
                 </RadarChart>
@@ -471,8 +471,8 @@ export function AnalyticsPage() {
       icon: TrendingUp,
       node: (<>        <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <TrendingUp className="w-4 h-4 text-accent" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <TrendingUp className="w-4 h-4 text-ink" />
               Estimated 1RM Progression
             </div>
             {(summary?.performed_exercises?.length ?? 0) > 0 && (
@@ -490,7 +490,7 @@ export function AnalyticsPage() {
             )}
           </div>
           {oneRmData.length === 0 ? (
-            <div className="h-56 flex items-center justify-center text-xs text-[#8a8178]">
+            <div className="h-56 flex items-center justify-center text-xs text-ink-faint">
               Complete workouts with weighted lifts to chart 1RM progression.
             </div>
           ) : (
@@ -498,12 +498,12 @@ export function AnalyticsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={oneRmData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
-                  <YAxis stroke="#8a8178" fontSize={11} domain={["auto", "auto"]} />
+                  <XAxis dataKey="date" stroke="var(--color-ink-faint)" fontSize={11} />
+                  <YAxis stroke="var(--color-ink-faint)" fontSize={11} domain={["auto", "auto"]} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Line type="monotone" dataKey="epley" name={`Epley 1RM (${unit})`} stroke="var(--color-accent)" strokeWidth={2} />
-                  <Line type="monotone" dataKey="brzycki" name={`Brzycki 1RM (${unit})`} stroke="#06B6D4" strokeWidth={2} strokeDasharray="4 4" />
-                  <Line type="monotone" dataKey="weight" name={`Heaviest (${unit})`} stroke="#10B981" strokeWidth={1.5} />
+                  <Line type="monotone" dataKey="brzycki" name={`Brzycki 1RM (${unit})`} stroke="var(--color-water)" strokeWidth={2} strokeDasharray="4 4" />
+                  <Line type="monotone" dataKey="weight" name={`Heaviest (${unit})`} stroke="var(--color-success)" strokeWidth={1.5} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -518,9 +518,9 @@ export function AnalyticsPage() {
       desc: "Total volume lifted in each session.",
       icon: Dumbbell,
       node: (<>        <Card className="p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">Total Volume per Workout ({unit})</h2>
+          <h2 className="text-sm font-semibold text-ink">Total Volume per Workout ({unit})</h2>
           {volumeChart.length === 0 ? (
-            <div className="h-56 flex items-center justify-center text-xs text-[#8a8178]">
+            <div className="h-56 flex items-center justify-center text-xs text-ink-faint">
               No workouts logged in this range.
             </div>
           ) : (
@@ -528,8 +528,8 @@ export function AnalyticsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={volumeChart}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
-                  <YAxis stroke="#8a8178" fontSize={11} />
+                  <XAxis dataKey="date" stroke="var(--color-ink-faint)" fontSize={11} />
+                  <YAxis stroke="var(--color-ink-faint)" fontSize={11} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Area type="monotone" dataKey="volume" name={`Volume (${unit})`} stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.18} />
                 </AreaChart>
@@ -547,7 +547,7 @@ export function AnalyticsPage() {
       node: (
         <>
       <Card className="p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-white">Workout Consistency</h2>
+        <h2 className="text-sm font-semibold text-ink">Workout Consistency</h2>
         <div className="flex flex-wrap gap-1.5">
           {(summary?.calendar_activity ?? []).slice(-90).map((d) => (
             <div
@@ -555,9 +555,9 @@ export function AnalyticsPage() {
               title={`${d.date}: ${d.workout_count} workout(s), ${Math.round(formatWeight(d.volume_kg, unit))} ${unit}`}
               className={cn(
                 "w-4 h-4 rounded-[3px] border",
-                d.workout_count === 0 && "bg-[#0d0c0a] border-white/[0.06]",
-                d.workout_count === 1 && "bg-[#10B981]/50 border-[#10B981]/60",
-                d.workout_count >= 2 && "bg-[#10B981] border-[#34D399]"
+                d.workout_count === 0 && "bg-well border-ink/[0.06]",
+                d.workout_count === 1 && "bg-success/50 border-success/60",
+                d.workout_count >= 2 && "bg-success border-success"
               )}
             />
           ))}
@@ -575,19 +575,19 @@ export function AnalyticsPage() {
       node: (
         <>
       <Card className="p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-white">
+        <h2 className="text-sm font-semibold text-ink">
           Calorie Intake vs. Body Weight & Strength Trend
         </h2>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={unifiedData}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-              <XAxis dataKey="date" stroke="#8a8178" fontSize={11} />
-              <YAxis yAxisId="cal" stroke="#F59E0B" fontSize={11} orientation="left" />
-              <YAxis yAxisId="wt" stroke="#10B981" fontSize={11} orientation="right" domain={["auto", "auto"]} />
+              <XAxis dataKey="date" stroke="var(--color-ink-faint)" fontSize={11} />
+              <YAxis yAxisId="cal" stroke="var(--color-warning)" fontSize={11} orientation="left" />
+              <YAxis yAxisId="wt" stroke="var(--color-success)" fontSize={11} orientation="right" domain={["auto", "auto"]} />
               <Tooltip contentStyle={tooltipStyle} />
-              <Bar yAxisId="cal" dataKey="calories" name="Calories (kcal)" fill="#F59E0B" fillOpacity={0.35} radius={[3, 3, 0, 0]} />
-              <Line yAxisId="wt" type="monotone" dataKey="weight" name={`Body Weight (${unit})`} stroke="#10B981" strokeWidth={2} connectNulls dot={false} />
+              <Bar yAxisId="cal" dataKey="calories" name="Calories (kcal)" fill="var(--color-warning)" fillOpacity={0.35} radius={[3, 3, 0, 0]} />
+              <Line yAxisId="wt" type="monotone" dataKey="weight" name={`Body Weight (${unit})`} stroke="var(--color-success)" strokeWidth={2} connectNulls dot={false} />
               <Line yAxisId="wt" type="monotone" dataKey="oneRm" name={`1RM (${unit})`} stroke="var(--color-accent)" strokeWidth={2} connectNulls dot={{ r: 3 }} />
             </ComposedChart>
           </ResponsiveContainer>
@@ -606,18 +606,18 @@ export function AnalyticsPage() {
         <>
       {(summary?.recent_prs?.length ?? 0) > 0 && (
         <Card className="p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">Recent Personal Records</h2>
-          <div className="divide-y divide-white/[0.06]">
+          <h2 className="text-sm font-semibold text-ink">Recent Personal Records</h2>
+          <div className="divide-y divide-ink/[0.06]">
             {summary?.recent_prs.slice(0, 10).map((pr) => (
               <div key={pr.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                 <div>
-                  <span className="font-semibold text-white">{pr.exercise_name}</span>
-                  <span className="text-[#a39a91] ml-2 capitalize">
+                  <span className="font-semibold text-ink">{pr.exercise_name}</span>
+                  <span className="text-ink-muted ml-2 capitalize">
                     {pr.record_type.replace(/_/g, " ")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[#8a8178]">{new Date(pr.achieved_at).toLocaleDateString()}</span>
+                  <span className="text-ink-faint">{new Date(pr.achieved_at).toLocaleDateString()}</span>
                   <Badge tone="emerald">
                     {formatWeight(pr.value, unit)} {unit}
                   </Badge>
@@ -628,7 +628,7 @@ export function AnalyticsPage() {
         </Card>
       )}
           {(summary?.recent_prs?.length ?? 0) === 0 && (
-            <Card className="p-5 text-sm text-[#a39a91]">No records in this range yet.</Card>
+            <Card className="p-5 text-sm text-ink-muted">No records in this range yet.</Card>
           )}
         </>
       ),
@@ -643,7 +643,7 @@ export function AnalyticsPage() {
           <button
             type="button"
             onClick={() => setView(null)}
-            className="inline-flex items-center gap-2 text-lg font-bold text-white cursor-pointer"
+            className="inline-flex items-center gap-2 text-lg font-bold text-ink cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" />
             {active.title}
@@ -664,47 +664,47 @@ export function AnalyticsPage() {
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="p-4">
-          <div className="text-xs text-[#a39a91]">Workouts ({range === "all" ? "all time" : days === 365 ? "1Y" : `${days}d`})</div>
-          <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
+          <div className="text-xs text-ink-muted">Workouts ({range === "all" ? "all time" : days === 365 ? "1Y" : `${days}d`})</div>
+          <div className="font-stat text-3xl font-semibold text-ink tabular-nums mt-1">
             {summary?.total_workouts ?? 0}
           </div>
-          <div className="text-xs text-[#8a8178] mt-0.5">
+          <div className="text-xs text-ink-faint mt-0.5">
             {summary?.workouts_per_week ?? 0} / week avg
           </div>
         </Card>
         <Card className="p-4">
-          <div className="text-xs text-[#a39a91]">Total Tonnage</div>
-          <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
+          <div className="text-xs text-ink-muted">Total Tonnage</div>
+          <div className="font-stat text-3xl font-semibold text-ink tabular-nums mt-1">
             {Math.round(formatWeight(summary?.total_volume_kg ?? 0, unit)).toLocaleString()}
           </div>
-          <div className="text-xs text-[#8a8178] mt-0.5">{unit} lifted</div>
+          <div className="text-xs text-ink-faint mt-0.5">{unit} lifted</div>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
-            <Flame className="w-3.5 h-3.5 text-[#F59E0B]" /> Current Streak
+          <div className="flex items-center gap-1.5 text-xs text-ink-muted">
+            <Flame className="w-3.5 h-3.5 text-warning" /> Current Streak
           </div>
-          <div className="font-mono text-2xl font-bold text-white tabular-nums mt-1">
+          <div className="font-stat text-3xl font-semibold text-ink tabular-nums mt-1">
             {summary?.current_streak_days ?? 0}d
           </div>
-          <div className="text-xs text-[#8a8178] mt-0.5">
+          <div className="text-xs text-ink-faint mt-0.5">
             Longest: {summary?.longest_streak_days ?? 0}d
           </div>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
-            <Award className="w-3.5 h-3.5 text-[#10B981]" /> Personal Records
+          <div className="flex items-center gap-1.5 text-xs text-ink-muted">
+            <Award className="w-3.5 h-3.5 text-success" /> Personal Records
           </div>
-          <div className="font-mono text-2xl font-bold text-[#34D399] tabular-nums mt-1">
+          <div className="font-stat text-3xl font-semibold text-success tabular-nums mt-1">
             {(summary?.pr_count ?? summary?.recent_prs?.length ?? 0).toLocaleString()}
           </div>
-          <div className="text-xs text-[#8a8178] mt-0.5">{summary?.total_sets ?? 0} total sets</div>
+          <div className="text-xs text-ink-faint mt-0.5">{summary?.total_sets ?? 0} total sets</div>
         </Card>
       </div>
 
 
       <Card className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-white">Body graphic</h2>
+          <h2 className="text-sm font-semibold text-ink">Body graphic</h2>
         </div>
         {bodyPeriod <= 14 && <div className="grid grid-cols-7 gap-1.5">
           {(muscleDays?.days ?? []).map((d) => {
@@ -717,15 +717,15 @@ export function AnalyticsPage() {
                 onClick={() =>
                   setSelectedDays((cur) => (cur.includes(d.date) ? cur.filter((x) => x !== d.date) : [...cur, d.date]))
                 }
-                className="flex flex-col items-center gap-1 rounded-xl bg-white/[0.05] py-2 cursor-pointer"
+                className="flex flex-col items-center gap-1 rounded-xl bg-ink/[0.05] py-2 cursor-pointer"
               >
-                <span className="text-[10px] uppercase text-[#8a8178]">
+                <span className="text-xs uppercase text-ink-faint">
                   {dt.toLocaleDateString(undefined, { weekday: "short" })}
                 </span>
                 <span
                   className={cn(
                     "flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold tabular-nums",
-                    on ? "bg-accent text-on-accent" : "text-[#a39a91]"
+                    on ? "bg-primary text-on-primary" : "text-ink-muted"
                   )}
                 >
                   {dt.getDate()}
@@ -744,8 +744,8 @@ export function AnalyticsPage() {
       </Card>
 
       <div>
-        <h2 className="text-lg font-bold text-white mb-1">Advanced statistics</h2>
-        <div className="divide-y divide-white/[0.06]">
+        <h2 className="text-lg font-bold text-ink mb-1">Advanced statistics</h2>
+        <div className="divide-y divide-ink/[0.06]">
           {views.map((v) => (
             <button
               key={v.id}
@@ -753,12 +753,12 @@ export function AnalyticsPage() {
               onClick={() => setView(v.id)}
               className="flex w-full items-center gap-4 py-4 text-left cursor-pointer"
             >
-              <v.icon className="w-6 h-6 shrink-0 text-white" />
+              <v.icon className="w-6 h-6 shrink-0 text-ink" />
               <div className="min-w-0 flex-1">
-                <div className="text-base font-semibold text-white">{v.title}</div>
-                <div className="text-sm text-[#a39a91]">{v.desc}</div>
+                <div className="text-base font-semibold text-ink">{v.title}</div>
+                <div className="text-sm text-ink-muted">{v.desc}</div>
               </div>
-              <ChevronRight className="w-5 h-5 shrink-0 text-[#8a8178]" />
+              <ChevronRight className="w-5 h-5 shrink-0 text-ink-faint" />
             </button>
           ))}
         </div>

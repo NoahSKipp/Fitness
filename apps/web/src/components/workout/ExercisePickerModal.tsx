@@ -185,8 +185,8 @@ export function ExercisePickerModal({
         className={cn(
           "relative w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer select-none",
           selected
-            ? "bg-accent/15 before:content-[''] before:absolute before:left-0 before:inset-y-1.5 before:w-[3px] before:rounded-r-full before:bg-accent"
-            : "hover:bg-[#151311] active:bg-[#1d1a18]"
+            ? "bg-ink/10 before:content-[''] before:absolute before:left-0 before:inset-y-1.5 before:w-[3px] before:rounded-r-full before:bg-ink"
+            : "hover:bg-surface active:bg-raised"
         )}
       >
         <div className="flex items-center gap-3.5 min-w-0 flex-1">
@@ -198,27 +198,27 @@ export function ExercisePickerModal({
               imageUrls={ex.image_urls}
               className={cn(
                 "w-11 h-11",
-                selected && "ring-2 ring-accent ring-offset-1 ring-offset-[#0a0908]"
+                selected && "ring-2 ring-ink/40 ring-offset-1 ring-offset-[#0a0908]"
               )}
             />
             {selected && (
-              <span className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-accent border-2 border-[#0a0908] flex items-center justify-center shadow">
-                <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-ink border-2 border-canvas flex items-center justify-center shadow">
+                <Check className="w-2.5 h-2.5 text-canvas stroke-[3]" />
               </span>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[15px] font-medium text-white leading-snug">
+            <div className="truncate text-sm font-medium text-ink leading-snug">
               {ex.name}
             </div>
-            <div className="flex items-center gap-1.5 mt-0.5 text-[13px] text-[#a39a91] truncate">
+            <div className="flex items-center gap-1.5 mt-0.5 text-xs text-ink-muted truncate">
               <span className="capitalize">{MUSCLE_GROUP_LABELS[ex.primary_muscle]}</span>
-              <span className="text-[#48484A]">·</span>
+              <span className="text-ink-faint">·</span>
               <span className="capitalize">{EQUIPMENT_LABELS[ex.equipment]}</span>
               {ex.is_custom && (
                 <>
-                  <span className="text-[#48484A]">·</span>
-                  <span className="text-accent text-xs font-medium">Custom</span>
+                  <span className="text-ink-faint">·</span>
+                  <span className="text-ink text-xs font-medium">Custom</span>
                 </>
               )}
             </div>
@@ -233,7 +233,7 @@ export function ExercisePickerModal({
               e.stopPropagation();
               onInspectExercise(ex);
             }}
-            className="w-8 h-8 rounded-full border border-white/[0.14] text-[#a39a91] hover:text-white hover:border-white/30 hover:bg-white/[0.06] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-full border border-ink/[0.14] text-ink-muted hover:text-ink hover:border-ink/30 hover:bg-ink/[0.06] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
             <Info className="w-4 h-4" />
           </button>
@@ -252,20 +252,20 @@ export function ExercisePickerModal({
       maxWidth="max-w-2xl"
       fullScreenMobile
       hideHeader
-      contentClassName="sm:h-[88vh] bg-[#0a0908]"
-      bodyClassName="flex flex-col overflow-hidden p-0 bg-[#0a0908]"
+      contentClassName="sm:h-[88vh] bg-canvas"
+      bodyClassName="flex flex-col overflow-hidden p-0 bg-canvas"
     >
       {creating ? (
-        <div className="h-full flex flex-col min-h-0 bg-[#0a0908]">
-          <div className="flex items-center justify-between px-4 h-14 bg-[#100f0d] border-b border-white/[0.07] shrink-0">
+        <div className="h-full flex flex-col min-h-0 bg-canvas">
+          <div className="flex items-center justify-between px-4 h-14 bg-canvas border-b border-ink/[0.07] shrink-0">
             <button
               type="button"
               onClick={() => setCreating(false)}
-              className="inline-flex items-center gap-1 text-[15px] font-medium text-accent hover:text-accent-hover cursor-pointer"
+              className="inline-flex items-center gap-1 text-sm font-medium text-ink hover:text-ink cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" /> Back
             </button>
-            <h2 className="text-[16px] font-semibold text-white">Create Exercise</h2>
+            <h2 className="text-base font-semibold text-ink">Create Exercise</h2>
             <span className="w-12" />
           </div>
 
@@ -348,44 +348,44 @@ export function ExercisePickerModal({
           </form>
         </div>
       ) : (
-        <div className="relative h-full flex flex-col min-h-0 bg-[#0a0908]">
+        <div className="relative h-full flex flex-col min-h-0 bg-canvas">
           {/* Top header */}
-          <div className="flex items-center justify-between px-4 h-14 bg-[#100f0d] border-b border-white/[0.07] shrink-0">
+          <div className="flex items-center justify-between px-4 h-14 bg-canvas border-b border-ink/[0.07] shrink-0">
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="text-[15px] font-medium text-accent hover:text-accent-hover cursor-pointer min-w-[56px] text-left"
+              className="text-sm font-medium text-ink hover:text-ink cursor-pointer min-w-[56px] text-left"
             >
               Cancel
             </button>
-            <h2 className="text-[16px] font-semibold text-white truncate px-2">{title}</h2>
+            <h2 className="text-base font-semibold text-ink truncate px-2">{title}</h2>
             <button
               type="button"
               onClick={() => setCreating(true)}
-              className="text-[15px] font-medium text-accent hover:text-accent-hover cursor-pointer min-w-[56px] text-right"
+              className="text-sm font-medium text-ink hover:text-ink cursor-pointer min-w-[56px] text-right"
             >
               Create
             </button>
           </div>
 
           {/* Search & Filter Pills */}
-          <div className="px-4 pt-3 pb-3 bg-[#0a0908] space-y-2.5 shrink-0 border-b border-white/[0.06]">
+          <div className="px-4 pt-3 pb-3 bg-canvas space-y-2.5 shrink-0 border-b border-ink/[0.06]">
             <div className="relative">
-              <Search className="w-4 h-4 text-[#a39a91] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 autoFocus
                 placeholder="Search exercise"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full h-10 rounded-xl bg-[#1d1a18] pl-10 pr-9 text-[15px] text-white placeholder-[#a39a91] focus:outline-none focus:ring-2 focus:ring-accent/60"
+                className="w-full h-10 rounded-xl bg-raised pl-10 pr-9 text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-ink/40"
               />
               {search && (
                 <button
                   type="button"
                   aria-label="Clear search"
                   onClick={() => setSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#a39a91] hover:text-white cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-ink-muted hover:text-ink cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -397,7 +397,7 @@ export function ExercisePickerModal({
                 value={equipment}
                 onChange={(e) => setEquipment(e.target.value)}
                 aria-label="Filter by equipment"
-                className="h-9.5 w-full rounded-xl bg-[#1d1a18] px-3 text-[14px] font-medium text-white text-center border border-white/[0.06] focus:outline-none focus:ring-2 focus:ring-accent/60"
+                className="h-9.5 w-full rounded-xl bg-raised px-3 text-sm font-medium text-ink text-center border border-ink/[0.06] focus:outline-none focus:ring-2 focus:ring-ink/40"
               >
                 <option value="">All Equipment</option>
                 {EQUIPMENT_TYPES.map((eq) => (
@@ -410,7 +410,7 @@ export function ExercisePickerModal({
                 value={muscle}
                 onChange={(e) => setMuscle(e.target.value)}
                 aria-label="Filter by muscle group"
-                className="h-9.5 w-full rounded-xl bg-[#1d1a18] px-3 text-[14px] font-medium text-white text-center border border-white/[0.06] focus:outline-none focus:ring-2 focus:ring-accent/60"
+                className="h-9.5 w-full rounded-xl bg-raised px-3 text-sm font-medium text-ink text-center border border-ink/[0.06] focus:outline-none focus:ring-2 focus:ring-ink/40"
               >
                 <option value="">All Muscles</option>
                 {MUSCLE_GROUPS.map((m) => (
@@ -425,15 +425,15 @@ export function ExercisePickerModal({
           {/* Exercise List */}
           <div
             className={cn(
-              "flex-1 min-h-0 overflow-y-auto bg-[#0a0908] overscroll-contain",
+              "flex-1 min-h-0 overflow-y-auto bg-canvas overscroll-contain",
               selectedCount > 0 ? "pb-24" : "pb-6"
             )}
           >
             {isLoading ? (
-              <div className="p-10 text-center text-sm text-[#a39a91]">Loading exercises...</div>
+              <div className="p-10 text-center text-sm text-ink-muted">Loading exercises...</div>
             ) : exercises.length === 0 ? (
               <div className="p-10 text-center space-y-3">
-                <div className="text-sm text-[#a39a91]">
+                <div className="text-sm text-ink-muted">
                   No exercises matched your filter.
                 </div>
                 <Button variant="secondary" onClick={() => setCreating(true)}>
@@ -444,10 +444,10 @@ export function ExercisePickerModal({
               <div>
                 {recentExercises.length > 0 && (
                   <div>
-                    <div className="px-4 pt-3.5 pb-1.5 text-[13px] font-medium text-[#a39a91]">
+                    <div className="px-4 pt-3.5 pb-1.5 text-xs font-medium text-ink-muted">
                       Recent Exercises
                     </div>
-                    <div className="divide-y divide-white/[0.06]">
+                    <div className="divide-y divide-ink/[0.06]">
                       {recentExercises.map(renderRow)}
                     </div>
                   </div>
@@ -455,14 +455,14 @@ export function ExercisePickerModal({
 
                 {otherExercises.length > 0 && (
                   <div>
-                    <div className="px-4 pt-4 pb-1.5 text-[13px] font-medium text-[#a39a91]">
+                    <div className="px-4 pt-4 pb-1.5 text-xs font-medium text-ink-muted">
                       {hasFilters
                         ? `Results (${otherExercises.length})`
                         : recentExercises.length > 0
                         ? "All Exercises"
                         : "Popular Exercises"}
                     </div>
-                    <div className="divide-y divide-white/[0.06]">
+                    <div className="divide-y divide-ink/[0.06]">
                       {otherExercises.map(renderRow)}
                     </div>
                   </div>
@@ -473,11 +473,11 @@ export function ExercisePickerModal({
 
           {/* Floating Multi-Select CTA */}
           {multiSelect && selectedCount > 0 && (
-            <div className="absolute inset-x-0 bottom-0 p-4 pt-3 bg-gradient-to-t from-[#0a0908] via-[#0a0908]/95 to-transparent safe-pb">
+            <div className="absolute inset-x-0 bottom-0 p-4 pt-3 bg-gradient-to-t from-canvas via-canvas/95 to-transparent safe-pb">
               <button
                 type="button"
                 onClick={() => commitSelection(Array.from(selectedMap.values()))}
-                className="w-full h-12 rounded-xl bg-accent hover:bg-accent-hover text-on-accent text-[15px] font-semibold shadow-xl shadow-accent/35 active:scale-[0.99] transition-all cursor-pointer"
+                className="w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-sm font-semibold  active:scale-[0.99] transition-all cursor-pointer"
               >
                 Add {selectedCount} {selectedCount === 1 ? "Exercise" : "Exercises"}
               </button>

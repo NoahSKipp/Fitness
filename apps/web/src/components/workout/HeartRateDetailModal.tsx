@@ -97,12 +97,12 @@ export function HeartRateDetailModal({
       bodyClassName="px-0 sm:px-0 py-0"
     >
       <div className="px-4 pt-4 pb-2 min-h-[4.5rem]">
-        <div className="flex items-center gap-2 text-sm text-[#a39a91] min-h-6">
+        <div className="flex items-center gap-2 text-sm text-ink-muted min-h-6">
           {activeSeg ? (
             <>
               <span
-                className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-white/20 px-1 text-[10px] font-bold text-white"
-                style={{ backgroundColor: `${selColor}33` }}
+                className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-ink/20 px-1 text-xs font-bold text-ink"
+                style={{ backgroundColor: `color-mix(in srgb, ${selColor} 20%, transparent)` }}
               >
                 {initials(activeSeg.exercise_name)}
               </span>
@@ -112,9 +112,9 @@ export function HeartRateDetailModal({
             <span>Between exercises</span>
           )}
         </div>
-        <div className="mt-1 text-xl font-bold text-white tabular-nums">
+        <div className="mt-1 text-xl font-bold text-ink tabular-nums">
           {wLo === wHi ? wLo : `${wLo} – ${wHi}`} bpm{" "}
-          <span className="text-sm font-normal text-[#a39a91]">at minute {Math.floor(sel / 60)}</span>
+          <span className="text-sm font-normal text-ink-muted">at minute {Math.floor(sel / 60)}</span>
         </div>
       </div>
 
@@ -132,17 +132,17 @@ export function HeartRateDetailModal({
           {[lo, Math.round((lo + hi) / 2), hi].map((v) => (
             <g key={v}>
               <line x1={PAD_L} x2={W - PAD_R} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,0.08)" />
-              <text x={0} y={Math.max(10, y(v) + 3.5)} fontSize="10" fill="#8a8178">{v}</text>
+              <text x={0} y={Math.max(10, y(v) + 3.5)} fontSize="10" fill="var(--color-ink-faint)">{v}</text>
             </g>
           ))}
           {ticks.map((t) => (
             <g key={t}>
               <line x1={x(t)} x2={x(t)} y1={0} y2={H + 16} stroke="rgba(255,255,255,0.12)" strokeDasharray="3 4" />
-              <text x={x(t) + 3} y={H + 58} fontSize="10" fill="#8a8178">{t / 60} min</text>
+              <text x={x(t) + 3} y={H + 58} fontSize="10" fill="var(--color-ink-faint)">{t / 60} min</text>
             </g>
           ))}
-          <path d={path} fill="#ef4444" fillOpacity={0.85} />
-          <path d={line} fill="none" stroke="#f87171" strokeWidth="1.2" />
+          <path d={path} fill="var(--color-danger)" fillOpacity={0.85} />
+          <path d={line} fill="none" stroke="var(--color-danger)" strokeWidth="1.2" />
 
           {/* exercise segment bar */}
           {timeline.map((seg, i) => {
@@ -165,7 +165,7 @@ export function HeartRateDetailModal({
             const mid = x((seg.start_offset_sec + seg.end_offset_sec) / 2);
             return (
               <g key={`b-${i}`}>
-                <circle cx={mid} cy={H + 30} r={10} fill="#1d1a18" stroke={colorMap.get(seg.exercise_name)} strokeWidth="1.5" />
+                <circle cx={mid} cy={H + 30} r={10} fill="var(--color-raised)" stroke={colorMap.get(seg.exercise_name)} strokeWidth="1.5" />
                 <text x={mid} y={H + 33} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#fff">
                   {initials(seg.exercise_name)}
                 </text>
@@ -176,14 +176,14 @@ export function HeartRateDetailModal({
           {cursor !== null && (
             <g>
               <line x1={x(sel)} x2={x(sel)} y1={0} y2={H} stroke="#fff" strokeWidth="1.5" />
-              <circle cx={x(sel)} cy={y(nearest.bpm)} r={4.5} fill="#ef4444" stroke="#fff" strokeWidth="1.5" />
+              <circle cx={x(sel)} cy={y(nearest.bpm)} r={4.5} fill="var(--color-danger)" stroke="#fff" strokeWidth="1.5" />
             </g>
           )}
         </svg>
       </div>
 
       <div className="px-4 pt-2 pb-6">
-        <h3 className="text-lg font-bold text-white mb-3">Summary</h3>
+        <h3 className="text-lg font-bold text-ink mb-3">Summary</h3>
         <div className="grid grid-cols-2 gap-3">
           {[
             { label: "Avg bpm", value: avgBpm ?? "–" },
@@ -191,7 +191,7 @@ export function HeartRateDetailModal({
               label: "Calories",
               value: activeCaloriesKcal ? (
                 <span className="inline-flex items-center gap-1">
-                  <Flame className="w-4 h-4 text-amber-400" />
+                  <Flame className="w-4 h-4 text-warning" />
                   {Math.round(activeCaloriesKcal)} kcal
                 </span>
               ) : (
@@ -201,16 +201,16 @@ export function HeartRateDetailModal({
             { label: "Min bpm", value: minBpm ?? "–" },
             { label: "Max bpm", value: maxBpm ?? "–" },
           ].map((c) => (
-            <div key={c.label} className="rounded-2xl border border-white/[0.12] p-3.5">
-              <div className="text-sm text-[#d8d0c8]">{c.label}</div>
-              <div className="mt-1 text-xl font-bold text-white tabular-nums inline-flex items-center gap-1">
-                {c.label === "Avg bpm" && <Heart className="w-4 h-4 fill-rose-400 text-rose-400" />}
+            <div key={c.label} className="rounded-2xl border border-ink/[0.12] p-3.5">
+              <div className="text-sm text-ink-soft">{c.label}</div>
+              <div className="mt-1 text-xl font-bold text-ink tabular-nums inline-flex items-center gap-1">
+                {c.label === "Avg bpm" && <Heart className="w-4 h-4 fill-heart text-heart" />}
                 {c.value}
               </div>
             </div>
           ))}
         </div>
-        <p className="mt-4 text-xs text-[#8a8178]">Workout length {fmt(totalDuration)} · drag across the chart to scrub</p>
+        <p className="mt-4 text-xs text-ink-faint">Workout length {fmt(totalDuration)} · drag across the chart to scrub</p>
       </div>
     </Modal>
   );

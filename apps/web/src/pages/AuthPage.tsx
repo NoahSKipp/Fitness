@@ -120,7 +120,7 @@ export function AuthPage() {
   const authentikLabel = providers?.authentik?.label || "Sign in with Authentik";
 
   return (
-    <div className="min-h-screen bg-[#0a0908] flex flex-col items-center justify-center px-4 py-12 safe-pt safe-pb">
+    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-4 py-12 safe-pt safe-pb">
       <div className="w-full max-w-sm space-y-6">
         {/* Brand header */}
         <div className="flex flex-col items-center gap-3.5 text-center">
@@ -130,14 +130,14 @@ export function AuthPage() {
 
         {/* Server URL Card (shown in Android APK) */}
         {native && (
-          <Card className="p-4 space-y-3 bg-[#0d0c0a] border-accent/30">
+          <Card className="p-4 space-y-3 bg-well border-ink/40">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                <Server className="w-4 h-4 text-accent" />
+              <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                <Server className="w-4 h-4 text-ink" />
                 Server URL
               </div>
               {connectedUrl && (
-                <span className="inline-flex items-center gap-1 text-xs font-mono text-accent-soft">
+                <span className="inline-flex items-center gap-1 text-xs font-mono text-ink-soft">
                   <CheckCircle2 className="w-3 h-3" />
                   {serverLatency !== null ? `${serverLatency}ms` : "Ready"}
                 </span>
@@ -153,7 +153,7 @@ export function AuthPage() {
                 autoCorrect="off"
               />
               {serverError && (
-                <div className="rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/30 px-2.5 py-1.5 text-xs text-[#FDA4AF]">
+                <div className="rounded-lg bg-danger/10 border border-danger/30 px-2.5 py-1.5 text-xs text-danger">
                   {serverError}
                 </div>
               )}
@@ -171,27 +171,27 @@ export function AuthPage() {
           </Card>
         )}
 
-        <Card className="p-6 space-y-5 bg-[#0d0c0a] border-white/10">
+        <Card className="p-6 space-y-5 bg-well border-ink/10">
           {authentikEnabled && (
             <div className="space-y-4">
               <Button
                 type="button"
-                className="w-full bg-accent hover:bg-[#1E8BFF] text-on-accent font-semibold"
+                className="w-full bg-primary hover:bg-primary text-on-primary font-semibold"
                 onClick={handleAuthentikLogin}
               >
                 <ShieldCheck className="w-4 h-4" />
                 {authentikLabel}
               </Button>
-              <div className="relative flex items-center gap-3 text-xs text-[#8a8178]">
-                <span className="h-px flex-1 bg-white/[0.08]" />
+              <div className="relative flex items-center gap-3 text-xs text-ink-faint">
+                <span className="h-px flex-1 bg-ink/[0.08]" />
                 <span>or email</span>
-                <span className="h-px flex-1 bg-white/[0.08]" />
+                <span className="h-px flex-1 bg-ink/[0.08]" />
               </div>
             </div>
           )}
 
           {registrationEnabled && (
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-black p-1 border border-white/[0.08]">
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-black p-1 border border-ink/[0.08]">
               <button
                 type="button"
                 onClick={() => {
@@ -200,7 +200,7 @@ export function AuthPage() {
                   clearExternalError();
                 }}
                 className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                  mode === "login" ? "bg-accent text-on-accent" : "text-[#a39a91] hover:text-on-accent"
+                  mode === "login" ? "bg-primary text-on-primary" : "text-ink-muted hover:text-on-primary"
                 }`}
               >
                 Sign In
@@ -213,7 +213,7 @@ export function AuthPage() {
                   clearExternalError();
                 }}
                 className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                  mode === "register" ? "bg-accent text-on-accent" : "text-[#a39a91] hover:text-on-accent"
+                  mode === "register" ? "bg-primary text-on-primary" : "text-ink-muted hover:text-on-primary"
                 }`}
               >
                 Create Account
@@ -261,7 +261,7 @@ export function AuthPage() {
             </div>
 
             {displayedError && (
-              <div className="rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/30 px-3 py-2 text-xs text-[#FDA4AF]">
+              <div className="rounded-lg bg-danger/10 border border-danger/30 px-3 py-2 text-xs text-danger">
                 {displayedError}
               </div>
             )}

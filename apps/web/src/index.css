@@ -1,42 +1,56 @@
 @import "tailwindcss";
 
 /*
- * Anvil design tokens
+ * Anvil design tokens: "Chalk & Iron"
  * ------------------------------------------------------------------
- * Identity: "forge graphite" — warm near-black neutrals with a single
- * ember accent. Type: Figtree for everything the user reads or logs,
- * Chakra Petch only for the wordmark. Sizes are tuned for a thumb-first
- * gym UI: nothing below 13px, numerals are tabular but never monospace.
+ * Iron slate surfaces told apart by tone, not outlines. Chalk type and
+ * chalk primary buttons. Orange (accent) marks only what is live right
+ * now: the running workout, rest, today. Numbers and titles are Barlow
+ * Condensed, everything else Figtree. Components use these names, never
+ * raw hex values; the light theme overrides them at the end of this file.
  */
 @theme {
-  /* Surfaces */
-  --color-canvas: #0a0908;
-  --color-surface: #151311;
-  --color-surface-raised: #1d1a18;
-  --color-surface-hover: #282421;
-  --color-border-subtle: rgba(255, 245, 235, 0.07);
-  --color-border-strong: rgba(255, 245, 235, 0.14);
+  /* Surfaces, darkest to lightest */
+  --color-well: #15191c;
+  --color-canvas: #1b2023;
+  --color-surface: #242a2e;
+  --color-raised: #30383d;
+  --color-raised-hover: #3b444a;
 
   /* Text */
-  --color-ink: #f6f3ef;
-  --color-ink-muted: #a39a91;
-  --color-ink-faint: #6f675f;
+  --color-ink: #edefea;
+  --color-ink-soft: #d0d6d4;
+  --color-ink-muted: #a9b2b4;
+  --color-ink-faint: #929da0;
 
-  /* Brand */
-  --color-accent: #9d8cf6;
-  --color-accent-hover: #b2a5f9;
-  --color-accent-soft: #c4bafa;
-  --color-on-accent: #130d2b;
+  /* Actions */
+  --color-primary: #edefea;
+  --color-primary-hover: #ffffff;
+  --color-on-primary: #1b2023;
 
-  /* Semantic */
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
-  --color-cyan: #06b6d4;
+  /* Live state (user can pick another colour in Appearance) */
+  --color-accent: #ff6a3d;
+  --color-accent-hover: #ff8059;
+  --color-accent-soft: #ff9b7b;
+  --color-on-accent: #1b2023;
+
+  /* Status */
+  --color-success: #7fb8a4;
+  --color-warning: #e8c15a;
+  --color-danger: #ff8a8a;
+  --color-danger-well: #3a2a2d;
+  --color-heart: #f0929b;
+  --color-water: #86b8cc;
+
+  /* Macros: never used for status */
+  --color-protein: #e39a7b;
+  --color-carbs: #d9c38a;
+  --color-fat: #8fa9c4;
 
   /* Type */
   --font-sans: "Figtree Variable", "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Chakra Petch", "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Figtree Variable", system-ui, sans-serif;
+  --font-stat: "Barlow Condensed", "Figtree Variable", system-ui, sans-serif;
   --font-nutrition: "Figtree Variable", "Figtree", system-ui, sans-serif;
   /* Numerals: same family, tabular. True code uses .font-code */
   --font-mono: "Figtree Variable", "Figtree", system-ui, sans-serif;
@@ -48,13 +62,22 @@
   --text-base: 1.0625rem;
   --text-base--line-height: 1.5rem;
   --text-lg: 1.1875rem;
-  --text-lg--line-height: 1.625rem;
-  --text-xl: 1.375rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.5rem;
   --text-xl--line-height: 1.75rem;
-  --text-2xl: 1.75rem;
-  --text-2xl--line-height: 2.125rem;
-  --text-3xl: 2.125rem;
-  --text-3xl--line-height: 2.5rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.875rem;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 2.375rem;
+  --text-4xl: 2.75rem;
+  --text-4xl--line-height: 2.875rem;
+
+  /* Shape: tight corners on data, softer on things you press */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 1rem;
 
   /* Motion */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -68,8 +91,9 @@
   --animate-shimmer: shimmer 1.6s linear infinite;
 }
 
-.font-display {
-  font-family: "Chakra Petch", "Figtree Variable", system-ui, sans-serif;
+.font-stat {
+  font-family: var(--font-stat);
+  font-variant-numeric: tabular-nums;
 }
 
 .font-nutrition {
@@ -184,7 +208,7 @@ input[type="number"] {
 }
 @keyframes set-flash {
   0% { background-color: color-mix(in srgb, var(--color-accent) 28%, transparent); }
-  100% { background-color: rgba(16, 185, 129, 0.12); }
+  100% { background-color: color-mix(in srgb, var(--color-success) 12%, transparent); }
 }
 @keyframes pulse-subtle {
   0%, 100% { opacity: 1; }
@@ -233,7 +257,7 @@ input[type="number"] {
 
 /* Skeleton shimmer */
 .skeleton {
-  background: linear-gradient(90deg, #1d1a18 25%, #282421 37%, #1d1a18 63%);
+  background: linear-gradient(90deg, var(--color-raised) 25%, var(--color-raised-hover) 37%, var(--color-raised) 63%);
   background-size: 200% 100%;
   animation: shimmer 1.6s linear infinite;
   border-radius: 0.75rem;
@@ -255,7 +279,7 @@ input[type="number"] {
   }
 }
 
-/* Hide scrollbars on horizontal chip rows (Hevy-style) */
+/* Hide scrollbars on horizontal chip rows */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
@@ -280,3 +304,28 @@ input[type="number"] {
 .qa-backdrop { animation: fade-in 220ms ease-out both; }
 .qa-item { animation: qa-item 360ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 45ms + 120ms); }
 @media (prefers-reduced-motion: reduce) { .qa-sheet, .qa-backdrop, .qa-item { animation: none; } }
+
+/* Light theme: same names, chalk and iron swapped. Status colours are deeper to stay readable. */
+html[data-theme="light"] {
+  --color-well: #e3e6e2;
+  --color-canvas: #eef0ec;
+  --color-surface: #fbfcfa;
+  --color-raised: #e6e9e5;
+  --color-raised-hover: #d9ddd9;
+  --color-ink: #1b2023;
+  --color-ink-soft: #343c40;
+  --color-ink-muted: #525c60;
+  --color-ink-faint: #626c70;
+  --color-primary: #1b2023;
+  --color-primary-hover: #30383d;
+  --color-on-primary: #edefea;
+  --color-success: #2b6b56;
+  --color-warning: #7d5a00;
+  --color-danger: #b3292b;
+  --color-danger-well: #f6e1e0;
+  --color-heart: #ae3445;
+  --color-water: #2a6580;
+  --color-protein: #a9573a;
+  --color-carbs: #846516;
+  --color-fat: #46688b;
+}

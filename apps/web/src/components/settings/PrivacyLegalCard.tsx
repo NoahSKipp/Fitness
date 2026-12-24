@@ -44,22 +44,22 @@ export function PrivacyLegalCard() {
     <>
       <Card className="p-5 space-y-5">
         <div>
-          <h2 className="text-lg font-bold text-white">Privacy &amp; Legal</h2>
-          <p className="text-sm text-[#a39a91]">
+          <h2 className="text-lg font-bold text-ink">Privacy &amp; Legal</h2>
+          <p className="text-sm text-ink-muted">
             Your data lives on the Anvil server you connect to. It is never sold or shared with advertisers.
           </p>
         </div>
 
-        <div className="space-y-3 text-sm text-[#d8d0c8]">
+        <div className="space-y-3 text-sm text-ink-soft">
           <div className="flex gap-3">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
             <p>
               Workouts, nutrition logs, body metrics and photos are stored on your server. Health Connect and
               watch data is only read after you grant permission, and you can revoke it at any time in Android settings.
             </p>
           </div>
           <div className="flex gap-3">
-            <HeartPulse className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+            <HeartPulse className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
             <p>
               Anvil is a tracking tool. It does not provide medical advice, diagnosis or treatment. Talk to a
               qualified professional before changing your training or nutrition, especially with a health condition.
@@ -67,10 +67,10 @@ export function PrivacyLegalCard() {
           </div>
         </div>
 
-        <div className="rounded-xl bg-[#1d1a18] p-3 text-xs leading-relaxed text-[#a39a91]">
-          <p className="mb-1 text-sm font-semibold text-white">Credits</p>
+        <div className="rounded-xl bg-raised p-3 text-xs leading-relaxed text-ink-muted">
+          <p className="mb-1 text-sm font-semibold text-ink">Credits</p>
           <p>
-            Exercise data by <a className="text-accent underline" href="https://repdb.co" target="_blank" rel="nofollow noreferrer">RepDB (repdb.co)</a>:
+            Exercise data by <a className="text-ink underline" href="https://repdb.co" target="_blank" rel="nofollow noreferrer">RepDB (repdb.co)</a>:
             exercise illustrations used under the RepDB free-tier licence.
           </p>
         </div>
@@ -81,7 +81,7 @@ export function PrivacyLegalCard() {
               href={PRIVACY_POLICY_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1d1a18] px-4 text-sm font-semibold text-white hover:bg-[#282421]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-raised px-4 text-sm font-semibold text-ink hover:bg-raised-hover"
             >
               Privacy policy <ExternalLink className="h-3.5 w-3.5" />
             </a>
@@ -90,16 +90,16 @@ export function PrivacyLegalCard() {
             href="https://github.com/NoahSKipp/Fitness/blob/main/docs/THIRD_PARTY_NOTICES.md"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1d1a18] px-4 text-sm font-semibold text-white hover:bg-[#282421]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-raised px-4 text-sm font-semibold text-ink hover:bg-raised-hover"
           >
             Open-source notices <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
 
-        <div className="rounded-xl border border-[#EF4444]/25 bg-[#EF4444]/[0.06] p-4 space-y-3">
+        <div className="rounded-xl border border-danger/25 bg-danger/[0.06] p-4 space-y-3">
           <div>
-            <h3 className="text-base font-bold text-[#F87171]">Delete account</h3>
-            <p className="text-sm text-[#a39a91]">
+            <h3 className="text-base font-bold text-danger">Delete account</h3>
+            <p className="text-sm text-ink-muted">
               Permanently removes your profile, workouts, routines, nutrition logs, measurements, social posts and
               API keys from the server. This cannot be undone. Export your data first if you want a copy.
             </p>
@@ -109,7 +109,7 @@ export function PrivacyLegalCard() {
           </Button>
         </div>
 
-        <p className="text-[11px] leading-snug text-[#6f675f] border-t border-white/[0.06] pt-3">
+        <p className="text-xs leading-snug text-ink-faint border-t border-ink/[0.06] pt-3">
           Food data: Open Food Facts (ODbL), USDA FoodData Central, and, where the server admin imported it, the
           Bundeslebensmittelschlüssel (BLS 4.0) by the Max Rubner-Institut, licensed CC BY 4.0, imported and
           reformatted by Anvil. The Max Rubner-Institut does not endorse Anvil.
@@ -127,7 +127,7 @@ export function PrivacyLegalCard() {
         <div className="space-y-4">
           <div>
             <Label htmlFor="del-confirm">
-              Type <span className="font-bold text-white">DELETE</span> to confirm
+              Type <span className="font-bold text-ink">DELETE</span> to confirm
             </Label>
             <Input
               id="del-confirm"
@@ -155,7 +155,7 @@ export function PrivacyLegalCard() {
               Keep account
             </Button>
             <Button
-              className="flex-1 !bg-[#EF4444] !text-white hover:!bg-[#DC2626]"
+              className="flex-1 !bg-danger !text-canvas hover:!bg-danger"
               disabled={!canSubmit}
               onClick={() => void handleDelete()}
             >

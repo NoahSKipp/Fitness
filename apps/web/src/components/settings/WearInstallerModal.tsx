@@ -332,7 +332,7 @@ export function WearInstallerModal({
     >
       <div className="space-y-4 pb-4">
         {/* Top Status Strip */}
-        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-well border border-ink/[0.06] p-3">
           <Badge tone={wifiConnected ? "emerald" : "amber"}>
             {wifiConnected ? (
               <>
@@ -354,15 +354,15 @@ export function WearInstallerModal({
               type="button"
               onClick={() => void refreshAsset()}
               disabled={loadingAsset}
-              className="inline-flex items-center gap-1 rounded-md bg-[#1d1a18] px-2 py-0.5 text-xs font-medium text-[#a39a91] hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md bg-raised px-2 py-0.5 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer"
             >
               <RefreshCw className={cn("w-3 h-3", loadingAsset && "animate-spin")} />
               {loadingAsset ? "Loading APK..." : "Refresh APK"}
             </button>
           )}
 
-          <div className="ml-auto inline-flex items-center gap-1.5 text-xs text-[#a39a91]">
-            <Radar className={cn("w-3.5 h-3.5 text-accent", scanning && "animate-pulse")} />
+          <div className="ml-auto inline-flex items-center gap-1.5 text-xs text-ink-muted">
+            <Radar className={cn("w-3.5 h-3.5 text-ink", scanning && "animate-pulse")} />
             <span>
               {endpoints.length > 0
                 ? `${endpoints.length} endpoint${endpoints.length === 1 ? "" : "s"} found`
@@ -373,22 +373,22 @@ export function WearInstallerModal({
 
         {/* Success Screen */}
         {installSucceeded && (
-          <div className="rounded-2xl bg-[#1d1a17]/80 border border-[#10B981]/35 p-4 space-y-3">
+          <div className="rounded-2xl bg-raised/80 border border-success/35 p-4 space-y-3">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-[#34D399] shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <div className="text-sm font-semibold text-white">
+                <div className="text-sm font-semibold text-ink">
                   Anvil is installed{launchedOnWatch ? " & open" : ""} on your watch!
                 </div>
-                <p className="text-xs text-[#A7F3D0]">
+                <p className="text-xs text-success">
                   Finish these quick checks on your watch so live heart rate & rest timers work smoothly:
                 </p>
               </div>
             </div>
-            <ol className="space-y-1.5 pl-8 text-xs text-[#D1FAE5] list-decimal">
+            <ol className="space-y-1.5 pl-8 text-xs text-success list-decimal">
               <li>
                 <span className="inline-flex items-center gap-1">
-                  <Heart className="w-3 h-3 text-rose-400 inline" />
+                  <Heart className="w-3 h-3 text-heart inline" />
                   Tap <strong>Allow</strong> when asked for Body Sensors / Heart Rate permission.
                 </span>
               </li>
@@ -409,30 +409,30 @@ export function WearInstallerModal({
         )}
 
         {/* Step 1 — Prepare Your Watch */}
-        <section className="rounded-2xl bg-[#0d0c0a] border border-white/[0.07] overflow-hidden">
+        <section className="rounded-2xl bg-well border border-ink/[0.07] overflow-hidden">
           <button
             type="button"
             onClick={() => setStep1Open((v) => !v)}
-            className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer hover:bg-white/[0.02]"
+            className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer hover:bg-ink/[0.02]"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-6 h-6 rounded-full bg-[#1d1a18] border border-white/10 text-xs font-semibold text-white flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded-full bg-raised border border-ink/10 text-xs font-semibold text-ink flex items-center justify-center shrink-0">
                 1
               </span>
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-white">Prepare Your Watch</div>
-                <div className="text-xs text-[#a39a91]">Enable Wi-Fi, Developer options & Wireless debugging</div>
+                <div className="text-sm font-semibold text-ink">Prepare Your Watch</div>
+                <div className="text-xs text-ink-muted">Enable Wi-Fi, Developer options & Wireless debugging</div>
               </div>
             </div>
             {step1Open ? (
-              <ChevronDown className="w-4 h-4 text-[#a39a91] shrink-0" />
+              <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" />
             ) : (
-              <ChevronRight className="w-4 h-4 text-[#a39a91] shrink-0" />
+              <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
             )}
           </button>
 
           {step1Open && (
-            <div className="px-4 pb-4 pt-1 border-t border-white/[0.06] space-y-3 text-xs text-[#d8d0c8]">
+            <div className="px-4 pb-4 pt-1 border-t border-ink/[0.06] space-y-3 text-xs text-ink-soft">
               <div className="flex gap-1.5 pt-2">
                 <button
                   type="button"
@@ -440,8 +440,8 @@ export function WearInstallerModal({
                   className={cn(
                     "px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer",
                     watchFlavor === "samsung"
-                      ? "bg-accent/15 border-accent/40 text-accent-soft"
-                      : "bg-[#151311] border-white/[0.08] text-[#a39a91] hover:text-white"
+                      ? "bg-ink/10 border-ink/40 text-ink-soft"
+                      : "bg-surface border-ink/[0.08] text-ink-muted hover:text-ink"
                   )}
                 >
                   Samsung Galaxy Watch
@@ -452,8 +452,8 @@ export function WearInstallerModal({
                   className={cn(
                     "px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer",
                     watchFlavor === "pixel"
-                      ? "bg-accent/15 border-accent/40 text-accent-soft"
-                      : "bg-[#151311] border-white/[0.08] text-[#a39a91] hover:text-white"
+                      ? "bg-ink/10 border-ink/40 text-ink-soft"
+                      : "bg-surface border-ink/[0.08] text-ink-muted hover:text-ink"
                   )}
                 >
                   Pixel Watch / Wear OS 3–5
@@ -462,25 +462,25 @@ export function WearInstallerModal({
 
               <ol className="space-y-2 pl-4 list-decimal leading-relaxed">
                 <li>
-                  Connect your watch to the <strong className="text-white">same Wi-Fi network</strong> as this phone (on watch: <em>Settings → Connections → Wi-Fi</em>; temporarily turn off Bluetooth if the watch won&apos;t join Wi-Fi).
+                  Connect your watch to the <strong className="text-ink">same Wi-Fi network</strong> as this phone (on watch: <em>Settings → Connections → Wi-Fi</em>; temporarily turn off Bluetooth if the watch won&apos;t join Wi-Fi).
                 </li>
                 {watchFlavor === "samsung" ? (
                   <li>
                     Unlock Developer options: <em>Settings → About watch → Software information</em> → tap{" "}
-                    <strong className="text-white">Software version 7 times</strong>.
+                    <strong className="text-ink">Software version 7 times</strong>.
                   </li>
                 ) : (
                   <li>
                     Unlock Developer options: <em>Settings → System → About → Versions</em> → tap{" "}
-                    <strong className="text-white">Build number 7 times</strong>.
+                    <strong className="text-ink">Build number 7 times</strong>.
                   </li>
                 )}
                 <li>
-                  Go back and open <strong className="text-white">Settings → Developer options</strong> on your watch.
+                  Go back and open <strong className="text-ink">Settings → Developer options</strong> on your watch.
                 </li>
                 <li>
-                  Turn ON <strong className="text-white">ADB debugging</strong>, then turn ON{" "}
-                  <strong className="text-white">Wireless debugging</strong> (tap{" "}
+                  Turn ON <strong className="text-ink">ADB debugging</strong>, then turn ON{" "}
+                  <strong className="text-ink">Wireless debugging</strong> (tap{" "}
                   <em>Always allow on this network</em> if prompted).
                 </li>
               </ol>
@@ -489,54 +489,54 @@ export function WearInstallerModal({
         </section>
 
         {/* Step 2 — Pair Watch (First Time Only) */}
-        <section className="rounded-2xl bg-[#0d0c0a] border border-white/[0.07] overflow-hidden">
+        <section className="rounded-2xl bg-well border border-ink/[0.07] overflow-hidden">
           <button
             type="button"
             onClick={() => setStep2Open((v) => !v)}
-            className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer hover:bg-white/[0.02]"
+            className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer hover:bg-ink/[0.02]"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <span
                 className={cn(
                   "w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center shrink-0 border",
                   hasPairedKey
-                    ? "bg-[#10B981]/20 border-[#10B981]/40 text-[#34D399]"
-                    : "bg-[#1d1a18] border-white/10 text-white"
+                    ? "bg-success/20 border-success/40 text-success"
+                    : "bg-raised border-ink/10 text-ink"
                 )}
               >
                 {hasPairedKey ? <CheckCircle2 className="w-3.5 h-3.5" /> : "2"}
               </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-white">Pair Watch</span>
+                  <span className="text-sm font-semibold text-ink">Pair Watch</span>
                   <Badge tone={hasPairedKey ? "emerald" : "neutral"}>
                     {hasPairedKey ? "Paired" : "First Time Only"}
                   </Badge>
                 </div>
-                <div className="text-xs text-[#a39a91]">
+                <div className="text-xs text-ink-muted">
                   One-time Wireless ADB pairing code handshake
                 </div>
               </div>
             </div>
             {step2Open ? (
-              <ChevronDown className="w-4 h-4 text-[#a39a91] shrink-0" />
+              <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" />
             ) : (
-              <ChevronRight className="w-4 h-4 text-[#a39a91] shrink-0" />
+              <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
             )}
           </button>
 
           {step2Open && (
-            <div className="px-4 pb-4 pt-3 border-t border-white/[0.06] space-y-3">
+            <div className="px-4 pb-4 pt-3 border-t border-ink/[0.06] space-y-3">
               {needsPairingBanner && (
-                <div className="flex items-start gap-2 rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/30 p-2.5 text-xs text-[#FBBF24]">
+                <div className="flex items-start gap-2 rounded-xl bg-warning/10 border border-warning/30 p-2.5 text-xs text-warning">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>Your watch requested pairing before installing. Enter the pairing code below first.</span>
                 </div>
               )}
 
-              <p className="text-xs text-[#a39a91] leading-relaxed">
-                On your watch inside <strong className="text-white">Wireless debugging</strong>, tap{" "}
-                <strong className="text-white">Pair new device</strong>. Keep that screen open while pairing.
+              <p className="text-xs text-ink-muted leading-relaxed">
+                On your watch inside <strong className="text-ink">Wireless debugging</strong>, tap{" "}
+                <strong className="text-ink">Pair new device</strong>. Keep that screen open while pairing.
               </p>
 
               {pairingEndpoints.length > 0 && (
@@ -550,9 +550,9 @@ export function WearInstallerModal({
                         setPairHost(ep.host);
                         setPairPort(String(ep.port));
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 px-2.5 py-1 text-xs font-medium text-[#34D399] cursor-pointer hover:bg-[#10B981]/25"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-success/15 border border-success/30 px-2.5 py-1 text-xs font-medium text-success cursor-pointer hover:bg-success/25"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-success" />
                       Detected watch pairing at {ep.host}:{ep.port}
                     </button>
                   ))}
@@ -602,7 +602,7 @@ export function WearInstallerModal({
               </div>
 
               {pairError && (
-                <div className="rounded-xl bg-[#F43F5E]/10 border border-[#F43F5E]/30 px-3 py-2 text-xs text-[#FDA4AF]">
+                <div className="rounded-xl bg-danger/10 border border-danger/30 px-3 py-2 text-xs text-danger">
                   {pairError}
                 </div>
               )}
@@ -612,12 +612,12 @@ export function WearInstallerModal({
                   <button
                     type="button"
                     onClick={() => void handleResetPairing()}
-                    className="inline-flex items-center gap-1 text-xs text-[#a39a91] hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs text-ink-muted hover:text-ink cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" /> Reset saved pairing
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-xs text-[#867d74]">
+                  <span className="inline-flex items-center gap-1 text-xs text-ink-faint">
                     <ShieldCheck className="w-3.5 h-3.5" /> Key stays locally on this phone
                   </span>
                 )}
@@ -643,15 +643,15 @@ export function WearInstallerModal({
         {/* Step 3 — Install & Launch Watch App */}
         <section
           ref={step3Ref}
-          className="rounded-2xl bg-[#0d0c0a] border border-white/[0.07] p-4 space-y-3"
+          className="rounded-2xl bg-well border border-ink/[0.07] p-4 space-y-3"
         >
           <div className="flex items-center gap-2.5">
-            <span className="w-6 h-6 rounded-full bg-accent/20 border border-accent/40 text-xs font-semibold text-accent-soft flex items-center justify-center shrink-0">
+            <span className="w-6 h-6 rounded-full bg-ink/10 border border-ink/40 text-xs font-semibold text-ink-soft flex items-center justify-center shrink-0">
               3
             </span>
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-white">Install & Launch Watch App</div>
-              <div className="text-xs text-[#a39a91]">
+              <div className="text-sm font-semibold text-ink">Install & Launch Watch App</div>
+              <div className="text-xs text-ink-muted">
                 Use the main IP &amp; port on the Wireless debugging screen (not the pairing port)
               </div>
             </div>
@@ -673,11 +673,11 @@ export function WearInstallerModal({
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors",
                       selected
-                        ? "bg-accent/20 border-accent/50 text-white"
-                        : "bg-[#151311] border-white/[0.1] text-[#a39a91] hover:text-white"
+                        ? "bg-ink/10 border-ink/40 text-ink"
+                        : "bg-surface border-ink/[0.1] text-ink-muted hover:text-ink"
                     )}
                   >
-                    <Watch className="w-3 h-3 text-accent" />
+                    <Watch className="w-3 h-3 text-ink" />
                     {ep.host}:{ep.port}
                     <span className="text-xs opacity-70">
                       ({ep.kind === "legacy" ? "ADB" : "TLS"})
@@ -719,22 +719,22 @@ export function WearInstallerModal({
           </div>
 
           {installProgress && installProgress.phase !== "done" && (
-            <div className="rounded-xl bg-[#151311] border border-white/[0.06] p-3 space-y-2.5">
+            <div className="rounded-xl bg-surface p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-medium text-white flex items-center gap-1.5">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
+                <span className="font-medium text-ink flex items-center gap-1.5">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-ink" />
                   {installProgress.message ?? PHASE_LABELS[installProgress.phase]}
                 </span>
-                <span className="font-code text-xs text-accent-soft">
+                <span className="font-code text-xs text-ink-soft">
                   {installProgress.bytesTransferred && installProgress.totalBytes
                     ? `${formatBytes(installProgress.bytesTransferred)} / ${formatBytes(installProgress.totalBytes)}`
                     : `${installProgress.progress}%`}
                 </span>
               </div>
-              <div className="h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+              <div className="h-1.5 rounded-full bg-ink/[0.08] overflow-hidden">
                 <div
                   className={cn(
-                    "h-full bg-accent transition-all duration-150",
+                    "h-full bg-ink transition-all duration-150",
                     (installProgress.phase === "connecting" || installProgress.phase === "installing") &&
                       "animate-pulse"
                   )}
@@ -755,9 +755,9 @@ export function WearInstallerModal({
                       key={phase}
                       className={cn(
                         "truncate text-center",
-                        done && "text-[#34D399]",
-                        active && "text-white font-semibold",
-                        !done && !active && "text-[#867d74]"
+                        done && "text-success",
+                        active && "text-ink font-semibold",
+                        !done && !active && "text-ink-faint"
                       )}
                     >
                       {done ? "✓ " : ""}
@@ -776,7 +776,7 @@ export function WearInstallerModal({
           )}
 
           {installError && (
-            <div className="rounded-xl bg-[#F43F5E]/10 border border-[#F43F5E]/30 px-3 py-2 text-xs text-[#FDA4AF]">
+            <div className="rounded-xl bg-danger/10 border border-danger/30 px-3 py-2 text-xs text-danger">
               {installError}
             </div>
           )}

@@ -275,10 +275,10 @@ export function EditWorkoutModal({
               const isDistDur = ex.tracking_type === "distance_duration";
               let working = 0;
               return (
-                <div key={ex.clientId} className="rounded-2xl border border-white/[0.08] bg-[#151311] p-3 space-y-2">
+                <div key={ex.clientId} className="rounded-2xl bg-surface p-3 space-y-2">
                   <div className="flex items-center gap-1">
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold text-accent-soft">{ex.exercise_name}</div>
+                      <div className="truncate text-sm font-semibold text-ink-soft">{ex.exercise_name}</div>
                     </div>
                     <Button size="icon" variant="ghost" title="Move up" disabled={ei === 0} onClick={() => moveExercise(ei, -1)}>
                       <ChevronUp className="h-4 w-4" />
@@ -293,11 +293,11 @@ export function EditWorkoutModal({
                       <ChevronDown className="h-4 w-4" />
                     </Button>
                     <Button size="icon" variant="ghost" title="Remove exercise" onClick={() => removeExercise(ei)}>
-                      <Trash2 className="h-4 w-4 text-[#FB7185]" />
+                      <Trash2 className="h-4 w-4 text-danger" />
                     </Button>
                   </div>
 
-                  <div className="grid grid-cols-[2.25rem_1fr_1fr_2.25rem_2rem] items-center gap-1.5 px-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#8a8178]">
+                  <div className="grid grid-cols-[2.25rem_1fr_1fr_2.25rem_2rem] items-center gap-1.5 px-0.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">
                     <span className="text-center">Set</span>
                     <span className="text-center">{isDistDur ? "km" : isDuration ? "" : unit}</span>
                     <span className="text-center">{isDuration || isDistDur ? "sec" : "reps"}</span>
@@ -318,7 +318,7 @@ export function EditWorkoutModal({
                         <button
                           type="button"
                           onClick={() => setTypeSheet({ ex: ei, set: si })}
-                          className="h-10 rounded-lg bg-white/[0.06] text-sm font-bold text-white cursor-pointer"
+                          className="h-10 rounded-lg bg-ink/[0.06] text-sm font-bold text-ink cursor-pointer"
                           aria-label="Set type"
                         >
                           {badge ?? working}
@@ -376,7 +376,7 @@ export function EditWorkoutModal({
                           aria-label={s.is_completed ? "Mark not done" : "Mark done"}
                           className={cn(
                             "flex h-10 items-center justify-center rounded-lg cursor-pointer transition-colors",
-                            s.is_completed ? "bg-accent text-on-accent" : "bg-white/[0.06] text-[#8a8178]"
+                            s.is_completed ? "bg-primary text-on-primary" : "bg-ink/[0.06] text-ink-faint"
                           )}
                         >
                           <Check className="h-4 w-4" />
@@ -385,7 +385,7 @@ export function EditWorkoutModal({
                           type="button"
                           onClick={() => removeSet(ei, si)}
                           aria-label="Delete set"
-                          className="flex h-10 items-center justify-center rounded-lg text-[#FB7185] cursor-pointer hover:bg-white/[0.06]"
+                          className="flex h-10 items-center justify-center rounded-lg text-danger cursor-pointer hover:bg-ink/[0.06]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -404,8 +404,8 @@ export function EditWorkoutModal({
               <Plus className="h-4 w-4" /> Add exercise
             </Button>
 
-            <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t border-white/[0.08] bg-[#151311] px-4 py-3 sm:-mx-5 sm:px-5">
-              <div className="text-xs text-[#a39a91] tabular-nums">
+            <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t border-ink/[0.08] bg-surface px-4 py-3 sm:-mx-5 sm:px-5">
+              <div className="text-xs text-ink-muted tabular-nums">
                 {totals.sets} sets · {Math.round(formatWeight(totals.volume, unit)).toLocaleString()} {unit}
               </div>
               <div className="flex gap-2">

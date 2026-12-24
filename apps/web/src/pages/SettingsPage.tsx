@@ -538,10 +538,10 @@ export function SettingsPage({
     <div className="space-y-5">
       {visibleMenuGroups.map((group) => (
         <section key={group.title} className="space-y-2">
-          <h2 className="px-1 sm:px-0 text-lg font-bold tracking-tight text-white">
+          <h2 className="px-1 sm:px-0 text-lg font-bold tracking-tight text-ink">
             {group.title}
           </h2>
-          <div className="-mx-4 sm:mx-0 bg-[#151311] divide-y divide-white/[0.07] border-y border-white/[0.07] sm:rounded-2xl sm:border sm:border-white/[0.07] overflow-hidden">
+          <div className="-mx-4 sm:mx-0 bg-surface divide-y divide-ink/[0.07] border-y border-ink/[0.07] sm:rounded-2xl sm:border sm:border-ink/[0.07] overflow-hidden">
             {group.items.map((item) => {
               const Icon = item.icon;
               const isDesktopSelected = desktopSection === item.id;
@@ -551,30 +551,30 @@ export function SettingsPage({
                   type="button"
                   onClick={() => setActiveSection(item.id)}
                   className={cn(
-                    "w-full flex items-center gap-4 px-4 min-h-[56px] py-3.5 text-left transition-colors cursor-pointer hover:bg-white/[0.04] active:bg-white/[0.07]",
-                    isDesktopSelected && "lg:bg-accent/12"
+                    "w-full flex items-center gap-4 px-4 min-h-[56px] py-3.5 text-left transition-colors cursor-pointer hover:bg-ink/[0.04] active:bg-ink/[0.07]",
+                    isDesktopSelected && "lg:bg-ink/10"
                   )}
                 >
                   <Icon
                     className={cn(
                       "w-[21px] h-[21px] shrink-0 stroke-[1.75] transition-colors",
-                      isDesktopSelected ? "text-[#ece7e1] lg:text-accent" : "text-[#ece7e1]"
+                      isDesktopSelected ? "text-ink-soft lg:text-ink" : "text-ink-soft"
                     )}
                   />
                   <span
                     className={cn(
                       "flex-1 text-base font-medium truncate",
-                      isDesktopSelected ? "text-[#f6f3ef] lg:text-white lg:font-medium" : "text-[#f6f3ef]"
+                      isDesktopSelected ? "text-ink lg:text-ink lg:font-medium" : "text-ink"
                     )}
                   >
                     {item.label}
                   </span>
                   {item.hint && (
-                    <span className="text-xs text-[#a39a91] truncate max-w-[120px] shrink-0">
+                    <span className="text-xs text-ink-muted truncate max-w-[120px] shrink-0">
                       {item.hint}
                     </span>
                   )}
-                  <ChevronRight className="w-4 h-4 text-[#867d74] shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-ink-faint shrink-0" />
                 </button>
               );
             })}
@@ -584,17 +584,17 @@ export function SettingsPage({
 
       {/* Sign Out */}
       <div className="pt-1">
-        <div className="-mx-4 sm:mx-0 bg-[#151311] border-y border-white/[0.07] sm:rounded-2xl sm:border sm:border-white/[0.07] overflow-hidden">
+        <div className="-mx-4 sm:mx-0 bg-surface border-y border-ink/[0.07] sm:rounded-2xl sm:border sm:border-ink/[0.07] overflow-hidden">
           <button
             type="button"
             onClick={() => void renderSignOut()}
-            className="w-full flex items-center gap-4 px-4 min-h-[54px] py-3 text-left transition-colors cursor-pointer hover:bg-[#EF4444]/10 active:bg-[#EF4444]/15"
+            className="w-full flex items-center gap-4 px-4 min-h-[54px] py-3 text-left transition-colors cursor-pointer hover:bg-danger/10 active:bg-danger/15"
           >
-            <LogOut className="w-[21px] h-[21px] text-[#F87171] shrink-0 stroke-[1.75]" />
-            <span className="flex-1 text-[15px] font-medium text-[#F87171]">Sign Out</span>
+            <LogOut className="w-[21px] h-[21px] text-danger shrink-0 stroke-[1.75]" />
+            <span className="flex-1 text-sm font-medium text-danger">Sign Out</span>
           </button>
         </div>
-        <div className="text-center text-xs font-mono text-[#867d74] pt-4 pb-1">
+        <div className="text-center text-xs font-mono text-ink-faint pt-4 pb-1">
           Anvil v{APP_VERSION}
         </div>
       </div>
@@ -608,8 +608,8 @@ export function SettingsPage({
           <Card className="p-5 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-white">Profile</h2>
-                <p className="text-xs text-[#a39a91]">
+                <h2 className="text-base font-semibold text-ink">Profile</h2>
+                <p className="text-xs text-ink-muted">
                   How you appear on your workouts, profile, and social feed.
                 </p>
               </div>
@@ -658,7 +658,7 @@ export function SettingsPage({
                   <option value="male">Male</option>
                   <option value="female">Female</option>
                 </SelectNative>
-                <p className="text-xs text-[#8a8178] mt-1">Only used to calculate your lift ranks and badges.</p>
+                <p className="text-xs text-ink-faint mt-1">Only used to calculate your lift ranks and badges.</p>
               </div>
               <div className="sm:col-span-2">
                 <Label>Profile Bio</Label>
@@ -671,8 +671,8 @@ export function SettingsPage({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
-              <span className="text-xs text-[#867d74] truncate">{user?.email}</span>
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-ink/[0.06]">
+              <span className="text-xs text-ink-faint truncate">{user?.email}</span>
               <Button
                 size="sm"
                 onClick={() => saveProfileMutation.mutate()}
@@ -686,15 +686,15 @@ export function SettingsPage({
 
       case "privacy":
         return (
-          <Card className="overflow-hidden divide-y divide-white/[0.07]">
+          <Card className="overflow-hidden divide-y divide-ink/[0.07]">
             <div className="p-5 flex items-center justify-between gap-4">
               <div className="flex items-start gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent-soft flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-9 h-9 rounded-xl bg-ink/10 text-ink-soft flex items-center justify-center shrink-0 mt-0.5">
                   <Lock className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-white">Private Profile</div>
-                  <p className="text-xs text-[#a39a91] mt-0.5 leading-relaxed">
+                  <div className="text-sm font-semibold text-ink">Private Profile</div>
+                  <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
                     Default all newly logged workouts to private and hide your profile and feed posts from non-friends.
                   </p>
                 </div>
@@ -713,8 +713,8 @@ export function SettingsPage({
 
             <div className="p-5 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-white">Share my nutrition with friends</div>
-                <p className="text-xs text-[#a39a91] mt-0.5 leading-relaxed">
+                <div className="text-sm font-semibold text-ink">Share my nutrition with friends</div>
+                <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
                   Accepted friends can see what you log each day: meals, calories and macros. Off by default.
                 </p>
               </div>
@@ -730,8 +730,8 @@ export function SettingsPage({
               />
             </div>
 
-            <div className="p-5 bg-[#0d0c0a]/60 text-xs text-[#a39a91] space-y-2 leading-relaxed">
-              <div className="font-semibold text-[#ece7e1]">How privacy works on Anvil</div>
+            <div className="p-5 bg-well/60 text-xs text-ink-muted space-y-2 leading-relaxed">
+              <div className="font-semibold text-ink-soft">How privacy works on Anvil</div>
               <ul className="list-disc pl-4 space-y-1">
                 <li>You can still toggle visibility individually when finishing any workout.</li>
                 <li>Private workouts never appear in the public feed and stay visible only to you.</li>
@@ -743,11 +743,11 @@ export function SettingsPage({
 
       case "workouts":
         return (
-          <Card className="overflow-hidden divide-y divide-white/[0.07]">
+          <Card className="overflow-hidden divide-y divide-ink/[0.07]">
             <div className="p-5 flex items-center justify-between gap-4">
               <div>
-                <h2 className="text-sm font-semibold text-white">Track RPE / RIR</h2>
-                <p className="text-xs text-[#a39a91] mt-0.5">
+                <h2 className="text-sm font-semibold text-ink">Track RPE / RIR</h2>
+                <p className="text-xs text-ink-muted mt-0.5">
                   Show an effort column on every set. Off by default.
                 </p>
               </div>
@@ -759,8 +759,8 @@ export function SettingsPage({
             </div>
             <div className="p-5 space-y-3">
               <div>
-                <h2 className="text-sm font-semibold text-white">Effort Scale</h2>
-                <p className="text-xs text-[#a39a91] mt-0.5">
+                <h2 className="text-sm font-semibold text-ink">Effort Scale</h2>
+                <p className="text-xs text-ink-muted mt-0.5">
                   Choose whether sets track RPE (Rate of Perceived Exertion) or RIR (Reps in Reserve).
                 </p>
               </div>
@@ -782,8 +782,8 @@ export function SettingsPage({
 
             <div className="p-5 space-y-3">
               <div>
-                <h2 className="text-sm font-semibold text-white">Default Rest Timer</h2>
-                <p className="text-xs text-[#a39a91] mt-0.5">
+                <h2 className="text-sm font-semibold text-ink">Default Rest Timer</h2>
+                <p className="text-xs text-ink-muted mt-0.5">
                   Used for exercises without a custom rest timer set in the routine.
                 </p>
               </div>
@@ -801,8 +801,8 @@ export function SettingsPage({
                       className={cn(
                         "rounded-lg px-3 py-1.5 text-xs font-mono border cursor-pointer transition-colors",
                         active
-                          ? "bg-accent/15 border-accent/40 text-accent-soft"
-                          : "bg-[#1d1a18] border-white/[0.08] text-[#a39a91] hover:text-white"
+                          ? "bg-ink/10 border-ink/40 text-ink-soft"
+                          : "bg-raised border-ink/[0.08] text-ink-muted hover:text-ink"
                       )}
                     >
                       {sec}s
@@ -838,8 +838,8 @@ export function SettingsPage({
 
             <div className="p-5 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-white">Rest Timer Sound</div>
-                <p className="text-xs text-[#a39a91] mt-0.5">
+                <div className="text-sm font-semibold text-ink">Rest Timer Sound</div>
+                <p className="text-xs text-ink-muted mt-0.5">
                   Play an audio chime when your rest timer reaches zero.
                 </p>
               </div>
@@ -860,7 +860,7 @@ export function SettingsPage({
       case "mode":
         return (
           <Card className="p-5 space-y-3">
-            <p className="text-sm text-[#a39a91]">
+            <p className="text-sm text-ink-muted">
               Choose which parts of Anvil you see. Your data is never deleted when you switch.
             </p>
             <div className="space-y-2.5" role="radiogroup" aria-label="What I track">
@@ -878,12 +878,12 @@ export function SettingsPage({
                     className={cn(
                       "press w-full rounded-2xl border p-4 text-left cursor-pointer transition-colors",
                       selected
-                        ? "border-accent bg-accent/10"
-                        : "border-white/[0.08] bg-[#0d0c0a] hover:border-white/20"
+                        ? "border-ink/40 bg-ink/10"
+                        : "border-ink/[0.08] bg-well hover:border-ink/20"
                     )}
                   >
-                    <span className="block text-base font-semibold text-white">{m.title}</span>
-                    <span className="block text-sm text-[#a39a91]">{m.blurb}</span>
+                    <span className="block text-base font-semibold text-ink">{m.title}</span>
+                    <span className="block text-sm text-ink-muted">{m.blurb}</span>
                   </button>
                 );
               })}
@@ -896,11 +896,11 @@ export function SettingsPage({
 
       case "units":
         return (
-          <Card className="overflow-hidden divide-y divide-white/[0.07]">
+          <Card className="overflow-hidden divide-y divide-ink/[0.07]">
             <div className="p-5 space-y-2.5">
               <div>
-                <h2 className="text-sm font-semibold text-white">Weight</h2>
-                <p className="text-xs text-[#a39a91]">
+                <h2 className="text-sm font-semibold text-ink">Weight</h2>
+                <p className="text-xs text-ink-muted">
                   Applies to workouts, plates, volume totals, and body weight.
                 </p>
               </div>
@@ -919,8 +919,8 @@ export function SettingsPage({
 
             <div className="p-5 space-y-2.5">
               <div>
-                <h2 className="text-sm font-semibold text-white">Body Measurements</h2>
-                <p className="text-xs text-[#a39a91]">
+                <h2 className="text-sm font-semibold text-ink">Body Measurements</h2>
+                <p className="text-xs text-ink-muted">
                   Used for circumference and body progress tracking.
                 </p>
               </div>
@@ -939,8 +939,8 @@ export function SettingsPage({
 
             <div className="p-5 space-y-2.5">
               <div>
-                <h2 className="text-sm font-semibold text-white">Hydration</h2>
-                <p className="text-xs text-[#a39a91]">
+                <h2 className="text-sm font-semibold text-ink">Hydration</h2>
+                <p className="text-xs text-ink-muted">
                   Displayed on daily water tracking and quick-log buttons.
                 </p>
               </div>
@@ -964,8 +964,8 @@ export function SettingsPage({
           <Card className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-white">Daily Nutrition Targets</h2>
-                <p className="text-xs text-[#a39a91]">
+                <h2 className="text-base font-semibold text-ink">Daily Nutrition Targets</h2>
+                <p className="text-xs text-ink-muted">
                   {targetMode === "same"
                     ? "Using one unified calorie and macro target every day."
                     : "Training day targets apply automatically on days you complete a workout."}
@@ -999,10 +999,10 @@ export function SettingsPage({
               className="max-w-sm"
             />
 
-            <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-4 space-y-2.5">
+            <div className="rounded-xl bg-well border border-ink/[0.06] p-4 space-y-2.5">
               <div>
-                <div className="text-sm font-semibold text-white">Food database region</div>
-                <p className="text-xs text-[#a39a91] mt-0.5">
+                <div className="text-sm font-semibold text-ink">Food database region</div>
+                <p className="text-xs text-ink-muted mt-0.5">
                   Food search shows products sold in your country first, with local names. Barcodes work everywhere.
                 </p>
               </div>
@@ -1020,10 +1020,10 @@ export function SettingsPage({
               </SelectNative>
             </div>
 
-            <div className="flex items-center justify-between gap-4 rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-4">
+            <div className="flex items-center justify-between gap-4 rounded-xl bg-well border border-ink/[0.06] p-4">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-white">Add burned calories to my goal</div>
-                <p className="text-xs text-[#a39a91] mt-0.5">
+                <div className="text-sm font-semibold text-ink">Add burned calories to my goal</div>
+                <p className="text-xs text-ink-muted mt-0.5">
                   Adds today's active calories from Health Connect to your calorie target. Off by default.
                 </p>
               </div>
@@ -1046,9 +1046,9 @@ export function SettingsPage({
                 .map((g) => {
                   const realIdx = goalsDraft.findIndex((row) => row.day_type === g.day_type);
                   return (
-                    <div key={g.day_type} className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5 space-y-2.5">
+                    <div key={g.day_type} className="rounded-xl bg-well border border-ink/[0.06] p-3.5 space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-white">
+                        <span className="text-xs font-semibold text-ink">
                           {targetMode === "same" ? "Daily Target (All Days)" : `${g.day_type} Day`}
                         </span>
                         <Badge tone={g.day_type === "training" ? "blue" : g.day_type === "rest" ? "emerald" : "neutral"}>
@@ -1096,8 +1096,8 @@ export function SettingsPage({
           <Card className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-accent-soft" />
-                <h2 className="text-base font-semibold text-white">AI Meal Parser Provider</h2>
+                <Sparkles className="w-4 h-4 text-ink-soft" />
+                <h2 className="text-base font-semibold text-ink">AI Meal Parser Provider</h2>
               </div>
               <Badge tone={aiData?.effective_configured ? "emerald" : "amber"}>
                 {aiData?.effective_configured
@@ -1113,13 +1113,13 @@ export function SettingsPage({
             </div>
 
             {aiData?.is_admin && (
-              <div className="rounded-xl bg-[#0d0c0a] border border-accent/35 p-4 space-y-3">
+              <div className="rounded-xl bg-well border border-ink/40 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Shield className="w-4 h-4 text-accent" />
+                    <Shield className="w-4 h-4 text-ink" />
                     <div>
-                      <div className="text-sm font-semibold text-white">Server-Wide AI Provider (Admin)</div>
-                      <div className="text-xs text-[#a39a91]">
+                      <div className="text-sm font-semibold text-ink">Server-Wide AI Provider (Admin)</div>
+                      <div className="text-xs text-ink-muted">
                         Shared automatically with all users on this server. API keys are encrypted and never exposed to non-admins.
                       </div>
                     </div>
@@ -1202,8 +1202,8 @@ export function SettingsPage({
             {aiData?.is_admin && (
               <div className="space-y-2 pt-1">
                 <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-accent" />
-                  <div className="text-sm font-semibold text-white">Food databases (Admin)</div>
+                  <Shield className="w-4 h-4 text-ink" />
+                  <div className="text-sm font-semibold text-ink">Food databases (Admin)</div>
                 </div>
                 <FoodDatabasesCard />
                 <FoodProvidersCard />
@@ -1211,13 +1211,13 @@ export function SettingsPage({
             )}
 
             {!aiData?.is_admin && (
-              <div className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5 text-xs">
+              <div className="rounded-xl bg-well border border-ink/[0.06] p-3.5 text-xs">
                 {aiData?.server_configured ? (
                   <div className="flex items-center justify-between gap-2">
                     <div className="space-y-0.5">
-                      <div className="font-semibold text-[#34D399]">Configured by Server Admin</div>
-                      <div className="text-[#a39a91]">
-                        AI meal logging uses <span className="text-white font-mono">{aiData.server_provider}</span> ({aiData.server_model}) automatically — no personal API key required.
+                      <div className="font-semibold text-success">Configured by Server Admin</div>
+                      <div className="text-ink-muted">
+                        AI meal logging uses <span className="text-ink font-mono">{aiData.server_provider}</span> ({aiData.server_model}) automatically — no personal API key required.
                       </div>
                     </div>
                     {aiData.has_personal_override && (
@@ -1231,18 +1231,18 @@ export function SettingsPage({
                     )}
                   </div>
                 ) : (
-                  <div className="text-[#a39a91]">
+                  <div className="text-ink-muted">
                     No server-wide AI provider is configured yet. Ask your server admin to enable one, or configure your own personal key below.
                   </div>
                 )}
               </div>
             )}
 
-            <div className="border-t border-white/[0.06] pt-3">
+            <div className="border-t border-ink/[0.06] pt-3">
               <button
                 type="button"
                 onClick={() => setShowPersonalOverride((v) => !v)}
-                className="flex items-center gap-1.5 text-xs font-semibold text-[#a39a91] hover:text-white cursor-pointer"
+                className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
               >
                 {showPersonalOverride ? (
                   <ChevronDown className="w-3.5 h-3.5" />
@@ -1348,10 +1348,10 @@ export function SettingsPage({
           <Card className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-[#10B981]" />
+                <KeyRound className="w-4 h-4 text-success" />
                 <div>
-                  <h2 className="text-base font-semibold text-white">Scoped API Keys & AI Coach Access</h2>
-                  <p className="text-xs text-[#a39a91]">
+                  <h2 className="text-base font-semibold text-ink">Scoped API Keys & AI Coach Access</h2>
+                  <p className="text-xs text-ink-muted">
                     Grant external AI agents, MCP servers, or n8n workflows scoped access to your data.
                   </p>
                 </div>
@@ -1361,7 +1361,7 @@ export function SettingsPage({
                   href={resolveApiUrl("/api/docs")}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1d1a18] border border-white/10 px-3 py-1.5 text-xs font-medium text-accent-soft hover:bg-[#282421]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-raised border border-ink/10 px-3 py-1.5 text-xs font-medium text-ink-soft hover:bg-raised-hover"
                 >
                   API Docs <ExternalLink className="w-3 h-3" />
                 </a>
@@ -1369,7 +1369,7 @@ export function SettingsPage({
                   href={resolveApiUrl("/api/openapi.json")}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d0c0a] border border-white/10 px-3 py-1.5 text-xs font-mono text-[#a39a91] hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-well border border-ink/10 px-3 py-1.5 text-xs font-mono text-ink-muted hover:text-ink"
                 >
                   OpenAPI 3.1
                 </a>
@@ -1377,7 +1377,7 @@ export function SettingsPage({
             </div>
 
             <form
-              className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-4 space-y-3"
+              className="rounded-xl bg-well border border-ink/[0.06] p-4 space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!newKeyName.trim() || selectedScopes.length === 0) return;
@@ -1405,8 +1405,8 @@ export function SettingsPage({
                       onClick={() => toggleScope(scope)}
                       className={`rounded-md px-2.5 py-1 text-xs font-mono border cursor-pointer transition-colors ${
                         active
-                          ? "bg-[#10B981]/20 border-[#10B981]/40 text-[#34D399]"
-                          : "bg-[#151311] border-white/[0.08] text-[#8a8178] hover:text-white"
+                          ? "bg-success/20 border-success/40 text-success"
+                          : "bg-surface border-ink/[0.08] text-ink-faint hover:text-ink"
                       }`}
                     >
                       {scope}
@@ -1416,13 +1416,13 @@ export function SettingsPage({
               </div>
             </form>
 
-            <div className="divide-y divide-white/[0.06]">
+            <div className="divide-y divide-ink/[0.06]">
               {(keysData?.keys ?? []).map((k) => (
                 <div key={k.id} className="py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-white">{k.name}</span>
-                      <span className="font-code text-xs text-[#8a8178]">{k.key_prefix}••••</span>
+                      <span className="text-sm font-medium text-ink">{k.name}</span>
+                      <span className="font-code text-xs text-ink-faint">{k.key_prefix}••••</span>
                       {k.revoked_at && <Badge tone="rose">Revoked</Badge>}
                     </div>
                     <div className="flex flex-wrap gap-1">
@@ -1444,7 +1444,7 @@ export function SettingsPage({
                         toast("API key revoked", "info");
                       }}
                     >
-                      <Trash2 className="w-4 h-4 text-[#FB7185]" />
+                      <Trash2 className="w-4 h-4 text-danger" />
                     </Button>
                   )}
                 </div>
@@ -1464,7 +1464,7 @@ export function SettingsPage({
   return (
     <div className="space-y-4">
       {/* Mobile centered back header */}
-      <div className="lg:hidden -mx-4 -mt-3.5 px-3 h-12 bg-[#100f0d] border-b border-white/[0.07] flex items-center justify-between">
+      <div className="lg:hidden -mx-4 -mt-3.5 px-3 h-12 bg-canvas border-b border-ink/[0.07] flex items-center justify-between">
         <button
           type="button"
           onClick={() => {
@@ -1475,11 +1475,11 @@ export function SettingsPage({
             }
           }}
           aria-label={activeSection ? "Back to Settings" : "Back"}
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-[#f6f3ef] hover:bg-white/[0.08] cursor-pointer shrink-0"
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-ink hover:bg-ink/[0.08] cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-[16px] font-semibold text-white truncate px-2">
+        <h1 className="text-base font-semibold text-ink truncate px-2">
           {activeSection ? SECTION_TITLES[activeSection] : "Settings"}
         </h1>
         <div className="w-9 shrink-0" />
@@ -1510,8 +1510,8 @@ export function SettingsPage({
         maxWidth="max-w-lg"
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-2 rounded-xl bg-[#0d0c0a] border border-[#10B981]/30 p-3">
-            <code className="text-xs font-code text-[#34D399] break-all flex-1">
+          <div className="flex items-center gap-2 rounded-xl bg-well border border-success/30 p-3">
+            <code className="text-xs font-code text-success break-all flex-1">
               {revealedKey}
             </code>
             <Button
@@ -1525,7 +1525,7 @@ export function SettingsPage({
               <Copy className="w-3.5 h-3.5" />
             </Button>
           </div>
-          <pre className="rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3 text-xs font-code text-[#a39a91] overflow-x-auto">
+          <pre className="rounded-xl bg-well border border-ink/[0.06] p-3 text-xs font-code text-ink-muted overflow-x-auto">
 {`curl -H "Authorization: Bearer ${revealedKey}" \\
   ${getPublicBaseUrl()}/api/v1/workouts/analytics/summary?days=30`}
           </pre>

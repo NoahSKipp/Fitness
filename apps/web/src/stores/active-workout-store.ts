@@ -1,3 +1,4 @@
+import { findCurrentSet } from "../lib/current-set";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { SetType } from "@anvil/shared";
@@ -123,17 +124,9 @@ function serializePayload(w: Workout) {
 function buildWearPayload(state: ActiveWorkoutState): WearActiveWorkoutPayload | null {
   const w = state.workout;
   if (!w) return null;
-  let currentExerciseIndex = 0;
-  let currentSetIndex = 0;
-  outer: for (let i = 0; i < w.exercises.length; i++) {
-    for (let j = 0; j < w.exercises[i].sets.length; j++) {
-      if (!w.exercises[i].sets[j].is_completed) {
-        currentExerciseIndex = i;
-        currentSetIndex = j;
-        break outer;
-      }
-    }
-  }
+  const current = findCurrentSet(w.exercises);
+  const currentExerciseIndex = current?.exerciseIndex ?? 0;
+  const currentSetIndex = current?.setIndex ?? 0;
   const weightUnit = useAuthStore.getState().user?.weight_unit ?? "kg";
   return {
     workoutId: w.id,

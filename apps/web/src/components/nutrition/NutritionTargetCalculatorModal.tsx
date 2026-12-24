@@ -162,7 +162,7 @@ export function NutritionTargetCalculatorModal({
     >
       <div className="space-y-4 font-nutrition">
         {/* Target Mode Toggle */}
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#0d0c0a] p-1 border border-white/[0.08]">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-well p-1 border border-ink/[0.08]">
           {([
             { id: "same", label: "All Days Same" },
             { id: "split", label: "Training / Rest Split" },
@@ -173,7 +173,7 @@ export function NutritionTargetCalculatorModal({
               onClick={() => setTargetMode(m.id)}
               className={cn(
                 "py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors",
-                targetMode === m.id ? "bg-accent text-on-accent" : "text-[#a39a91] hover:text-on-accent"
+                targetMode === m.id ? "bg-primary text-on-primary" : "text-ink-muted hover:text-on-primary"
               )}
             >
               {m.label}
@@ -185,7 +185,7 @@ export function NutritionTargetCalculatorModal({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
             <Label>Sex</Label>
-            <div className="grid grid-cols-2 gap-1 h-10 bg-[#0d0c0a] border border-white/10 rounded-lg p-1">
+            <div className="grid grid-cols-2 gap-1 h-10 bg-well border border-ink/10 rounded-lg p-1">
               {(["male", "female"] as const).map((s) => (
                 <button
                   key={s}
@@ -193,7 +193,7 @@ export function NutritionTargetCalculatorModal({
                   onClick={() => setSex(s)}
                   className={cn(
                     "rounded text-xs font-semibold capitalize cursor-pointer",
-                    sex === s ? "bg-accent text-on-accent" : "text-[#a39a91]"
+                    sex === s ? "bg-primary text-on-primary" : "text-ink-muted"
                   )}
                 >
                   {s === "male" ? "M" : "F"}
@@ -227,12 +227,12 @@ export function NutritionTargetCalculatorModal({
                 className={cn(
                   "rounded-xl border p-2 text-left cursor-pointer transition-colors",
                   activity === opt.id
-                    ? "bg-accent/20 border-accent/60 text-white"
-                    : "bg-[#0d0c0a] border-white/[0.08] text-[#a39a91] hover:text-white"
+                    ? "bg-ink/10 border-ink/40 text-ink"
+                    : "bg-well border-ink/[0.08] text-ink-muted hover:text-ink"
                 )}
               >
                 <div className="text-xs font-semibold leading-tight">{opt.label}</div>
-                <div className="text-xs text-[#8a8178] mt-0.5 leading-tight">{opt.desc}</div>
+                <div className="text-xs text-ink-faint mt-0.5 leading-tight">{opt.desc}</div>
               </button>
             ))}
           </div>
@@ -242,7 +242,7 @@ export function NutritionTargetCalculatorModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <Label>Goal</Label>
-            <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0d0c0a] p-1 border border-white/[0.08]">
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-well p-1 border border-ink/[0.08]">
               {([
                 { id: "fat_loss", label: "Fat Loss" },
                 { id: "maintenance", label: "Maintain" },
@@ -254,7 +254,7 @@ export function NutritionTargetCalculatorModal({
                   onClick={() => setGoal(g.id)}
                   className={cn(
                     "py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors",
-                    goal === g.id ? "bg-accent text-on-accent" : "text-[#a39a91]"
+                    goal === g.id ? "bg-primary text-on-primary" : "text-ink-muted"
                   )}
                 >
                   {g.label}
@@ -266,7 +266,7 @@ export function NutritionTargetCalculatorModal({
           {goal !== "maintenance" && (
             <div>
               <Label>Pace</Label>
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0d0c0a] p-1 border border-white/[0.08]">
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-well p-1 border border-ink/[0.08]">
                 {(["mild", "moderate", "aggressive"] as const).map((r) => (
                   <button
                     key={r}
@@ -274,7 +274,7 @@ export function NutritionTargetCalculatorModal({
                     onClick={() => setRate(r)}
                     className={cn(
                       "py-2 text-xs font-semibold capitalize rounded-lg cursor-pointer",
-                      rate === r ? "bg-[#10B981] text-[#13100d]" : "text-[#a39a91]"
+                      rate === r ? "bg-success text-canvas" : "text-ink-muted"
                     )}
                   >
                     {r}
@@ -286,11 +286,11 @@ export function NutritionTargetCalculatorModal({
         </div>
 
         {/* Macro Ratio Controls */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-[#0d0c0a] border border-white/[0.06] p-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-well border border-ink/[0.06] p-3.5">
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-[#a39a91]">Protein</span>
-              <span className="font-mono text-[#34D399] font-semibold">{proteinPerKg} g/kg</span>
+              <span className="text-ink-muted">Protein</span>
+              <span className="font-mono text-success font-semibold">{proteinPerKg} g/kg</span>
             </div>
             <input
               type="range"
@@ -304,8 +304,8 @@ export function NutritionTargetCalculatorModal({
           </div>
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-[#a39a91]">Fat Share</span>
-              <span className="font-mono text-[#FB7185] font-semibold">{fatPct}% kcal</span>
+              <span className="text-ink-muted">Fat Share</span>
+              <span className="font-mono text-danger font-semibold">{fatPct}% kcal</span>
             </div>
             <input
               type="range"
@@ -314,12 +314,12 @@ export function NutritionTargetCalculatorModal({
               step="1"
               value={fatPct}
               onChange={(e) => setFatPct(e.target.value)}
-              className="w-full accent-[#F43F5E]"
+              className="w-full accent-danger"
             />
           </div>
           {targetMode === "split" && (
-            <div className="sm:col-span-2 pt-1 border-t border-white/[0.06] flex items-center justify-between gap-3">
-              <span className="text-xs text-[#a39a91]">Training Day Boost (+kcal)</span>
+            <div className="sm:col-span-2 pt-1 border-t border-ink/[0.06] flex items-center justify-between gap-3">
+              <span className="text-xs text-ink-muted">Training Day Boost (+kcal)</span>
               <Input
                 type="number"
                 step="50"
@@ -334,46 +334,46 @@ export function NutritionTargetCalculatorModal({
         </div>
 
         {/* Live Result Preview */}
-        <div className="rounded-2xl bg-[#0d0c0a] border border-accent/35 p-4 space-y-3">
+        <div className="rounded-2xl bg-well border border-ink/40 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs text-[#a39a91]">
-              <Flame className="w-3.5 h-3.5 text-[#F59E0B]" />
-              BMR <strong className="font-mono text-white">{result.bmr}</strong> · TDEE{" "}
-              <strong className="font-mono text-white">{result.tdee}</strong> kcal
+            <div className="flex items-center gap-1.5 text-xs text-ink-muted">
+              <Flame className="w-3.5 h-3.5 text-warning" />
+              BMR <strong className="font-mono text-ink">{result.bmr}</strong> · TDEE{" "}
+              <strong className="font-mono text-ink">{result.tdee}</strong> kcal
             </div>
             <Badge tone="blue">
               <Calculator className="w-3 h-3" /> {result.default_goal.calories_kcal} kcal / day
             </Badge>
           </div>
 
-          <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-white/[0.06]">
-            <div className="bg-[#10B981]" style={{ width: `${result.macro_pct.protein}%` }} />
-            <div className="bg-[#F59E0B]" style={{ width: `${result.macro_pct.carbs}%` }} />
-            <div className="bg-[#F43F5E]" style={{ width: `${result.macro_pct.fat}%` }} />
+          <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-ink/[0.06]">
+            <div className="bg-success" style={{ width: `${result.macro_pct.protein}%` }} />
+            <div className="bg-warning" style={{ width: `${result.macro_pct.carbs}%` }} />
+            <div className="bg-danger" style={{ width: `${result.macro_pct.fat}%` }} />
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-[#151311] p-2.5 border border-white/[0.06]">
-              <div className="text-xs text-[#34D399] font-semibold ">
+            <div className="rounded-xl bg-surface p-2.5">
+              <div className="text-xs text-success font-semibold ">
                 Protein ({result.macro_pct.protein}%)
               </div>
-              <div className="font-mono text-base font-bold text-white tabular-nums">
+              <div className="font-mono text-base font-bold text-ink tabular-nums">
                 {result.default_goal.protein_g}g
               </div>
             </div>
-            <div className="rounded-xl bg-[#151311] p-2.5 border border-white/[0.06]">
-              <div className="text-xs text-[#FBBF24] font-semibold ">
+            <div className="rounded-xl bg-surface p-2.5">
+              <div className="text-xs text-warning font-semibold ">
                 Carbs ({result.macro_pct.carbs}%)
               </div>
-              <div className="font-mono text-base font-bold text-white tabular-nums">
+              <div className="font-mono text-base font-bold text-ink tabular-nums">
                 {result.default_goal.carbs_g}g
               </div>
             </div>
-            <div className="rounded-xl bg-[#151311] p-2.5 border border-white/[0.06]">
-              <div className="text-xs text-[#FB7185] font-semibold ">
+            <div className="rounded-xl bg-surface p-2.5">
+              <div className="text-xs text-danger font-semibold ">
                 Fat ({result.macro_pct.fat}%)
               </div>
-              <div className="font-mono text-base font-bold text-white tabular-nums">
+              <div className="font-mono text-base font-bold text-ink tabular-nums">
                 {result.default_goal.fat_g}g
               </div>
             </div>
@@ -381,22 +381,22 @@ export function NutritionTargetCalculatorModal({
 
           {targetMode === "split" && (
             <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-              <div className="rounded-lg bg-accent/10 border border-accent/25 px-3 py-2 flex justify-between">
-                <span className="text-accent-soft font-semibold">Training Day</span>
-                <span className="font-mono text-white font-bold">
+              <div className="rounded-lg bg-ink/10 border border-ink/40 px-3 py-2 flex justify-between">
+                <span className="text-ink-soft font-semibold">Training Day</span>
+                <span className="font-mono text-ink font-bold">
                   {result.training_goal.calories_kcal} kcal
                 </span>
               </div>
-              <div className="rounded-lg bg-[#10B981]/10 border border-[#10B981]/25 px-3 py-2 flex justify-between">
-                <span className="text-[#6EE7B7] font-semibold">Rest Day</span>
-                <span className="font-mono text-white font-bold">
+              <div className="rounded-lg bg-success/10 border border-success/25 px-3 py-2 flex justify-between">
+                <span className="text-success font-semibold">Rest Day</span>
+                <span className="font-mono text-ink font-bold">
                   {result.rest_goal.calories_kcal} kcal
                 </span>
               </div>
             </div>
           )}
 
-          <div className="text-xs text-[#8a8178] text-center">
+          <div className="text-xs text-ink-faint text-center">
             Auto-set fiber {result.default_goal.fiber_g}g · sugar {result.default_goal.sugar_g}g · water{" "}
             {(result.default_goal.water_ml / 1000).toFixed(1)}L
           </div>

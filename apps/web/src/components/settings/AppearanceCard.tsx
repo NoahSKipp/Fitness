@@ -14,12 +14,12 @@ export function AppearanceCard() {
   return (
     <Card className="p-5 space-y-5">
       <div>
-        <h3 className="text-base font-semibold text-white">Appearance</h3>
-        <p className="text-xs text-[#a39a91] mt-0.5">Theme and accent color are saved on this device.</p>
+        <h3 className="text-base font-semibold text-ink">Appearance</h3>
+        <p className="text-xs text-ink-muted mt-0.5">Theme and accent color are saved on this device.</p>
       </div>
 
       <div className="space-y-2">
-        <div className="text-xs font-semibold text-[#a39a91]">Theme</div>
+        <div className="text-xs font-semibold text-ink-muted">Theme</div>
         <div className="grid grid-cols-3 gap-2">
           {MODES.map(({ id, label, icon: Icon }) => (
             <button
@@ -29,8 +29,8 @@ export function AppearanceCard() {
               className={cn(
                 "flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 text-xs font-semibold cursor-pointer transition-colors",
                 a.mode === id
-                  ? "border-accent bg-accent/10 text-white"
-                  : "border-white/[0.08] bg-white/[0.04] text-[#a39a91] hover:text-white"
+                  ? "border-ink/40 bg-ink/10 text-ink"
+                  : "border-ink/[0.08] bg-ink/[0.04] text-ink-muted hover:text-ink"
               )}
             >
               <Icon className="w-4.5 h-4.5" />
@@ -39,12 +39,12 @@ export function AppearanceCard() {
           ))}
         </div>
         {a.mode === "system" && (
-          <p className="text-[11px] text-[#8a8178]">Follows your phone's light or dark setting automatically.</p>
+          <p className="text-xs text-ink-faint">Follows your phone's light or dark setting automatically.</p>
         )}
       </div>
 
       <div className="space-y-2">
-        <div className="text-xs font-semibold text-[#a39a91]">Accent color</div>
+        <div className="text-xs font-semibold text-ink-muted">Accent color</div>
         <div className="flex flex-wrap gap-2.5">
           {ACCENT_PRESETS.map((p) => (
             <button
@@ -55,7 +55,7 @@ export function AppearanceCard() {
               onClick={() => setAppearance({ accent: p.color })}
               className={cn(
                 "w-9 h-9 rounded-full border-2 cursor-pointer transition-transform active:scale-90",
-                a.accent === p.color ? "border-white scale-110" : "border-transparent"
+                a.accent === p.color ? "border-ink scale-110" : "border-transparent"
               )}
               style={{ backgroundColor: p.color }}
             />
@@ -63,8 +63,8 @@ export function AppearanceCard() {
           <label
             title="Custom color"
             className={cn(
-              "relative w-9 h-9 rounded-full border-2 cursor-pointer overflow-hidden flex items-center justify-center text-[10px] font-bold text-white",
-              !isPreset ? "border-white scale-110" : "border-white/20"
+              "relative w-9 h-9 rounded-full border-2 cursor-pointer overflow-hidden flex items-center justify-center text-xs font-bold text-ink",
+              !isPreset ? "border-ink scale-110" : "border-ink/20"
             )}
             style={{
               background: isPreset
@@ -85,7 +85,7 @@ export function AppearanceCard() {
           <button
             type="button"
             onClick={() => setAppearance({ accent: DEFAULT_ACCENT })}
-            className="text-xs text-[#a39a91] hover:text-white cursor-pointer underline"
+            className="text-xs text-ink-muted hover:text-ink cursor-pointer underline"
           >
             Reset to default
           </button>
