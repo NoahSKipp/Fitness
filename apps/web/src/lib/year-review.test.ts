@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heavyThing } from "./card-kit";
+import { HEAVY_THINGS, heavyThing } from "./card-kit";
 import { dayPart, versus } from "./year-review";
 
 const hours = (at: Record<number, number>) => Array.from({ length: 24 }, (_, h) => at[h] ?? 0);
@@ -21,12 +21,13 @@ describe("year in review", () => {
 
   it("finds something about as heavy, never far off", () => {
     expect(heavyThing(100)).toBeNull();
-    expect(heavyThing(1_650_000)?.name).toBe("3 space rockets");
-    const weights = [160, 220, 500, 1200, 2300, 5500, 8000, 12000, 30000, 60000, 140000, 550000];
-    const arts = ["gorilla", "motorcycle", "horse", "car", "rhino", "elephant", "trex", "bus", "whale", "locomotive", "blueWhale", "rocket"];
-    for (let kg = 150; kg < 5_000_000; kg *= 1.07) {
+    expect(heavyThing(10_000_000)?.name).toBe("the Eiffel Tower");
+    expect(heavyThing(330_000_000)?.name).toBe("the Empire State Building");
+    for (let kg = 150; kg < 65_000_000; kg *= 1.01) {
       const t = heavyThing(kg)!;
-      expect(Math.abs(weights[arts.indexOf(t.art)] * t.count - kg) / kg).toBeLessThan(0.2);
+      expect(t.count).toBeLessThanOrEqual(3);
+      const one = HEAVY_THINGS.find((h) => h.art === t.art)!.kg;
+      expect(Math.abs(one * t.count - kg) / kg, `${Math.round(kg)} kg: ${t.name}`).toBeLessThan(0.25);
     }
   });
 });

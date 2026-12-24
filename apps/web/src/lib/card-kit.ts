@@ -140,21 +140,38 @@ export function drawPlate(ctx: CanvasRenderingContext2D, figures: HTMLImageEleme
 
 type Art = keyof typeof HEAVY_ART;
 
-/** Typical weights in kg, light to heavy. */
-const HEAVY_THINGS: Array<{ art: Art; kg: number; one: string; many: string }> = [
+/** Typical or published weights in kg, light to heavy. Close enough together that three of one lead to the next. */
+export const HEAVY_THINGS: Array<{ art: Art; kg: number; one: string; many: string }> = [
   { art: "gorilla", kg: 160, one: "a gorilla", many: "gorillas" },
   { art: "motorcycle", kg: 220, one: "a motorcycle", many: "motorcycles" },
   { art: "horse", kg: 500, one: "a horse", many: "horses" },
   { art: "car", kg: 1200, one: "a small car", many: "small cars" },
+  { art: "hippo", kg: 1500, one: "a hippo", many: "hippos" },
   { art: "rhino", kg: 2300, one: "a rhino", many: "rhinos" },
   { art: "elephant", kg: 5500, one: "an elephant", many: "elephants" },
   { art: "trex", kg: 8000, one: "a T. rex", many: "T. rexes" },
   { art: "bus", kg: 12000, one: "a city bus", many: "city buses" },
+  { art: "fireEngine", kg: 18000, one: "a fire engine", many: "fire engines" },
   { art: "whale", kg: 30000, one: "a humpback whale", many: "humpback whales" },
   { art: "locomotive", kg: 60000, one: "a steam locomotive", many: "steam locomotives" },
   { art: "blueWhale", kg: 140000, one: "a blue whale", many: "blue whales" },
+  { art: "statueOfLiberty", kg: 254000, one: "the Statue of Liberty", many: "Statues of Liberty" },
+  // At take-off with full tanks
+  { art: "jumboJet", kg: 397000, one: "a full jumbo jet", many: "full jumbo jets" },
   { art: "rocket", kg: 550000, one: "a space rocket", many: "space rockets" },
+  { art: "redeemer", kg: 635000, one: "Christ the Redeemer", many: "Christ the Redeemer statues" },
+  { art: "saturnV", kg: 2_900_000, one: "a Saturn V moon rocket", many: "Saturn V moon rockets" },
+  { art: "tokyoTower", kg: 4_000_000, one: "the Tokyo Tower", many: "Tokyo Towers" },
+  // Nobody has published a weight: estimated from its size, sandstone and hollow top
+  { art: "brandenburgGate", kg: 7_000_000, one: "the Brandenburg Gate", many: "Brandenburg Gates" },
+  { art: "eiffel", kg: 10_100_000, one: "the Eiffel Tower", many: "Eiffel Towers" },
+  { art: "pisa", kg: 14_500_000, one: "the Tower of Pisa", many: "Towers of Pisa" },
+  { art: "titanic", kg: 52_310_000, one: "the Titanic", many: "Titanics" },
+  { art: "empireState", kg: 331_000_000, one: "the Empire State Building", many: "Empire State Buildings" },
 ];
+
+/** Four or five of the same is dull; there is always something bigger. */
+const MOST = 3;
 
 export interface HeavyThing {
   art: Art;
@@ -163,14 +180,15 @@ export interface HeavyThing {
   name: string;
 }
 
-/** The closest match for a weight, at most 9 pieces so they can be drawn; null when it is too light. */
+/** The closest match for a weight, at most three of a kind before something bigger takes over; null when it is too light. */
 export function heavyThing(kg: number): HeavyThing | null {
   if (kg < 150) return null;
   const last = HEAVY_THINGS.length - 1;
   const best = HEAVY_THINGS.map((thing, i) => {
-    const count = Math.max(1, i === last ? Math.round(kg / thing.kg) : Math.min(9, Math.round(kg / thing.kg)));
-    // Fewer, bigger things read better than many small ones
-    return { thing, count, off: Math.abs(count * thing.kg - kg) / kg + Math.min(count, 9) * 0.01 };
+    const fits = Math.max(1, Math.round(kg / thing.kg));
+    const count = i === last ? fits : Math.min(MOST, fits);
+    // One big thing reads better than several small ones
+    return { thing, count, off: Math.abs(count * thing.kg - kg) / kg + Math.min(count, MOST) * 0.02 };
   }).reduce((a, b) => (b.off < a.off ? b : a));
   return { art: best.thing.art, count: best.count, name: best.count === 1 ? best.thing.one : `${best.count} ${best.thing.many}` };
 }
