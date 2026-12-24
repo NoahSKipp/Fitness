@@ -190,7 +190,7 @@ export function HeartRateDetailModal({
             {
               label: "Calories",
               value: activeCaloriesKcal ? (
-                <span className="inline-flex items-center gap-1">
+                <span className="flex items-center gap-1">
                   <Flame className="w-4 h-4 text-warning" />
                   {Math.round(activeCaloriesKcal)} kcal
                 </span>
@@ -203,7 +203,7 @@ export function HeartRateDetailModal({
           ].map((c) => (
             <div key={c.label} className="rounded-2xl border border-ink/[0.12] p-3.5">
               <div className="text-sm text-ink-soft">{c.label}</div>
-              <div className="mt-1 text-xl font-bold text-ink tabular-nums inline-flex items-center gap-1">
+              <div className="mt-1 text-xl font-bold text-ink tabular-nums flex items-center gap-1">
                 {c.label === "Avg bpm" && <Heart className="w-4 h-4 fill-heart text-heart" />}
                 {c.value}
               </div>

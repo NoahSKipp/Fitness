@@ -376,7 +376,7 @@ function WorkoutPostCard({
             {post.workout.pr_count > 0 && (
               <div>
                 <div className="text-xs text-ink-faint">Records</div>
-                <div className="inline-flex items-center gap-1 text-base font-bold text-warning tabular-nums leading-tight">
+                <div className="flex items-center gap-1 text-base font-bold text-warning tabular-nums leading-tight">
                   <Trophy className="w-4 h-4 text-warning" />
                   {post.workout.pr_count}
                 </div>
@@ -385,7 +385,7 @@ function WorkoutPostCard({
             {post.workout.avg_heart_rate_bpm ? (
               <div>
                 <div className="text-xs text-ink-faint">Avg HR</div>
-                <div className="inline-flex items-center gap-1 text-base font-bold text-heart tabular-nums leading-tight">
+                <div className="flex items-center gap-1 text-base font-bold text-heart tabular-nums leading-tight">
                   <Heart className="w-3.5 h-3.5 fill-heart text-heart" />
                   {post.workout.avg_heart_rate_bpm}
                 </div>

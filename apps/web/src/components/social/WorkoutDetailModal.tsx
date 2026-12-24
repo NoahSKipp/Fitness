@@ -101,7 +101,7 @@ export function WorkoutDetailModal({
           <Stat label="Sets">{workout.total_sets}</Stat>
           {workout.pr_count > 0 && (
             <Stat label="Records">
-              <span className="inline-flex items-center gap-1 text-warning">
+              <span className="flex items-center gap-1 text-warning">
                 <Trophy className="w-4 h-4 text-warning" />
                 {workout.pr_count}
               </span>
@@ -109,7 +109,7 @@ export function WorkoutDetailModal({
           )}
           {workout.avg_heart_rate_bpm ? (
             <Stat label="Avg HR">
-              <span className="inline-flex items-center gap-1 text-heart">
+              <span className="flex items-center gap-1 text-heart">
                 <Heart className="w-3.5 h-3.5 fill-heart text-heart" />
                 {workout.avg_heart_rate_bpm}
               </span>
@@ -117,7 +117,7 @@ export function WorkoutDetailModal({
           ) : null}
           {workout.active_calories_kcal ? (
             <Stat label="Calories">
-              <span className="inline-flex items-center gap-1 text-warning">
+              <span className="flex items-center gap-1 text-warning">
                 <Flame className="w-4 h-4" />
                 {Math.round(workout.active_calories_kcal)}
               </span>
