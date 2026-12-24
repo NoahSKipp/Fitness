@@ -110,7 +110,7 @@ export const users = pgTable(
     avatarUrl: text("avatar_url"),
     isAdmin: boolean("is_admin").notNull().default(false),
     isPrivate: boolean("is_private").notNull().default(false),
-    shareNutrition: boolean("share_nutrition").notNull().default(false),
+    shareNutrition: boolean("share_nutrition").notNull().default(true),
     dashboardLayout: jsonb("dashboard_layout").$type<Array<{ id: string; visible: boolean; size?: "half" | "full" }> | null>(),
     gyms: jsonb("gyms").$type<string[] | null>(),
     defaultGym: text("default_gym"),
@@ -777,6 +777,35 @@ export const postComments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index("post_comments_post_created_idx").on(table.postId, table.createdAt)]
+);
+
+
+/** What others did with your profile and posts. Rows vanish together with the like, comment or follow. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").notNull().$type<"follow" | "follow_request" | "follow_accepted" | "like" | "comment">(),
+    postId: uuid("post_id").references(() => workoutPosts.id, { onDelete: "cascade" }),
+    friendshipId: uuid("friendship_id").references(() => friendships.id, { onDelete: "cascade" }),
+    likeId: uuid("like_id").references(() => postLikes.id, { onDelete: "cascade" }),
+    commentId: uuid("comment_id").references(() => postComments.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("notifications_user_created_idx").on(table.userId, table.createdAt),
+    index("notifications_friendship_idx").on(table.friendshipId),
+    index("notifications_like_idx").on(table.likeId),
+    index("notifications_comment_idx").on(table.commentId),
+    index("notifications_post_idx").on(table.postId),
+  ]
 );
 
 

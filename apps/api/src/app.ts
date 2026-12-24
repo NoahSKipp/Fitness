@@ -32,6 +32,7 @@ import { metricsRoutes } from "./routes/metrics.js";
 import { analyticsRoutes } from "./routes/analytics.js";
 import { healthConnectRoutes } from "./routes/health-connect.js";
 import { socialRoutes } from "./routes/social.js";
+import { notificationRoutes } from "./routes/notifications.js";
 import { challengeRoutes } from "./routes/challenges.js";
 import { progressPhotoRoutes } from "./routes/progress-photos.js";
 import { rankRoutes } from "./routes/ranks.js";
@@ -97,6 +98,7 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
         { name: "Body Metrics", description: "Weight, body fat %, and circumference measurements" },
         { name: "Health Connect", description: "Android Health Connect daily sync & summaries" },
         { name: "Social", description: "Friends, workout feed, likes, comments & copy-routine" },
+        { name: "Notifications", description: "Follows, follow requests, likes & comments you received" },
         { name: "Analytics", description: "Muscle volume, streaks, 1RM trends & unified correlations" },
       ],
       components: {
@@ -145,6 +147,7 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
   await app.register(analyticsRoutes, { prefix: "/api/v1/analytics" });
   await app.register(healthConnectRoutes, { prefix: "/api/v1/health-connect" });
   await app.register(socialRoutes, { prefix: "/api/v1/social" });
+  await app.register(notificationRoutes, { prefix: "/api/v1/notifications" });
   await app.register(challengeRoutes, { prefix: "/api/v1/challenges" });
   await app.register(progressPhotoRoutes, { prefix: "/api/v1/progress-photos" });
   await app.register(rankRoutes, { prefix: "/api/v1/ranks" });

@@ -80,6 +80,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(HealthConnectPlugin.class);
         registerPlugin(WearSyncPlugin.class);
         registerPlugin(WorkoutNotificationPlugin.class);
+        registerPlugin(SocialNotificationsPlugin.class);
         registerPlugin(WearInstallerPlugin.class);
         registerPlugin(WidgetsPlugin.class);
         registerPlugin(ImageSharePlugin.class);

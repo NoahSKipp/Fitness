@@ -6,6 +6,7 @@ import {
   contentReports,
   exercises,
   friendships,
+  notifications,
   personalRecords,
   postComments,
   postLikes,
@@ -20,6 +21,7 @@ import {
   workoutSets,
 } from "../db/schema.js";
 import { getDb } from "../db/client.js";
+import { notify } from "../services/notifications.js";
 import { buildExerciseTimeline } from "../services/workout-telemetry.js";
 import { computeRanks } from "../services/ranks.js";
 import {
@@ -55,6 +57,23 @@ async function getAcceptedFriendIds(userId: string): Promise<string[]> {
     .from(friendships)
     .where(and(eq(friendships.status, "accepted"), eq(friendships.requesterId, userId)));
   return rows.map((r) => r.id);
+}
+
+/** The post, if this user may see it: their own, or shared with them by its visibility and the author's privacy. */
+async function findVisiblePost(postId: string, viewerId: string) {
+  const db = getDb();
+  const [row] = await db
+    .select({ post: workoutPosts, isPrivate: users.isPrivate })
+    .from(workoutPosts)
+    .innerJoin(users, eq(workoutPosts.userId, users.id))
+    .where(eq(workoutPosts.id, postId))
+    .limit(1);
+  if (!row) return null;
+  const { post, isPrivate } = row;
+  if (post.userId === viewerId) return post;
+  if (post.visibility === "private" || (await isBlockedEitherWay(viewerId, post.userId))) return null;
+  if (post.visibility === "public" && !isPrivate) return post;
+  return (await getAcceptedFriendIds(viewerId)).includes(post.userId) ? post : null;
 }
 
 async function countFollowers(userId: string): Promise<number> {
@@ -600,6 +619,25 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
     }
   );
 
+  app.get(
+    "/posts/:id",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Social"],
+        summary: "Get one workout post you are allowed to see",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.uuid() }),
+      },
+    },
+    async (request, reply) => {
+      const post = await findVisiblePost(request.params.id, request.auth.userId);
+      if (!post) return reply.code(404).send({ error: "not_found", message: "Post not found." });
+      const [enriched] = await enrichPosts([post], request.auth.userId);
+      return reply.send({ post: enriched });
+    }
+  );
+
   app.patch(
     "/posts/:id",
     {
@@ -686,11 +724,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       const me = request.auth.userId;
       const postId = request.params.id;
 
-      const [post] = await db
-        .select({ id: workoutPosts.id })
-        .from(workoutPosts)
-        .where(eq(workoutPosts.id, postId))
-        .limit(1);
+      const post = await findVisiblePost(postId, me);
       if (!post) {
         return reply.code(404).send({ error: "not_found", message: "Post not found." });
       }
@@ -710,7 +744,8 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         await db.update(postLikes).set({ reaction }).where(eq(postLikes.id, existing.id));
         liked = true;
       } else {
-        await db.insert(postLikes).values({ postId, userId: me, reaction });
+        const [like] = await db.insert(postLikes).values({ postId, userId: me, reaction }).returning({ id: postLikes.id });
+        await notify({ userId: post.userId, actorId: me, type: "like", postId, likeId: like.id }, request.log);
         liked = true;
       }
 
@@ -796,6 +831,10 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
           message: "You can't interact with this athlete.",
         });
       }
+      const post = await findVisiblePost(request.params.id, me);
+      if (!post) {
+        return reply.code(404).send({ error: "not_found", message: "Post not found." });
+      }
       const [created] = await db
         .insert(postComments)
         .values({
@@ -804,6 +843,10 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
           content: request.body.content.trim(),
         })
         .returning();
+      await notify(
+        { userId: post.userId, actorId: me, type: "comment", postId: post.id, commentId: created.id },
+        request.log
+      );
 
       const [author] = await db
         .select({
@@ -1138,6 +1181,16 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         })
         .returning();
 
+      await notify(
+        {
+          userId: targetId,
+          actorId: me,
+          type: created.status === "pending" ? "follow_request" : "follow",
+          friendshipId: created.id,
+        },
+        request.log
+      );
+
       return reply.code(201).send({ friendship_id: created.id, status: created.status });
     }
   );
@@ -1155,19 +1208,34 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request, reply) => {
       const db = getDb();
+      const mineToAnswer = and(
+        eq(friendships.id, request.params.id),
+        eq(friendships.addresseeId, request.auth.userId)
+      );
       const [updated] = await db
         .update(friendships)
         .set({ status: "accepted", updatedAt: new Date() })
-        .where(
-          and(
-            eq(friendships.id, request.params.id),
-            eq(friendships.addresseeId, request.auth.userId)
-          )
-        )
+        .where(and(mineToAnswer, eq(friendships.status, "pending")))
         .returning();
       if (!updated) {
+        const [existing] = await db.select().from(friendships).where(mineToAnswer).limit(1);
+        if (existing) return { friendship_id: existing.id, status: existing.status };
         return reply.code(404).send({ error: "not_found", message: "Friend request not found." });
       }
+      // The request is dealt with: for the owner it is now simply a new follower
+      await db
+        .update(notifications)
+        .set({ type: "follow", readAt: new Date() })
+        .where(and(eq(notifications.friendshipId, updated.id), eq(notifications.type, "follow_request")));
+      await notify(
+        {
+          userId: updated.requesterId,
+          actorId: request.auth.userId,
+          type: "follow_accepted",
+          friendshipId: updated.id,
+        },
+        request.log
+      );
       return { friendship_id: updated.id, status: updated.status };
     }
   );

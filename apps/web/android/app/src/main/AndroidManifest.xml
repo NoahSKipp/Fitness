@@ -3,6 +3,15 @@
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- Share targets offered next to the workout share card -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.snapchat.android" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.thoughtcrime.securesms" />
+        <package android:name="com.discord" />
+        <package android:name="com.facebook.orca" />
     </queries>
 
     <application

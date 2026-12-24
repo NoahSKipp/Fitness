@@ -3,6 +3,7 @@ import { apiGet, apiPatch, apiPost, getStoredToken, setStoredToken } from "../li
 import { isNativeAndroid } from "../lib/platform";
 import { AppUpdater } from "../lib/updater";
 import { clearAndroidWidgets } from "../lib/widgets";
+import { stopPhoneNotifications } from "../lib/social-notifications";
 import type { User } from "../lib/types";
 
 declare global {
@@ -249,6 +250,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       delete window.__pendingAnvilWidgetAction;
     }
     void clearAndroidWidgets();
+    stopPhoneNotifications();
     setStoredToken(null);
     set({ user: null, token: null });
   },

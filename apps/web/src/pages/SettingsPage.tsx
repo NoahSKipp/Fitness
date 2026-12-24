@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { PhoneNotificationsRow } from "../components/notifications/PhoneNotificationsRow";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -713,9 +714,9 @@ export function SettingsPage({
 
             <div className="p-5 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-ink">Share my nutrition with friends</div>
+                <div className="text-sm font-semibold text-ink">Share my nutrition with followers</div>
                 <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
-                  Accepted friends can see what you log each day: meals, calories and macros. Off by default.
+                  Everyone who follows you can see what you log each day: meals, calories and macros. With a public profile, anyone can follow you. On for new accounts.
                 </p>
               </div>
               <Toggle
@@ -723,12 +724,14 @@ export function SettingsPage({
                 onChange={(checked) =>
                   void patchPreference(
                     { share_nutrition: checked },
-                    checked ? "Friends can see your nutrition" : "Nutrition is private again"
+                    checked ? "Your followers can see your nutrition" : "Nutrition is private again"
                   )
                 }
-                ariaLabel="Share nutrition with friends"
+                ariaLabel="Share nutrition with followers"
               />
             </div>
+
+            <PhoneNotificationsRow className="p-5" />
 
             <div className="p-5 bg-well/60 text-xs text-ink-muted space-y-2 leading-relaxed">
               <div className="font-semibold text-ink-soft">How privacy works on Anvil</div>

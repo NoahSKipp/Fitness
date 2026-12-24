@@ -27,6 +27,8 @@ import {
 import { syncRoutinesCatalogToWear } from "./lib/wear-sync";
 import { AUTO_SYNC_PERIOD_MS, autoSyncHealth, syncHealthConnect } from "./lib/health-sync";
 import { AppShell, type NavTab } from "./components/layout/AppShell";
+import { NotificationsModal, useUnreadNotifications } from "./components/notifications/NotificationsModal";
+import { startPhoneNotifications } from "./lib/social-notifications";
 import { initWorkoutNotification } from "./lib/workout-notification";
 import { QuickActionSheet, type QuickActionType } from "./components/layout/QuickActionSheet";
 import { Button, Input, Label, Modal, ToastProvider, cn, useToast } from "./components/ui/primitives";
@@ -35,7 +37,7 @@ import { AuthPage } from "./pages/AuthPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { NutritionPage } from "./pages/NutritionPage";
 import { WorkoutPage } from "./pages/WorkoutPage";
-import { SocialPage } from "./pages/SocialPage";
+import { SocialPage, type SocialTarget } from "./pages/SocialPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { SettingsPage, type SettingsSectionId } from "./pages/SettingsPage";
 import { ActiveWorkoutSheet } from "./components/workout/ActiveWorkoutSheet";
@@ -73,6 +75,10 @@ function AnvilApp() {
   const [detailExerciseId, setDetailExerciseId] = useState<string | null>(null);
   const [detailFood, setDetailFood] = useState<FoodItem | null>(null);
   const [quickActionOpen, setQuickActionOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [socialTarget, setSocialTarget] = useState<SocialTarget | null>(null);
+  const clearSocialTarget = useCallback(() => setSocialTarget(null), []);
+  const unreadNotifications = useUnreadNotifications(Boolean(user) && modeFlagsNow.workouts);
   const [dashboardCustomizing, setDashboardCustomizing] = useState(false);
   const [syncingHealth, setSyncingHealth] = useState(false);
 
@@ -262,6 +268,8 @@ function AnvilApp() {
         navigateTab("workout");
       } else if (action === "open_nutrition") {
         navigateTab("nutrition");
+      } else if (action === "open_notifications") {
+        setNotificationsOpen(true);
       } else if (action === "quick_food") {
         navigateTab("nutrition");
         setFoodSearchOpen(true);
@@ -347,6 +355,17 @@ function AnvilApp() {
     if (!user) return;
     return initWorkoutNotification();
   }, [user]);
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId && modeFlagsNow.workouts) startPhoneNotifications();
+  }, [userId, modeFlagsNow.workouts]);
+
+  const openSocialTarget = (target: SocialTarget) => {
+    setNotificationsOpen(false);
+    setSocialTarget(target);
+    navigateTab("social");
+  };
 
   const handleManualHealthSync = async () => {
     if (!isNativeAndroid()) {
@@ -547,6 +566,8 @@ function AnvilApp() {
         activeTab={activeTab}
         onTabChange={navigateTab}
         onOpenQuickActions={() => setQuickActionOpen(true)}
+        onOpenNotifications={() => setNotificationsOpen(true)}
+        unreadNotifications={unreadNotifications}
         onOpenUpdateSettings={() => openSettingsSection("updates")}
         headerAction={
           activeTab === "dashboard" || activeTab === "nutrition" ? (
@@ -595,7 +616,7 @@ function AnvilApp() {
             onBuilderSignalConsumed={() => setOpenRoutineBuilderSignal(0)}
           />
         )}
-        {activeTab === "social" && <SocialPage />}
+        {activeTab === "social" && <SocialPage target={socialTarget} onTargetConsumed={clearSocialTarget} />}
         {activeTab === "analytics" && <AnalyticsPage />}
         {activeTab === "settings" && (
           <SettingsPage
@@ -604,6 +625,13 @@ function AnvilApp() {
           />
         )}
       </AppShell>
+
+      <NotificationsModal
+        open={notificationsOpen}
+        onOpenChange={setNotificationsOpen}
+        onOpenPost={(postId) => openSocialTarget({ postId })}
+        onOpenProfile={(profileId) => openSocialTarget({ profileId })}
+      />
 
       <QuickActionSheet
         open={quickActionOpen}

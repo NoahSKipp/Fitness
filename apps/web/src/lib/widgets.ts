@@ -9,7 +9,8 @@ export type AndroidWidgetAction =
   | "open_workout"
   | "open_nutrition"
   | "start_workout"
-  | "quick_food";
+  | "quick_food"
+  | "open_notifications";
 
 export interface AndroidWidgetStatus {
   pinSupported: boolean;
@@ -187,6 +188,7 @@ function isValidAction(val: string): val is AndroidWidgetAction {
     val === "open_workout" ||
     val === "open_nutrition" ||
     val === "start_workout" ||
-    val === "quick_food"
+    val === "quick_food" ||
+    val === "open_notifications"
   );
 }

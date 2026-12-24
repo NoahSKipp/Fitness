@@ -36,6 +36,7 @@ import type {
   SocialUser,
   Workout,
 } from "../lib/types";
+import { timeAgo } from "../lib/time-ago";
 import { useAuthStore } from "../stores/auth-store";
 import type { RankTier } from "@anvil/shared";
 import { RanksCard } from "../components/social/RanksCard";
@@ -72,18 +73,6 @@ import {
   type ReportTarget,
 } from "../components/social/SafetyDialog";
 
-function timeAgo(iso: string): string {
-  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (diffSec < 60) return "just now";
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDays = Math.floor(diffHr / 24);
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return new Date(iso).toLocaleDateString();
-}
-
 function WorkoutPostCard({
   post,
   currentUserId,
@@ -91,8 +80,10 @@ function WorkoutPostCard({
   onOpenProfile,
   onRefresh,
   onReport,
+  startWithComments = false,
 }: {
   post: SocialPost;
+  startWithComments?: boolean;
   currentUserId: string;
   weightUnit: "kg" | "lb";
   onOpenProfile: (userId: string) => void;
@@ -101,7 +92,7 @@ function WorkoutPostCard({
 }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(startWithComments);
   const [commentText, setCommentText] = useState("");
   const [liking, setLiking] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -596,7 +587,16 @@ function WorkoutPostCard({
   );
 }
 
-export function SocialPage() {
+/** What a tapped notification leads to. */
+export type SocialTarget = { postId: string } | { profileId: string };
+
+export function SocialPage({
+  target = null,
+  onTargetConsumed,
+}: {
+  target?: SocialTarget | null;
+  onTargetConsumed?: () => void;
+}) {
   const user = useAuthStore((s) => s.user);
   const updatePreferences = useAuthStore((s) => s.updatePreferences);
   const weightUnit = user?.weight_unit ?? "kg";
@@ -608,6 +608,21 @@ export function SocialPage() {
   const [feedScope, setFeedScope] = useState<"friends" | "all" | "mine">("friends");
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [openPostId, setOpenPostId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!target) return;
+    if ("postId" in target) setOpenPostId(target.postId);
+    else setSelectedProfileId(target.profileId);
+    onTargetConsumed?.();
+  }, [target, onTargetConsumed]);
+
+  const { data: openPost, isError: openPostMissing } = useQuery({
+    queryKey: ["social-post", openPostId],
+    queryFn: () => apiGet<{ post: SocialPost }>(`/api/v1/social/posts/${openPostId}`),
+    enabled: Boolean(openPostId),
+    retry: false,
+  });
 
   // Friends search
   const [searchQuery, setSearchQuery] = useState("");
@@ -675,6 +690,7 @@ export function SocialPage() {
   const refreshSocial = () => {
     queryClient.invalidateQueries({ queryKey: ["social-feed"] });
     queryClient.invalidateQueries({ queryKey: ["social-friends"] });
+    queryClient.invalidateQueries({ queryKey: ["social-post"] });
     if (selectedProfileId) {
       queryClient.invalidateQueries({ queryKey: ["social-profile", selectedProfileId] });
     }
@@ -1209,6 +1225,28 @@ export function SocialPage() {
       />
 
       {/* FRIEND PROFILE MODAL */}
+      <Modal open={openPostId !== null} onOpenChange={(o) => !o && setOpenPostId(null)} title="Workout" fullScreenMobile>
+        {openPostMissing ? (
+          <p className="py-10 text-center text-sm text-ink-muted">This workout post is no longer available.</p>
+        ) : openPost ? (
+          <WorkoutPostCard
+            key={openPost.post.id}
+            post={openPost.post}
+            currentUserId={user?.id ?? ""}
+            weightUnit={weightUnit}
+            startWithComments
+            onOpenProfile={(id) => {
+              setOpenPostId(null);
+              setSelectedProfileId(id);
+            }}
+            onRefresh={refreshSocial}
+            onReport={setReportTarget}
+          />
+        ) : (
+          <p className="py-10 text-center text-sm text-ink-muted">Loading...</p>
+        )}
+      </Modal>
+
       <Modal
         open={Boolean(selectedProfileId)}
         onOpenChange={(o) => !o && setSelectedProfileId(null)}

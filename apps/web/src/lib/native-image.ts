@@ -1,7 +1,16 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
+export interface ShareTarget {
+  /** Android package name. */
+  id: string;
+  label: string;
+  /** The app's own icon as a data URL. */
+  icon: string;
+}
+
 interface ImageSharePlugin {
-  share(opts: { base64: string; filename: string; text?: string }): Promise<{ ok: boolean }>;
+  share(opts: { base64: string; filename: string; text?: string; target?: string }): Promise<{ ok: boolean }>;
+  targets(): Promise<{ apps: ShareTarget[] }>;
   save(opts: { base64: string; filename: string }): Promise<{ ok: boolean; location?: string }>;
 }
 
@@ -16,8 +25,19 @@ async function toBase64(blob: Blob): Promise<string> {
   return btoa(s);
 }
 
-export async function nativeShareImage(blob: Blob, filename: string, text: string): Promise<void> {
-  await Native.share({ base64: await toBase64(blob), filename, text });
+/** Installed apps such as WhatsApp or Snapchat that can take the card directly. */
+export async function shareTargets(): Promise<ShareTarget[]> {
+  if (!hasNativeImageShare()) return [];
+  try {
+    return (await Native.targets()).apps ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/** Opens the given app, or Android's share sheet when there is no target. */
+export async function nativeShareImage(blob: Blob, filename: string, text: string, target?: string): Promise<void> {
+  await Native.share({ base64: await toBase64(blob), filename, text, ...(target ? { target } : {}) });
 }
 
 /** Saves into the gallery (Pictures/Anvil). Resolves with where it went. */

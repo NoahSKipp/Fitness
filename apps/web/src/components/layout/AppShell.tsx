@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   Activity,
   BarChart3,
+  Bell,
   Download,
   Dumbbell,
   LayoutDashboard,
@@ -93,6 +94,8 @@ export function AppShell({
   activeTab,
   onTabChange,
   onOpenQuickActions,
+  onOpenNotifications,
+  unreadNotifications,
   onOpenUpdateSettings,
   headerAction,
   children,
@@ -100,6 +103,8 @@ export function AppShell({
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
   onOpenQuickActions: () => void;
+  onOpenNotifications: () => void;
+  unreadNotifications: number;
   onOpenUpdateSettings?: () => void;
   headerAction?: React.ReactNode;
   children: React.ReactNode;
@@ -169,6 +174,13 @@ export function AppShell({
     ? workout.exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.is_completed).length, 0)
     : 0;
 
+  const unreadBadge = unreadNotifications > 0 && (
+    <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-on-accent tabular-nums">
+      {unreadNotifications > 99 ? "99+" : unreadNotifications}
+    </span>
+  );
+  const bellLabel = unreadNotifications > 0 ? `Notifications, ${unreadNotifications} new` : "Notifications";
+
   const renderMobileNavBtn = (
     id: NavTab,
     label: string,
@@ -233,6 +245,18 @@ export function AppShell({
               </button>
             );
           })}
+          {flags.workouts && (
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              aria-label={bellLabel}
+              className="w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink-muted hover:text-ink hover:bg-ink/[0.05] transition-all cursor-pointer"
+            >
+              <Bell className="w-4 h-4 text-ink-faint" />
+              Notifications
+              <span className="ml-auto">{unreadBadge}</span>
+            </button>
+          )}
         </nav>
 
         {workout && !sheetOpen && (
@@ -296,6 +320,17 @@ export function AppShell({
 
           <div className="flex items-center gap-1">
             {headerAction}
+            {flags.workouts && (
+              <button
+                type="button"
+                onClick={onOpenNotifications}
+                aria-label={bellLabel}
+                className="relative w-9 h-9 rounded-xl flex items-center justify-center text-ink-muted hover:text-ink hover:bg-ink/[0.06] transition-colors cursor-pointer"
+              >
+                <Bell className="w-[18px] h-[18px]" />
+                {unreadBadge && <span className="absolute right-0 top-0">{unreadBadge}</span>}
+              </button>
+            )}
             {flags.workouts && <button
               type="button"
               onClick={() => onTabChange("analytics")}

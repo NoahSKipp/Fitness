@@ -87,6 +87,7 @@ object WidgetDataStore {
     const val ACTION_OPEN_NUTRITION = "open_nutrition"
     const val ACTION_START_WORKOUT = "start_workout"
     const val ACTION_QUICK_FOOD = "quick_food"
+    const val ACTION_OPEN_NOTIFICATIONS = "open_notifications"
 
     fun load(context: Context): WidgetSnapshot {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

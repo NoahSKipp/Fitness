@@ -498,6 +498,19 @@ export interface SocialPost {
   recent_comments: SocialComment[];
 }
 
+export interface AppNotification {
+  id: string;
+  type: "follow" | "follow_request" | "follow_accepted" | "like" | "comment";
+  created_at: string;
+  read: boolean;
+  friendship_id: string | null;
+  post: { id: string; title: string } | null;
+  comment: string | null;
+  /** Whether you follow this person. */
+  following: "accepted" | "pending" | null;
+  actor: { id: string; display_name: string; username: string | null; avatar_url: string | null };
+}
+
 export interface SocialFriendEntry {
   friendship_id: string;
   user: SocialUser;

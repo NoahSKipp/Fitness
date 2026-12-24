@@ -34,9 +34,10 @@ async function reg(tag: string) {
 }
 
 describe("friends' nutrition", () => {
-  it("is hidden until the friend opts in and friendship is accepted", async () => {
+  it("is shared with followers by default, and hidden once switched off", async () => {
     const a = await reg("a");
     const b = await reg("b");
+    expect((await app.inject({ method: "GET", url: "/api/v1/auth/me", headers: b.auth })).json().user.share_nutrition).toBe(true);
     await getDb().insert(friendships).values({ requesterId: a.id, addresseeId: b.id, status: "accepted" });
 
     await app.inject({
@@ -55,6 +56,7 @@ describe("friends' nutrition", () => {
       },
     });
 
+    await app.inject({ method: "PATCH", url: "/api/v1/auth/me", headers: b.auth, payload: { share_nutrition: false } });
     const denied = await app.inject({ method: "GET", url: `/api/v1/nutrition/friends/${b.id}`, headers: a.auth });
     expect(denied.statusCode).toBe(403);
     expect((await app.inject({ method: "GET", url: "/api/v1/nutrition/friends", headers: a.auth })).json().friends).toHaveLength(0);
