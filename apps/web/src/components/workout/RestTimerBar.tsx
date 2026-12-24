@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { formatDuration, formatWeight } from "@anvil/shared";
+import { formatDuration } from "@anvil/shared";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
+import { loadView, useExerciseLoads } from "../../lib/exercise-load";
 import { findCurrentSet } from "../../lib/current-set";
 import { playRestCompleteAlert } from "../../lib/audio";
 import { Button } from "../ui/primitives";
@@ -32,6 +33,8 @@ export function RestTimerBar() {
     return () => clearInterval(id);
   }, [restTimer, soundEnabled, clearRestTimer]);
 
+  const loads = useExerciseLoads();
+
   if (!restTimer) return null;
 
   const cur = workout ? findCurrentSet(workout.exercises) : null;
@@ -40,8 +43,9 @@ export function RestTimerBar() {
   const ghost = ex && cur ? ex.previous_sets[cur.setIndex] : null;
   const kg = set?.weight_kg ?? ghost?.weight_kg ?? null;
   const reps = set?.reps ?? ghost?.reps ?? null;
-  const next = ex
-    ? `Next: ${ex.exercise_name}${kg !== null && reps !== null ? `, ${formatWeight(kg, unit)} ${unit} × ${reps}` : ""}`
+  const load = ex ? loadView(loads[ex.exercise_id], ex.equipment, unit) : null;
+  const next = ex && load
+    ? `Next: ${ex.exercise_name}${kg !== null && reps !== null ? `, ${load.adds ? "+" : ""}${load.show(kg)} ${unit} × ${reps}` : ""}`
     : null;
 
   const pct = Math.max(0, Math.min(100, (remaining / Math.max(1, restTimer.totalSeconds)) * 100));

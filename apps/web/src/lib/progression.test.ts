@@ -28,6 +28,13 @@ describe("progression engine", () => {
     expect(s.reps).toBeLessThanOrEqual(8);
   });
 
+  it("counts steps from a machine's own weight", () => {
+    const s = suggestProgression({ ...base, base: 46, sessions: [session(3, [[166, 8, 8], [166, 8, 8.5]])] })!;
+    expect(s.action).toBe("increase");
+    expect(Number.isInteger((s.weight - 46) / 2.5)).toBe(true);
+    expect(s.weight).toBeGreaterThan(166);
+  });
+
   it("adds a rep at the same load when inside the range", () => {
     const s = suggestProgression({ ...base, sessions: [session(3, [[100, 7, 8], [100, 6, 8.5], [100, 6, 9]])] })!;
     expect(s.action).toBe("add_reps");

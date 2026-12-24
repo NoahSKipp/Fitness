@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, asc, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   CreateExerciseSchema,
@@ -11,10 +11,15 @@ import {
   brzycki1RM,
   epley1RM,
 } from "@anvil/shared";
-import { getDb } from "../db/client.js";
+import { getDb, type Database } from "../db/client.js";
+import { calcSetMetrics, recalculatePersonalRecordsForExercises } from "../services/pr-engine.js";
 import {
   exercises,
   personalRecords,
+  routineExercises,
+  routineSets,
+  routines,
+  userExerciseLoads,
   userExerciseNotes,
   workoutExercises,
   workoutSets,
@@ -106,6 +111,133 @@ export const exercisesRoutes: FastifyPluginAsync = async (fastify) => {
           set: { note, updatedAt: new Date() },
         });
       return { exercise_id: id, note };
+    }
+  );
+
+  app.get(
+    "/loads",
+    {
+      preHandler: [app.authenticate(["workouts:read"])],
+      schema: { tags: ["Exercises"], summary: "Your saved starting weights per exercise", security: [{ bearerAuth: [] }] },
+    },
+    async (request) => {
+      const rows = await getDb()
+        .select()
+        .from(userExerciseLoads)
+        .where(eq(userExerciseLoads.userId, request.auth.userId));
+      return {
+        loads: Object.fromEntries(
+          rows.map((r) => [r.exerciseId, { start_weight_kg: r.startWeightKg, plate_sides: r.plateSides }])
+        ),
+      };
+    }
+  );
+
+  app.put(
+    "/:id/load",
+    {
+      preHandler: [app.authenticate(["workouts:write"])],
+      schema: {
+        tags: ["Exercises"],
+        summary: "Set or clear what a machine or bar weighs before anything is added",
+        description:
+          "Logged weights are always totals. With shift_past, the change in starting weight is also applied to this exercise in your completed workouts and routines, and records are recalculated.",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.string().uuid() }),
+        body: z.object({
+          start_weight_kg: z.number().min(0).max(1000),
+          plate_sides: z.number().int().min(0).max(2).default(0),
+          shift_past: z.boolean().default(false),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const { id } = request.params;
+      const userId = request.auth.userId;
+      const { plate_sides, shift_past } = request.body;
+      const start = Math.round(request.body.start_weight_kg * 1000) / 1000;
+      const [ex] = await db
+        .select({ id: exercises.id, trackingType: exercises.trackingType })
+        .from(exercises)
+        .where(and(eq(exercises.id, id), or(isNull(exercises.userId), eq(exercises.userId, userId))))
+        .limit(1);
+      if (!ex) return reply.status(404).send({ error: "not_found", message: "Exercise not found" });
+
+      const shifted = await db.transaction(async (tx) => {
+        // One change at a time per user and exercise, so a repeated request cannot shift twice.
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`${userId}:${id}`}))`);
+        const mine = and(eq(userExerciseLoads.userId, userId), eq(userExerciseLoads.exerciseId, id));
+        const [old] = await tx.select().from(userExerciseLoads).where(mine).limit(1);
+        const delta = Math.round((start - (old?.startWeightKg ?? 0)) * 1000) / 1000;
+
+        if (start === 0 && plate_sides === 0) {
+          await tx.delete(userExerciseLoads).where(mine);
+        } else {
+          await tx
+            .insert(userExerciseLoads)
+            .values({ userId, exerciseId: id, startWeightKg: start, plateSides: plate_sides })
+            .onConflictDoUpdate({
+              target: [userExerciseLoads.userId, userExerciseLoads.exerciseId],
+              set: { startWeightKg: start, plateSides: plate_sides, updatedAt: new Date() },
+            });
+        }
+        if (!shift_past || delta === 0) return 0;
+
+        const move = (kg: number) => Math.max(0, Math.round((kg + delta) * 1000) / 1000);
+        const sets = await tx
+          .select({
+            id: workoutSets.id,
+            workoutId: workouts.id,
+            weightKg: workoutSets.weightKg,
+            reps: workoutSets.reps,
+            setType: workoutSets.setType,
+            isCompleted: workoutSets.isCompleted,
+          })
+          .from(workoutSets)
+          .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+          .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+          .where(
+            and(
+              eq(workouts.userId, userId),
+              eq(workouts.status, "completed"),
+              eq(workoutExercises.exerciseId, id),
+              isNotNull(workoutSets.weightKg)
+            )
+          );
+        for (const s of sets) {
+          const weightKg = move(s.weightKg as number);
+          await tx
+            .update(workoutSets)
+            .set({ weightKg, ...calcSetMetrics(weightKg, s.reps, s.setType, s.isCompleted, ex.trackingType) })
+            .where(eq(workoutSets.id, s.id));
+        }
+        const workoutIds = [...new Set(sets.map((s) => s.workoutId))];
+        if (workoutIds.length > 0) {
+          await tx
+            .update(workouts)
+            .set({
+              totalVolumeKg: sql`(select coalesce(sum(${workoutSets.setVolumeKg}), 0) from ${workoutSets}
+                inner join ${workoutExercises} on ${workoutSets.workoutExerciseId} = ${workoutExercises.id}
+                where ${workoutExercises.workoutId} = "workouts"."id" and ${workoutSets.isCompleted} and ${workoutSets.setType} <> 'warmup')`,
+            })
+            .where(inArray(workouts.id, workoutIds));
+        }
+
+        const planned = await tx
+          .select({ id: routineSets.id, weightKg: routineSets.targetWeightKg })
+          .from(routineSets)
+          .innerJoin(routineExercises, eq(routineSets.routineExerciseId, routineExercises.id))
+          .innerJoin(routines, eq(routineExercises.routineId, routines.id))
+          .where(and(eq(routines.userId, userId), eq(routineExercises.exerciseId, id), isNotNull(routineSets.targetWeightKg)));
+        for (const p of planned) {
+          await tx.update(routineSets).set({ targetWeightKg: move(p.weightKg as number) }).where(eq(routineSets.id, p.id));
+        }
+
+        if (sets.length > 0) await recalculatePersonalRecordsForExercises(tx as unknown as Database, userId, [id]);
+        return sets.length;
+      });
+      return { exercise_id: id, start_weight_kg: start, plate_sides, sets_shifted: shifted };
     }
   );
 

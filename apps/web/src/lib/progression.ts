@@ -110,9 +110,13 @@ export function suggestProgression(opts: {
   unit: "kg" | "lb";
   repRange: { min: number; max: number };
   step: number;
+  /** Fixed weight of the machine; steps are counted from here, so the suggestion can be loaded. */
+  base?: number;
   now?: number;
 }): ProgressionSuggestion | null {
   const { unit, repRange, step } = opts;
+  const base = opts.base ?? 0;
+  const snap = (w: number) => base + Math.max(0, roundToStep(w - base, step));
   const toUnit = (kg: number) => (unit === "lb" ? kg * LB_PER_KG : kg);
   const toKg = (v: number) => (unit === "lb" ? v / LB_PER_KG : v);
   const hist = summarise(opts.sessions, toUnit); // newest first
@@ -162,7 +166,7 @@ export function suggestProgression(opts: {
 
   if (status === "regressing" || (missed && prevMissed)) {
     action = "deload";
-    weight = Math.max(step, roundToStep(topW * 0.9, step));
+    weight = Math.max(step, snap(topW * 0.9));
     reps = Math.min(repRange.max, Math.max(repRange.min, repsAtWeight(last.e1rm, weight)));
     reasons.push(
       missed && prevMissed
@@ -195,12 +199,12 @@ export function suggestProgression(opts: {
 
   if (daysSince > 21 && action !== "deload") {
     const factor = daysSince > 42 ? 0.9 : 0.95;
-    weight = Math.max(step, roundToStep(weight * factor, step));
+    weight = Math.max(step, snap(weight * factor));
     reasons.unshift(`It has been ${Math.round(daysSince)} days since you trained this, so the start load is reduced ${Math.round((1 - factor) * 100)} %.`);
     reps = Math.min(repRange.max, Math.max(repRange.min, repsAtWeight(last.e1rm, weight)));
   }
 
-  weight = roundToStep(weight, step);
+  weight = snap(weight);
   const rpeCount = hist.slice(0, 3).filter((h) => h.working.some((x) => x.rpe !== null)).length;
   const confidence: ProgressionSuggestion["confidence"] = hist.length >= 3 && rpeCount >= 2 ? "high" : hist.length >= 2 ? "medium" : "low";
   if (rpes.length === 0) reasons.push("No RPE was logged, so 2 reps in reserve is assumed; logging RPE sharpens these suggestions.");

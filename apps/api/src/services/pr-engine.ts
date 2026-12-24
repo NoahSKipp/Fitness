@@ -293,6 +293,30 @@ export async function detectAndSavePersonalRecords(
   return inserted;
 }
 
+/** Volume and estimated 1RM stored with a logged set. */
+export function calcSetMetrics(
+  weightKg: number | null | undefined,
+  reps: number | null | undefined,
+  setType: string,
+  isCompleted: boolean,
+  trackingType: string
+) {
+  const vol = computeSetVolume(weightKg, reps, trackingType);
+  const est =
+    isCompleted &&
+    setType !== "warmup" &&
+    weightKg &&
+    reps &&
+    trackingType !== "duration" &&
+    trackingType !== "distance_duration"
+      ? epley1RM(weightKg, reps)
+      : null;
+  return {
+    setVolumeKg: vol > 0 ? vol : null,
+    estimated1rmKg: est && est > 0 ? est : null,
+  };
+}
+
 /**
  * Replays all completed workouts chronologically (start_time ASC) for the given exercises
  * to rebuild accurate historical PR records after bulk CSV imports or workout deletions.

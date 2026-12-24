@@ -82,6 +82,8 @@ interface ActiveWorkoutState {
   restoreSet: (exerciseIndex: number, setIndex: number, restored: WorkoutSet) => void;
   updateSet: (exerciseIndex: number, setIndex: number, patch: Partial<WorkoutSet>) => void;
   toggleSetComplete: (exerciseIndex: number, setIndex: number, autoRest?: boolean) => void;
+  /** Moves every weight of an exercise after its starting weight changed. */
+  shiftExerciseWeights: (exerciseId: string, deltaKg: number) => void;
   startRestTimer: (seconds: number, exerciseName: string) => void;
   adjustRestTimer: (deltaSeconds: number) => void;
   clearRestTimer: () => void;
@@ -599,6 +601,20 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
           };
         }
         set(update);
+        scheduleServerSync(get, set);
+      },
+
+      shiftExerciseWeights: (exerciseId, deltaKg) => {
+        const w = get().workout;
+        if (!w) return;
+        const move = <T extends { weight_kg: number | null }>(s: T): T =>
+          s.weight_kg === null ? s : { ...s, weight_kg: Math.max(0, Math.round((s.weight_kg + deltaKg) * 1000) / 1000) };
+        const exercises = w.exercises.map((ex) =>
+          ex.exercise_id === exerciseId
+            ? { ...ex, sets: ex.sets.map(move), previous_sets: ex.previous_sets.map(move) }
+            : ex
+        );
+        set({ workout: { ...w, exercises } });
         scheduleServerSync(get, set);
       },
 

@@ -304,8 +304,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={item.id}
             className={cn(
               "pointer-events-auto animate-slide-down flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold shadow-xl border ",
-              item.tone === "success" && "bg-raised/95 border-success/30 text-success",
-              item.tone === "error" && "bg-danger-well/95 border-danger/35 text-danger",
+              item.tone === "success" && "bg-raised border-success/30 text-success",
+              item.tone === "error" && "bg-danger-well border-danger/35 text-danger",
               item.tone === "info" && "bg-surface border-ink/15 text-ink"
             )}
           >

@@ -18,6 +18,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  Weight,
   NotebookPen,
   Minus,
   AlarmClock,
@@ -90,6 +91,8 @@ import { HeartRateTimelineChart } from "./HeartRateTimelineChart";
 import { ProgressionChip } from "./ProgressionChip";
 import { MiniMuscleSilhouette, MuscleMap } from "./MuscleMap";
 import { LoadedBar } from "./LoadedBar";
+import { StartingWeightModal } from "./StartingWeightModal";
+import { isBar, loadView, useExerciseLoads } from "../../lib/exercise-load";
 import { findCurrentSet } from "../../lib/current-set";
 import { PlateCalculatorModal } from "./PlateCalculatorModal";
 import { PrCelebrationHost, usePrCelebration } from "./PrCelebration";
@@ -315,6 +318,9 @@ function SortableActiveExercise({
   } = useActiveWorkoutStore();
 
   const { toast } = useToast();
+  const savedLoad = useExerciseLoads()[ex.exercise_id];
+  const load = loadView(ex.tracking_type === "weight_reps" ? savedLoad : undefined, ex.equipment, unit);
+  const [loadOpen, setLoadOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [restOpen, setRestOpen] = useState(false);
   const [typeSheetFor, setTypeSheetFor] = useState<number | null>(null);
@@ -335,6 +341,10 @@ function SortableActiveExercise({
   const handleToggleComplete = (sIdx: number) => {
     const set = ex.sets[sIdx];
     const completing = !set.is_completed;
+    // Nothing added is still the machine's own weight
+    if (completing && load.adds && set.weight_kg === null && ex.previous_sets[sIdx]?.weight_kg == null) {
+      updateSet(exIndex, sIdx, { weight_kg: load.toTotalKg(0) });
+    }
     toggleSetComplete(exIndex, sIdx, true);
     if (!completing) {
       haptic("tap");
@@ -480,6 +490,16 @@ function SortableActiveExercise({
                     Remove from Superset
                   </DropdownMenu.Item>
                 )}
+                {ex.tracking_type === "weight_reps" && (
+                  <DropdownMenu.Item
+                    onSelect={() => setLoadOpen(true)}
+                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer outline-none hover:bg-ink/10"
+                  >
+                    <Weight className="w-3.5 h-3.5 text-ink" />
+                    {isBar(ex.equipment) ? "Bar weight" : "Starting weight"}
+                    {savedLoad && savedLoad.start_weight_kg > 0 ? ` (${load.start} ${unit})` : ""}
+                  </DropdownMenu.Item>
+                )}
                 {showPlateCalc && (
                   <DropdownMenu.Item
                     onSelect={() => onOpenPlateCalc(suggestedPlateWeight)}
@@ -508,6 +528,19 @@ function SortableActiveExercise({
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
         </div>
+
+        {loadOpen && (
+          <StartingWeightModal
+            ex={ex}
+            saved={savedLoad}
+            hasHistory={
+              ex.previous_sets.some((s) => s.weight_kg !== null) ||
+              Object.keys(bestsData?.personal_records ?? {}).length > 0
+            }
+            unit={unit}
+            onClose={() => setLoadOpen(false)}
+          />
+        )}
 
         <RoutineCue exerciseId={ex.exercise_id} />
 
@@ -599,7 +632,7 @@ function SortableActiveExercise({
         <PrivateExerciseNote exerciseId={ex.exercise_id} open={notesOpen} />
       </div>
 
-      <ProgressionChip ex={ex} exIndex={exIndex} unit={unit} />
+      <ProgressionChip ex={ex} exIndex={exIndex} unit={unit} load={load} />
 
       {/* Sets Table */}
       <div className="px-2 pb-3 pt-1">
@@ -611,7 +644,7 @@ function SortableActiveExercise({
         >
           <span className="text-center">Set</span>
           <span>Last</span>
-          <span className="text-center">{isDistDur ? "km" : unit}</span>
+          <span className="text-center">{isDistDur ? "km" : load.adds ? `+${unit}` : unit}</span>
           <span className="text-center">{isDuration || isDistDur ? "sec" : "reps"}</span>
           {showRpe && <span className="text-center">{rpeMode.toUpperCase()}</span>}
           <span className="text-center">
@@ -637,11 +670,11 @@ function SortableActiveExercise({
                 ? `${ghost.duration_seconds ?? 0}s`
                 : isDistDur
                 ? `${ghost.distance_km ?? 0}km`
-                : `${ghost.weight_kg !== null ? formatWeight(ghost.weight_kg, unit) : 0}×${ghost.reps ?? 0}`
+                : `${ghost.weight_kg !== null ? `${load.adds ? "+" : ""}${load.show(ghost.weight_kg)}` : 0}×${ghost.reps ?? 0}`
               : "—";
 
             const weightVal =
-              set.weight_kg !== null ? String(formatWeight(set.weight_kg, unit)) : "";
+              set.weight_kg !== null ? String(load.show(set.weight_kg)) : "";
             const effortVal =
               set.rpe !== null
                 ? String(rpeMode === "rir" ? rpeToRir(set.rpe) : set.rpe)
@@ -704,8 +737,9 @@ function SortableActiveExercise({
             ) : null;
 
             if (sIdx === liveSetIndex && !isDuration && !isDistDur) {
-              const ghostWeight = ghost?.weight_kg != null ? Number(formatWeight(ghost.weight_kg, unit)) : null;
-              const load = weightVal === "" ? ghostWeight : parseFloat(weightVal);
+              const ghostWeight = ghost?.weight_kg != null ? load.show(ghost.weight_kg) : null;
+              const typed = weightVal === "" ? ghostWeight ?? (load.adds ? 0 : null) : parseFloat(weightVal);
+              const total = typed === null ? null : Math.round((typed + (load.adds ? load.start : 0)) * 100) / 100;
               return (
                 <div key={set.clientId ?? sIdx} data-live-set className="scroll-my-3 rounded-lg bg-raised border-l-4 border-accent p-3 space-y-3">
                   <div className="flex items-center gap-3">
@@ -731,16 +765,18 @@ function SortableActiveExercise({
                       </label>
                     )}
                   </div>
-                  {ex.equipment === "barbell" && load !== null && <LoadedBar weight={load} unit={unit} />}
+                  {load.sides > 0 && total !== null && (
+                    <LoadedBar weight={total} unit={unit} bar={load.start} sides={load.sides === 1 ? 1 : 2} shaft={isBar(ex.equipment)} />
+                  )}
                   <div className="grid grid-cols-2 gap-2">
                     <Stepper
-                      label={unit}
+                      label={load.adds ? `${unit} added` : unit}
                       decimal
                       value={weightVal}
                       placeholder={ghostWeight !== null ? String(ghostWeight) : "0"}
                       fallback={ghostWeight ?? 0}
                       step={unit === "lb" ? 5 : 2.5}
-                      onChange={(v) => updateSet(exIndex, sIdx, { weight_kg: v === null ? null : toKg(v, unit) })}
+                      onChange={(v) => updateSet(exIndex, sIdx, { weight_kg: v === null ? null : load.toTotalKg(v) })}
                     />
                     <Stepper
                       label="reps"
@@ -751,6 +787,15 @@ function SortableActiveExercise({
                       onChange={(v) => updateSet(exIndex, sIdx, { reps: v })}
                     />
                   </div>
+                  {load.adds && total !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setLoadOpen(true)}
+                      className="block w-full text-center text-sm text-ink-soft tabular-nums cursor-pointer"
+                    >
+                      + {load.start} {unit} starting weight = <span className="font-bold text-ink">{total} {unit}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleToggleComplete(sIdx)}
@@ -826,14 +871,14 @@ function SortableActiveExercise({
                       isDuration
                         ? "—"
                         : ghost?.weight_kg !== null && ghost?.weight_kg !== undefined
-                        ? String(formatWeight(ghost.weight_kg, unit))
+                        ? String(load.show(ghost.weight_kg))
                         : "0"
                     }
                     value={weightVal}
                     onChange={(e) =>
                       updateSet(exIndex, sIdx, {
                         weight_kg:
-                          e.target.value === "" ? null : toKg(parseFloat(e.target.value) || 0, unit),
+                          e.target.value === "" ? null : load.toTotalKg(parseFloat(e.target.value) || 0),
                       })
                     }
                     className={cn("h-11 text-center text-base font-bold tabular-nums px-1", set.is_completed && doneInput)}

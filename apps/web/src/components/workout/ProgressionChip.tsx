@@ -9,6 +9,7 @@ import {
   type ProgressionSession,
   type ProgressionSuggestion,
 } from "../../lib/progression";
+import type { LoadView } from "../../lib/exercise-load";
 import type { Routine, WorkoutExercise } from "../../lib/types";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { cn } from "../ui/primitives";
@@ -26,10 +27,12 @@ export function ProgressionChip({
   ex,
   exIndex,
   unit,
+  load,
 }: {
   ex: WorkoutExercise;
   exIndex: number;
   unit: "kg" | "lb";
+  load: LoadView;
 }) {
   const updateSet = useActiveWorkoutStore((s) => s.updateSet);
   const [open, setOpen] = useState(false);
@@ -70,8 +73,9 @@ export function ProgressionChip({
       unit,
       repRange: routineRange ?? defaultRepRange(ex.primary_muscle, ex.equipment),
       step: defaultStep(ex.equipment, unit),
+      base: load.adds ? load.start : 0,
     });
-  }, [data, unit, ex.primary_muscle, ex.equipment, routineRange]);
+  }, [data, unit, ex.primary_muscle, ex.equipment, routineRange, load.adds, load.start]);
 
   if (!eligible || !suggestion) return null;
 
@@ -98,7 +102,7 @@ export function ProgressionChip({
           <button type="button" onClick={apply} className="min-w-0 flex-1 text-left cursor-pointer" title="Tap to fill your open sets">
             <span className="text-xs uppercase tracking-wide text-ink-muted">{ACTION_LABEL[suggestion.action]}</span>
             <span className="ml-2 text-sm font-bold text-ink tabular-nums">
-              {suggestion.weight} {unit} × {suggestion.reps}
+              {load.adds ? `+${load.show(suggestion.weight_kg)}` : suggestion.weight} {unit} × {suggestion.reps}
             </span>
           </button>
           <button
