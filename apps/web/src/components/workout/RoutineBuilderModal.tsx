@@ -32,14 +32,9 @@ import { useAuthStore } from "../../stores/auth-store";
 import { Button, Input, Label, Modal, SelectNative, Textarea, cn, useToast } from "../ui/primitives";
 import { ExerciseDetailModal } from "./ExerciseDetailModal";
 import { ExercisePickerModal } from "./ExercisePickerModal";
+import { SetTypeMark, setTypeCls } from "./SetTypeMark";
 
 const SET_TYPE_CYCLE: SetType[] = ["normal", "warmup", "failure", "dropset"];
-const SET_TYPE_BADGE: Record<SetType, { label: string; cls: string }> = {
-  normal: { label: "", cls: "bg-raised text-ink-soft" },
-  warmup: { label: "W", cls: "bg-warning/20 text-warning" },
-  failure: { label: "F", cls: "bg-danger/20 text-danger" },
-  dropset: { label: "D", cls: "bg-water/20 text-water" },
-};
 
 const REST_OPTIONS = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300];
 
@@ -238,7 +233,6 @@ function SortableExerciseCard({
           <span />
         </div>
         {item.sets.map((s, sIdx) => {
-          const badge = SET_TYPE_BADGE[s.set_type];
           const displayWeight =
             s.target_weight_kg !== null ? String(formatWeight(s.target_weight_kg, unit)) : "";
           const displayEffort =
@@ -259,10 +253,10 @@ function SortableExerciseCard({
                 }}
                 className={cn(
                   "h-9 rounded-lg text-xs font-bold font-mono tabular-nums cursor-pointer",
-                  badge.cls
+                  setTypeCls(s.set_type, "bg-raised text-ink-soft")
                 )}
               >
-                {badge.label || sIdx + 1}
+                <SetTypeMark type={s.set_type} number={sIdx + 1} />
               </button>
               {item.tracking_type === "distance_duration" ? (
                 <Input

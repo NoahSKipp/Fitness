@@ -7,6 +7,7 @@ import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from "../../lib/t
 import { useAuthStore } from "../../stores/auth-store";
 import { Button, Input, Label, Modal, Textarea, cn, useToast } from "../ui/primitives";
 import { ExercisePickerModal } from "./ExercisePickerModal";
+import { SetTypeMark, setTypeCls } from "./SetTypeMark";
 import { SetTypeSheet } from "./SetTypeSheet";
 
 /** ISO timestamp -> value for <input type="datetime-local"> in local time. */
@@ -20,7 +21,6 @@ function toLocalInput(iso: string | null | undefined): string {
 
 const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : undefined);
 
-const TYPE_BADGE: Record<SetType, string | null> = { normal: null, warmup: "W", failure: "F", dropset: "D" };
 
 let uid = 0;
 const nextKey = () => `edit-${++uid}`;
@@ -308,7 +308,6 @@ export function EditWorkoutModal({
                   </div>
 
                   {ex.sets.map((s, si) => {
-                    const badge = TYPE_BADGE[s.set_type];
                     if (s.set_type !== "warmup") working++;
                     return (
                       <div
@@ -318,10 +317,10 @@ export function EditWorkoutModal({
                         <button
                           type="button"
                           onClick={() => setTypeSheet({ ex: ei, set: si })}
-                          className="h-10 rounded-lg bg-ink/[0.06] text-sm font-bold text-ink cursor-pointer"
-                          aria-label="Set type"
+                          className={cn("h-10 rounded-lg text-sm font-bold cursor-pointer", setTypeCls(s.set_type, "bg-ink/[0.06] text-ink"))}
+                          title="Change set type"
                         >
-                          {badge ?? working}
+                          <SetTypeMark type={s.set_type} number={working} />
                         </button>
                         {isDistDur ? (
                           <Input

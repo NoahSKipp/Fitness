@@ -3,12 +3,13 @@ import { Check, Trash2 } from "lucide-react";
 import type { SetType } from "@anvil/shared";
 import { useBackHandler } from "../../lib/back-navigation";
 import { cn } from "../ui/primitives";
+import { SetTypeMark, setTypeCls } from "./SetTypeMark";
 
-const OPTIONS: Array<{ id: SetType; short: string | null; label: string; hint: string; tint: string }> = [
-  { id: "warmup", short: "W", label: "Warm-up set", hint: "Not counted in volume", tint: "bg-warning/20 text-warning" },
-  { id: "normal", short: null, label: "Normal set", hint: "Your working sets", tint: "bg-ink/[0.08] text-ink" },
-  { id: "failure", short: "F", label: "Failure set", hint: "Taken to failure", tint: "bg-danger/20 text-danger" },
-  { id: "dropset", short: "D", label: "Drop set", hint: "Reduce weight, keep going", tint: "bg-water/20 text-water" },
+const OPTIONS: Array<{ id: SetType; label: string; hint: string }> = [
+  { id: "warmup", label: "Warm-up set", hint: "Not counted in volume" },
+  { id: "normal", label: "Normal set", hint: "Your working sets" },
+  { id: "failure", label: "Failure set", hint: "Taken to failure" },
+  { id: "dropset", label: "Drop set", hint: "Reduce weight, keep going" },
 ];
 
 /** Bottom sheet (same motion as Quick Actions) for choosing a set's type or removing it. */
@@ -68,8 +69,8 @@ export function SetTypeSheet({
                 current === o.id && "bg-ink/[0.04]"
               )}
             >
-              <span className={cn("w-9 h-9 rounded-xl flex items-center justify-center font-bold tabular-nums shrink-0", o.tint)}>
-                {o.short ?? workingNumber}
+              <span className={cn("w-9 h-9 rounded-xl flex items-center justify-center font-bold tabular-nums shrink-0", setTypeCls(o.id, "bg-ink/[0.08] text-ink"))}>
+                <SetTypeMark type={o.id} number={workingNumber} className="h-5 w-5" />
               </span>
               <span className="flex-1 min-w-0">
                 <span className="block text-sm font-semibold text-ink">{o.label}</span>

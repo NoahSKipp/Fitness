@@ -872,9 +872,9 @@ private fun ActiveWorkoutScreen(
                     textAlign = TextAlign.Center
                 )
                 val setTag = when (set?.setType) {
-                    "warmup" -> " · W"
-                    "failure" -> " · F"
-                    "dropset" -> " · D"
+                    "warmup" -> " · 🔥"
+                    "failure" -> " · ✕"
+                    "dropset" -> " · ↓"
                     else -> ""
                 } + (if (set?.isCompleted == true) " ✓" else "")
                 // The wheel shows the added weight, so name the full load here

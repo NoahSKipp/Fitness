@@ -6,19 +6,14 @@ import { Modal } from "../ui/primitives";
 import { cardFromPost } from "../../lib/share-card";
 import { ShareCardModal } from "./ShareCardModal";
 import { ExerciseThumbnail } from "../workout/ExerciseMedia";
+import { SetTypeMark } from "../workout/SetTypeMark";
 import { HeartRateTimelineChart } from "../workout/HeartRateTimelineChart";
 
 type PostWorkout = NonNullable<SocialPost["workout"]>;
 
-function setLabels(sets: NonNullable<SocialPostExercise["sets"]>) {
+function setNumbers(sets: NonNullable<SocialPostExercise["sets"]>): number[] {
   let n = 0;
-  return sets.map((s) => {
-    if (s.set_type === "warmup") return { text: "W", cls: "text-warning" };
-    if (s.set_type === "failure") return { text: "F", cls: "text-heart" };
-    if (s.set_type === "dropset") return { text: "D", cls: "text-water" };
-    n += 1;
-    return { text: String(n), cls: "text-ink" };
-  });
+  return sets.map((s) => (s.set_type === "normal" ? ++n : n));
 }
 
 function setValue(s: NonNullable<SocialPostExercise["sets"]>[number], unit: "kg" | "lb"): string {
@@ -176,7 +171,7 @@ export function WorkoutDetailModal({
       <section className="pb-6">
         <h3 className="px-4 text-lg font-bold text-ink mb-1">Workout</h3>
         {workout.exercises.map((ex, i) => {
-          const labels = setLabels(ex.sets ?? []);
+          const numbers = setNumbers(ex.sets ?? []);
           return (
             <div key={`${ex.exercise_id}-${i}`} className="border-t border-ink/[0.06] first:border-t-0 pt-4">
               <div className="flex items-center gap-3 px-4">
@@ -204,7 +199,9 @@ export function WorkoutDetailModal({
                       key={j}
                       className={`grid grid-cols-[3rem_1fr] items-center px-4 py-3 text-base ${j % 2 === 0 ? "bg-ink/[0.04]" : ""}`}
                     >
-                      <span className={`font-bold ${labels[j].cls}`}>{labels[j].text}</span>
+                      <span className="font-bold text-ink">
+                        <SetTypeMark type={s.set_type} number={numbers[j]} />
+                      </span>
                       <span className="text-ink tabular-nums">
                         {setValue(s, unit)}
                         {s.rpe ? <span className="ml-2 text-xs text-ink-faint">RPE {s.rpe}</span> : null}

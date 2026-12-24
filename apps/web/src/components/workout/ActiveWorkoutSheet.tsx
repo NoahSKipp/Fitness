@@ -83,6 +83,7 @@ import {
   useToast,
 } from "../ui/primitives";
 import { useWorkoutPrefs } from "../../lib/workout-prefs";
+import { SetTypeMark, setTypeCls } from "./SetTypeMark";
 import { SetTypeSheet } from "./SetTypeSheet";
 import { SwipeToDelete } from "./SwipeToDelete";
 import { ExercisePickerModal } from "./ExercisePickerModal";
@@ -655,14 +656,6 @@ function SortableActiveExercise({
           {ex.sets.map((set, sIdx) => {
             const ghost = ex.previous_sets[sIdx];
             const workingNum = getWorkingSetNumber(ex.sets, sIdx);
-            const typeBadge =
-              set.set_type === "warmup"
-                ? { text: "W", cls: "bg-warning/20 text-warning" }
-                : set.set_type === "failure"
-                ? { text: "F", cls: "bg-danger/20 text-danger" }
-                : set.set_type === "dropset"
-                ? { text: "D", cls: "bg-water/20 text-water" }
-                : { text: String(workingNum), cls: "bg-raised text-ink" };
 
             const ghostText = ghost
               ? isDuration
@@ -698,11 +691,11 @@ function SortableActiveExercise({
                   onClick={() => setTypeSheetFor(sIdx)}
                   className={cn(
                     "h-11 rounded-lg text-sm font-bold tabular-nums cursor-pointer active:scale-95 transition-transform",
-                    typeBadge.cls,
+                    setTypeCls(set.set_type),
                     set.is_completed && "!bg-transparent"
                   )}
                 >
-                  {typeBadge.text}
+                  <SetTypeMark type={set.set_type} number={workingNum} />
                 </button>
                 {typeSheet}
               </>
@@ -749,6 +742,7 @@ function SortableActiveExercise({
                         onClick={() => setTypeSheetFor(sIdx)}
                         className="inline-flex items-center gap-1 font-display text-2xl font-bold text-ink cursor-pointer"
                       >
+                        {set.set_type !== "normal" && <SetTypeMark type={set.set_type} number={workingNum} className="h-5 w-5" />}
                         {set.set_type === "warmup"
                           ? "Warm-up"
                           : `${set.set_type === "failure" ? "Failure set" : set.set_type === "dropset" ? "Drop set" : "Set"} ${workingNum}`}

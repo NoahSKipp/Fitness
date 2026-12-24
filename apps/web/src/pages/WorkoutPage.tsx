@@ -1,3 +1,4 @@
+import { SetTypeMark, setTypeCls } from "../components/workout/SetTypeMark";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -1015,22 +1016,6 @@ export function WorkoutPage({
                             <div className="space-y-1">
                               {e.sets.map((s, sIdx) => {
                                 if (s.set_type !== "warmup") workingNum++;
-                                const badgeLabel =
-                                  s.set_type === "warmup"
-                                    ? "W"
-                                    : s.set_type === "failure"
-                                    ? "F"
-                                    : s.set_type === "dropset"
-                                    ? "D"
-                                    : String(workingNum);
-                                const badgeCls =
-                                  s.set_type === "warmup"
-                                    ? "text-warning bg-warning/15"
-                                    : s.set_type === "failure"
-                                    ? "text-danger bg-danger/15"
-                                    : s.set_type === "dropset"
-                                    ? "text-water bg-water/15"
-                                    : "text-ink-soft bg-ink/[0.06]";
                                 const isCardio = s.distance_km !== null && s.distance_km > 0;
                                 const metricText = isCardio
                                   ? `${s.distance_km} km${s.duration_seconds ? ` · ${formatDuration(s.duration_seconds)}` : ""}`
@@ -1050,10 +1035,10 @@ export function WorkoutPage({
                                     <span
                                       className={cn(
                                         "h-5 w-6 rounded flex items-center justify-center text-xs font-bold",
-                                        badgeCls
+                                        setTypeCls(s.set_type, "text-ink-soft bg-ink/[0.06]")
                                       )}
                                     >
-                                      {badgeLabel}
+                                      <SetTypeMark type={s.set_type} number={workingNum} className="h-3.5 w-3.5" />
                                     </span>
                                     <span className="text-ink-soft">{metricText}</span>
                                     <span className="text-xs text-ink-faint">
