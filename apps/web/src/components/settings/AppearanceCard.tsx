@@ -1,16 +1,12 @@
-import { Circle, Minus, Monitor, Moon, Sun } from "lucide-react";
-import { ACCENT_PRESETS, DEFAULT_ACCENT, setAppearance, useAppearance, type CalorieDisplay, type ThemeMode } from "../../lib/appearance";
+import { Monitor, Moon, Sun } from "lucide-react";
+import { ACCENT_PRESETS, DEFAULT_ACCENT, setAppearance, useAppearance, type ThemeMode } from "../../lib/appearance";
+import { CalorieDisplayPicker } from "../nutrition/CalorieDisplayPicker";
 import { Card, cn } from "../ui/primitives";
 
 const MODES: Array<{ id: ThemeMode; label: string; icon: typeof Sun }> = [
   { id: "system", label: "System", icon: Monitor },
   { id: "dark", label: "Dark", icon: Moon },
   { id: "light", label: "Light", icon: Sun },
-];
-
-const CALORIES: Array<{ id: CalorieDisplay; label: string; icon: typeof Sun }> = [
-  { id: "bar", label: "Bar", icon: Minus },
-  { id: "ring", label: "Circle", icon: Circle },
 ];
 
 export function AppearanceCard() {
@@ -99,25 +95,7 @@ export function AppearanceCard() {
 
       <div className="space-y-2">
         <div className="text-xs font-semibold text-ink-muted">Calorie tracker</div>
-        <div className="grid grid-cols-2 gap-2">
-          {CALORIES.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={a.calories === id}
-              onClick={() => setAppearance({ calories: id })}
-              className={cn(
-                "flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold cursor-pointer transition-colors",
-                a.calories === id
-                  ? "border-ink/40 bg-ink/10 text-ink"
-                  : "border-ink/[0.08] bg-ink/[0.04] text-ink-muted hover:text-ink"
-              )}
-            >
-              <Icon className="w-4 h-4" strokeWidth={3} />
-              {label}
-            </button>
-          ))}
-        </div>
+        <CalorieDisplayPicker />
       </div>
     </Card>
   );

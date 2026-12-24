@@ -47,6 +47,8 @@ import {
 } from "../components/ui/primitives";
 import { arrayMove } from "@dnd-kit/sortable";
 import { HoldToSort, HoldToSortItem } from "../components/layout/HoldToSort";
+import { CalorieDisplayPicker } from "../components/nutrition/CalorieDisplayPicker";
+import { setAppearance } from "../lib/appearance";
 import { MacroRings } from "../components/nutrition/MacroRings";
 import { ProgressPhotosModal } from "../components/nutrition/ProgressPhotosModal";
 import { FoodSearchModal } from "../components/nutrition/FoodSearchModal";
@@ -781,49 +783,60 @@ export function NutritionPage({
           {layout.map((sec, i) => (
             <div
               key={sec.id}
-              className="flex items-center gap-2 rounded-xl bg-well border border-ink/[0.06] px-3 py-2.5"
+              className="rounded-xl bg-well border border-ink/[0.06] px-3 py-2.5"
             >
-              <span className={cn("flex-1 text-sm font-medium", sec.visible ? "text-ink" : "text-ink-faint")}>
-                {NUTRITION_SECTION_LABELS[sec.id]}
-              </span>
-              <button
-                type="button"
-                aria-label="Move up"
-                disabled={i === 0}
-                onClick={() => {
-                  const next = [...layout];
-                  [next[i - 1], next[i]] = [next[i], next[i - 1]];
-                  setLayout(next);
-                }}
-                className="p-1.5 text-ink-muted disabled:opacity-30 cursor-pointer"
-              >
-                <ChevronUp className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="Move down"
-                disabled={i === layout.length - 1}
-                onClick={() => {
-                  const next = [...layout];
-                  [next[i + 1], next[i]] = [next[i], next[i + 1]];
-                  setLayout(next);
-                }}
-                className="p-1.5 text-ink-muted disabled:opacity-30 cursor-pointer"
-              >
-                <ChevronDown className="w-4 h-4" />
-              </button>
-              <Toggle
-                checked={sec.visible}
-                onChange={(v) => setLayout(layout.map((l) => (l.id === sec.id ? { ...l, visible: v } : l)))}
-                ariaLabel={`Show ${NUTRITION_SECTION_LABELS[sec.id]}`}
-              />
+              <div className="flex items-center gap-2">
+                <span className={cn("flex-1 text-sm font-medium", sec.visible ? "text-ink" : "text-ink-faint")}>
+                  {NUTRITION_SECTION_LABELS[sec.id]}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Move up"
+                  disabled={i === 0}
+                  onClick={() => {
+                    const next = [...layout];
+                    [next[i - 1], next[i]] = [next[i], next[i - 1]];
+                    setLayout(next);
+                  }}
+                  className="p-1.5 text-ink-muted disabled:opacity-30 cursor-pointer"
+                >
+                  <ChevronUp className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Move down"
+                  disabled={i === layout.length - 1}
+                  onClick={() => {
+                    const next = [...layout];
+                    [next[i + 1], next[i]] = [next[i], next[i + 1]];
+                    setLayout(next);
+                  }}
+                  className="p-1.5 text-ink-muted disabled:opacity-30 cursor-pointer"
+                >
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+                <Toggle
+                  checked={sec.visible}
+                  onChange={(v) => setLayout(layout.map((l) => (l.id === sec.id ? { ...l, visible: v } : l)))}
+                  ariaLabel={`Show ${NUTRITION_SECTION_LABELS[sec.id]}`}
+                />
+              </div>
+              {sec.id === "rings" && sec.visible && (
+                <div className="mt-2.5 space-y-1.5">
+                  <CalorieDisplayPicker />
+                  <p className="text-xs text-ink-faint">Also changes the dashboard.</p>
+                </div>
+              )}
             </div>
           ))}
         </div>
         <Button
           variant="secondary"
           className="w-full mt-4"
-          onClick={() => setLayout(DEFAULT_NUTRITION_LAYOUT)}
+          onClick={() => {
+            setLayout(DEFAULT_NUTRITION_LAYOUT);
+            setAppearance({ calories: "bar" });
+          }}
         >
           Reset to default
         </Button>
