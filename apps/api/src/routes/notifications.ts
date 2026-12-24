@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getDb } from "../db/client.js";
 import { friendships, notifications, postComments, users, workoutPosts } from "../db/schema.js";
 import { getBlockedPeerIds } from "../services/moderation.js";
+import { announceYearReview } from "../services/year-review.js";
 
 /** Everything addressed to this user, except from people blocked in either direction. */
 async function mine(userId: string) {
@@ -42,6 +43,7 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request) => {
       const me = request.auth.userId;
+      await announceYearReview(me);
       const where = await mine(me);
       const rows = await getDb()
         .select({
@@ -51,6 +53,7 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
           readAt: notifications.readAt,
           friendshipId: notifications.friendshipId,
           postId: notifications.postId,
+          year: notifications.year,
           postTitle: workoutPosts.title,
           comment: postComments.content,
           actorId: users.id,
@@ -88,6 +91,7 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
           friendship_id: r.friendshipId,
           post: r.postId ? { id: r.postId, title: r.postTitle ?? "Workout" } : null,
           comment: r.comment,
+          year: r.year,
           /** Whether you follow this person: accepted, pending or not at all. */
           following: following.get(r.actorId) ?? null,
           actor: { id: r.actorId, display_name: r.displayName, username: r.username, avatar_url: r.avatarUrl },
@@ -106,7 +110,10 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
         security: [{ bearerAuth: [] }],
       },
     },
-    async (request) => ({ unread_count: await countUnread(await mine(request.auth.userId)) })
+    async (request) => {
+      await announceYearReview(request.auth.userId);
+      return { unread_count: await countUnread(await mine(request.auth.userId)) };
+    }
   );
 
   app.post(

@@ -27,6 +27,7 @@ import {
 import { syncRoutinesCatalogToWear } from "./lib/wear-sync";
 import { AUTO_SYNC_PERIOD_MS, autoSyncHealth, syncHealthConnect } from "./lib/health-sync";
 import { AppShell, type NavTab } from "./components/layout/AppShell";
+import { YearReviewStory, openYearReview } from "./components/year/YearReview";
 import { NotificationsModal, useUnreadNotifications } from "./components/notifications/NotificationsModal";
 import { startPhoneNotifications } from "./lib/social-notifications";
 import { initWorkoutNotification } from "./lib/workout-notification";
@@ -631,7 +632,12 @@ function AnvilApp() {
         onOpenChange={setNotificationsOpen}
         onOpenPost={(postId) => openSocialTarget({ postId })}
         onOpenProfile={(profileId) => openSocialTarget({ profileId })}
+        onOpenYear={(year) => {
+          setNotificationsOpen(false);
+          openYearReview(year);
+        }}
       />
+      <YearReviewStory />
 
       <QuickActionSheet
         open={quickActionOpen}

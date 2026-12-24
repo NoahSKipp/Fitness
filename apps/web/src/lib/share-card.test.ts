@@ -32,6 +32,6 @@ describe("share card", () => {
     expect(muscleSplit({ lats: 3, traps: 2, chest: 4 })).toEqual([{ name: "Back", sets: 5 }, { name: "Chest", sets: 4 }]);
     expect(heavyAs(100)).toBeNull();
     expect(heavyAs(12598)).toBe("About as heavy as a city bus");
-    expect(heavyAs(2805)).toBe("About as heavy as 2 small cars");
+    expect(heavyAs(2805)).toBe("About as heavy as 6 horses");
   });
 });

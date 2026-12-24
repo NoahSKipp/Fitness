@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Heart, MessageCircle, UserCheck, UserPlus } from "lucide-react";
+import { Bell, CalendarCheck, Heart, MessageCircle, UserCheck, UserPlus } from "lucide-react";
 import { apiDelete, apiGet, apiPost } from "../../lib/api";
 import { clearShownNotifications } from "../../lib/social-notifications";
 import { timeAgo } from "../../lib/time-ago";
@@ -29,6 +29,7 @@ const ABOUT: Record<AppNotification["type"], { text: string; icon: React.ReactNo
   follow: { text: "follows you", icon: <UserPlus className="h-3 w-3" /> },
   follow_request: { text: "wants to follow you", icon: <UserPlus className="h-3 w-3" /> },
   follow_accepted: { text: "accepted your follow request", icon: <UserCheck className="h-3 w-3" /> },
+  year_review: { text: "is ready. Take a look back.", icon: <CalendarCheck className="h-3 w-3" /> },
 };
 
 function Row({ n, onOpen, onChanged }: { n: AppNotification; onOpen: () => void; onChanged: () => void }) {
@@ -57,7 +58,7 @@ function Row({ n, onOpen, onChanged }: { n: AppNotification; onOpen: () => void;
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm leading-snug text-ink-soft">
-            <strong className="font-semibold text-ink">{n.actor.display_name}</strong> {about.text}
+            <strong className="font-semibold text-ink">{n.type === "year_review" ? `Your ${n.year} in Iron` : n.actor.display_name}</strong> {about.text}
             {n.post && <strong className="font-semibold text-ink"> {n.post.title}</strong>}
           </span>
           {n.comment && <span className="mt-1 line-clamp-2 text-sm text-ink">“{n.comment}”</span>}
@@ -86,7 +87,13 @@ function Row({ n, onOpen, onChanged }: { n: AppNotification; onOpen: () => void;
   );
 }
 
-function NotificationList({ onOpenPost, onOpenProfile }: { onOpenPost: (id: string) => void; onOpenProfile: (id: string) => void }) {
+interface Handlers {
+  onOpenPost: (id: string) => void;
+  onOpenProfile: (id: string) => void;
+  onOpenYear: (year: number) => void;
+}
+
+function NotificationList({ onOpenPost, onOpenProfile, onOpenYear }: Handlers) {
   const qc = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["notifications", "list"],
@@ -123,7 +130,8 @@ function NotificationList({ onOpenPost, onOpenProfile }: { onOpenPost: (id: stri
       </div>
     );
   }
-  const list = data?.notifications ?? [];
+  // A newer server may send kinds this version does not know
+  const list = (data?.notifications ?? []).filter((n) => n.type in ABOUT);
   if (list.length === 0) {
     return (
       <div className="p-4">
@@ -137,7 +145,7 @@ function NotificationList({ onOpenPost, onOpenProfile }: { onOpenPost: (id: stri
         <Row
           key={n.id}
           n={n}
-          onOpen={() => (n.post ? onOpenPost(n.post.id) : onOpenProfile(n.actor.id))}
+          onOpen={() => (n.year ? onOpenYear(n.year) : n.post ? onOpenPost(n.post.id) : onOpenProfile(n.actor.id))}
           onChanged={() => {
             void refetch();
             void qc.invalidateQueries({ queryKey: ["social-friends"] });
@@ -156,9 +164,7 @@ export function NotificationsModal({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onOpenPost: (id: string) => void;
-  onOpenProfile: (id: string) => void;
-}) {
+} & Handlers) {
   return (
     <Modal open={open} onOpenChange={onOpenChange} title="Notifications" fullScreenMobile bodyClassName="p-0 sm:p-0">
       <PhoneNotificationsRow className="border-b border-ink/[0.07] px-4 py-4 sm:px-5" />

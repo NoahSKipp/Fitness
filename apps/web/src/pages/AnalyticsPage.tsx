@@ -37,6 +37,7 @@ import { apiGet } from "../lib/api";
 import { useBackHandler } from "../lib/back-navigation";
 import { MuscleMap } from "../components/workout/MuscleMap";
 import { useAuthStore } from "../stores/auth-store";
+import { YearReviewCard } from "../components/year/YearReview";
 import { RanksCard } from "../components/social/RanksCard";
 import { Badge, Card, PageHeader, SegmentedTabs, SelectNative, cn } from "../components/ui/primitives";
 
@@ -659,6 +660,7 @@ export function AnalyticsPage() {
       <PageHeader title="Statistics" actions={rangeTabs} />
 
       <RanksCard />
+      <YearReviewCard />
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

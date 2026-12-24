@@ -133,7 +133,7 @@ export function initAppearance(): void {
 }
 
 /** The resolved accent plus weaker shades, as hex strings, for places that need real colors (SVG libs, charts). */
-export function accentShades(a: Appearance): { accent: string; mid: string; dark: string; deep: string } {
+export function accentShades(a: Appearance): { accent: string; mid: string; dark: string; deep: string; onAccent: string } {
   const base = rgb(a.accent);
   const black: [number, number, number] = [0, 0, 0];
   const light = resolveMode(a.mode) === "light";
@@ -145,6 +145,7 @@ export function accentShades(a: Appearance): { accent: string; mid: string; dark
     mid: toHex(mix(accent, fade, 0.38)),
     dark: toHex(mix(accent, fade, 0.55)),
     deep: toHex(mix(accent, fade, 0.68)),
+    onAccent: luminance(accent) > 0.18 ? "#1b2023" : "#ffffff",
   };
 }
 

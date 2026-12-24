@@ -81,6 +81,7 @@ object SocialNotifier {
     private const val CHANNEL_FOLLOWS = "anvil_social_follows"
     private const val CHANNEL_LIKES = "anvil_social_likes"
     private const val CHANNEL_COMMENTS = "anvil_social_comments"
+    private const val CHANNEL_YEAR = "anvil_year_review"
 
     fun showNew(ctx: Context, body: JSONObject) {
         val list = body.optJSONArray("notifications") ?: return
@@ -120,6 +121,7 @@ object SocialNotifier {
             "follow" -> Triple(CHANNEL_FOLLOWS, "$name follows you", "Tap to see who it is")
             "follow_request" -> Triple(CHANNEL_FOLLOWS, "$name wants to follow you", "Tap to approve or decline")
             "follow_accepted" -> Triple(CHANNEL_FOLLOWS, "$name accepted your request", "You now see their workouts in your feed")
+            "year_review" -> Triple(CHANNEL_YEAR, "Your ${n.optInt("year")} in iron is ready", "Tap to look back on your year")
             else -> null
         }
     }
@@ -141,6 +143,7 @@ object SocialNotifier {
         manager.createNotificationChannel(NotificationChannel(CHANNEL_FOLLOWS, "Followers", NotificationManager.IMPORTANCE_DEFAULT))
         manager.createNotificationChannel(NotificationChannel(CHANNEL_LIKES, "Likes", NotificationManager.IMPORTANCE_DEFAULT))
         manager.createNotificationChannel(NotificationChannel(CHANNEL_COMMENTS, "Comments", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_YEAR, "Year in review", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     /** Removes what is still in the notification shade, once it was read in the app. */

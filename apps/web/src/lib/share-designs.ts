@@ -1,87 +1,17 @@
 import { MUSCLE_GROUP_LABELS, formatWeight, type MuscleGroup } from "@anvil/shared";
 import { accentShades, getAppearance } from "./appearance";
 import { bodyImages } from "./share-body";
+import { C, DISPLAY, TEXT, drawArt, drawLogo, drawPlate, fit, heartIcon, heavyThing, loadArt, trophy, wrap, type LogoColors } from "./card-kit";
 import type { ShareCardData } from "./share-card";
 
 const W = 1080;
 const H = 1350;
 const PAD = 72;
 
-const STRIKE = "M192 178 H382 C387 178 390 181 390 186 V202 H178 L187 183 C188 180 189.500 178 192 178 Z";
-const BODY =
-  "M178 212 H390 V236 C390 241 387 244 382 246 L346 254 C336 256 330 264 332 274 C335 292 346 310 368 320 C372 322 374 326 374 330 V342 C374 345 371 348 368 348 H306 C303 348 301 346 300 343 C296 330 284 321 269 321 C254 321 242 330 238 343 C237 346 235 348 232 348 H170 C167 348 164 345 164 342 V330 C164 326 166 322 170 320 C192 310 203 292 206 274 C208 262 201 255 189 253 C158 249 128 241 112 232 C108 229.500 109 223 114 221.500 L178 212 Z";
-
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let cur = "";
-  for (const w of words) {
-    const test = cur ? `${cur} ${w}` : w;
-    if (ctx.measureText(test).width <= maxWidth || !cur) cur = test;
-    else {
-      lines.push(cur);
-      cur = w;
-    }
-  }
-  if (cur) lines.push(cur);
-  if (lines.length > maxLines) {
-    const kept = lines.slice(0, maxLines);
-    let last = kept[maxLines - 1];
-    while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
-    kept[maxLines - 1] = `${last}…`;
-    return kept;
-  }
-  return lines;
-}
-
-function fit(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  let t = text;
-  while (t.length > 1 && ctx.measureText(`${t}…`).width > maxWidth) t = t.slice(0, -1);
-  return `${t}…`;
-}
-
-const DISPLAY = "'Barlow Condensed', 'Figtree Variable', system-ui, sans-serif";
-const TEXT = "'Figtree Variable', system-ui, -apple-system, Roboto, sans-serif";
-const C = {
-  canvas: "#1b2023",
-  well: "#15191c",
-  surface: "#242a2e",
-  raised: "#30383d",
-  body: "#434d54",
-  ink: "#edefea",
-  muted: "#a9b2b4",
-  faint: "#929da0",
-  gold: "#e8c15a",
-  heart: "#f0929b",
-};
-
-// Lucide "trophy" outline (ISC licence), 24x24
-const TROPHY = [
-  "M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978",
-  "M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978",
-  "M18 9h1.5a1 1 0 0 0 0-5H18",
-  "M4 22h16",
-  "M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z",
-  "M6 9H4.5a1 1 0 0 1 0-5H6",
-];
-
-function trophy(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size / 24, size / 24);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  for (const d of TROPHY) ctx.stroke(new Path2D(d));
-  ctx.restore();
-}
-
-type Assets = { accent: string; figures: HTMLImageElement[] };
+type Assets = { accent: string; figures: HTMLImageElement[]; art: HTMLCanvasElement | null };
 
 /** A blank card plus the pieces the designs have in common. */
-function makeKit(d: ShareCardData, { accent, figures }: Assets) {
+function makeKit(d: ShareCardData, { accent, figures, art }: Assets) {
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -103,27 +33,7 @@ function makeKit(d: ShareCardData, { accent, figures }: Assets) {
     return Math.min(max, Math.floor((room / ctx.measureText(s).width) * 100));
   };
 
-  const logo = (x: number, y: number, tile: number, colors: { tile: string | null; strike: string; body: string }) => {
-    if (colors.tile) {
-      ctx.fillStyle = colors.tile;
-      ctx.beginPath();
-      ctx.roundRect(x, y, tile, tile, 20);
-      ctx.fill();
-    }
-    ctx.save();
-    ctx.translate(x + tile / 2, y + tile / 2);
-    const k = (tile / 512) * 1.04;
-    ctx.scale(k, k);
-    ctx.translate(-260, -259);
-    ctx.fillStyle = colors.strike;
-    ctx.fill(new Path2D(STRIKE));
-    ctx.fillStyle = colors.body;
-    ctx.fill(new Path2D(BODY));
-    ctx.restore();
-    ctx.letterSpacing = "7px";
-    text("ANVIL", x + tile + 24, y + 60, `700 52px ${DISPLAY}`, colors.body);
-    ctx.letterSpacing = "0px";
-  };
+  const logo = (x: number, y: number, tile: number, colors: LogoColors) => drawLogo(ctx, x, y, tile, colors);
 
   /** Slate background with the brand row, the PR badge and the accent edge. */
   const frame = (badge = true) => {
@@ -166,29 +76,7 @@ function makeKit(d: ShareCardData, { accent, figures }: Assets) {
     text("Train. Eat. Progress.", W - PAD, H - 52, `500 28px ${TEXT}`, C.faint, "right");
   };
 
-  // Trained muscles in front of a weight plate
-  const plate = (cx: number, cy: number, radius: number) => {
-    const disc = (size: number, fill: string | null, stroke?: string, width = 0) => {
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius * size, 0, Math.PI * 2);
-      if (fill) {
-        ctx.fillStyle = fill;
-        ctx.fill();
-      }
-      if (stroke) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = width;
-        ctx.stroke();
-      }
-    };
-    disc(0.975, C.well, accent, radius * 0.05);
-    disc(0.86, null, C.surface, 4);
-    const figH = radius * 1.72;
-    figures.forEach((img, i) => {
-      const w = figH * (img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0.5);
-      ctx.drawImage(img, cx + (i === 0 ? -0.39 : 0.39) * radius - w / 2, cy - figH / 2, w, figH);
-    });
-  };
+  const plate = (cx: number, cy: number, radius: number) => drawPlate(ctx, figures, accent, cx, cy, radius);
   const stat = (name: string, value: string, x: number, baseline: number, size: number) => {
     ctx.fillStyle = C.muted;
     ctx.font = `600 30px ${TEXT}`;
@@ -221,7 +109,7 @@ function makeKit(d: ShareCardData, { accent, figures }: Assets) {
     ctx.fillText(heroUnit, PAD + w, baseline);
   };
 
-  return { canvas, ctx, accent, figures, text, sizeFor, logo, frame, title, footer, plate, stat, heroSize, hero };
+  return { canvas, ctx, accent, figures, art, text, sizeFor, logo, frame, title, footer, plate, stat, heroSize, hero };
 }
 type Kit = ReturnType<typeof makeKit>;
 
@@ -438,27 +326,14 @@ function drawRecords({ ctx, text, logo }: Kit, d: ShareCardData) {
   if (d.subtitle) text(d.subtitle, W - PAD, H - 52, `600 32px ${TEXT}`, C.canvas, "right");
 }
 
-/** Typical weights in kg, light to heavy. */
-const HEAVY_THINGS: Array<[number, string, string]> = [
-  [270, "a grizzly bear", "grizzly bears"],
-  [480, "a grand piano", "grand pianos"],
-  [1200, "a small car", "small cars"],
-  [5500, "an elephant", "elephants"],
-  [12000, "a city bus", "city buses"],
-  [30000, "a humpback whale", "humpback whales"],
-  [140000, "a blue whale", "blue whales"],
-];
-
-/** "about as heavy as 2 elephants", or null for a light workout. */
+/** "About as heavy as 2 elephants", or null for a light workout. */
 export function heavyAs(kg: number): string | null {
-  const thing = [...HEAVY_THINGS].reverse().find(([weight]) => kg >= weight * 0.95);
-  if (!thing) return null;
-  const n = Math.round(kg / thing[0]);
-  return `About as heavy as ${n <= 1 ? thing[1] : `${n} ${thing[2]}`}`;
+  const thing = heavyThing(kg);
+  return thing && `About as heavy as ${thing.name}`;
 }
 
-/** The volume, stacked up as weight plates. */
-function drawPlates({ ctx, accent, frame, text, sizeFor, footer }: Kit, d: ShareCardData) {
+/** The volume stacked up as weight plates, with something just as heavy standing on top. */
+function drawPlates({ ctx, accent, art, frame, text, sizeFor, footer }: Kit, d: ShareCardData) {
   frame();
   const total = formatWeight(d.volumeKg, d.unit);
   const per = [5, 10, 20, 50, 100, 200, 500, 1000].find((p) => total / p <= 130) ?? 1000;
@@ -470,8 +345,11 @@ function drawPlates({ ctx, accent, frame, text, sizeFor, footer }: Kit, d: Share
   const line = heavyAs(d.volumeKg);
   text(line ?? "lifted in one workout", PAD, base + 92, `600 40px ${TEXT}`, accent);
 
-  const top = base + 136;
   const boxW = W - PAD * 2;
+  const thing = heavyThing(d.volumeKg);
+  const artH = thing && art ? 370 : 0;
+  const top = base + 136 + artH;
+  if (thing && art) drawArt(ctx, art, thing.count, { x: PAD, bottom: top - 6, w: boxW, h: artH - 20 });
   const boxH = H - 170 - top;
   // Largest plates that still fit the box
   let cols = 1;
@@ -497,9 +375,12 @@ function drawPlates({ ctx, accent, frame, text, sizeFor, footer }: Kit, d: Share
 /** Heart rate over the workout. */
 function drawHeart({ ctx, frame, title, text, footer }: Kit, d: ShareCardData) {
   frame();
-  const y = title(72, 2);
+  const named = title(72, 2);
+  heartIcon(ctx, PAD - 6, named + 50, 92, C.heart);
+  text("Heart rate", PAD + 108, named + 118, `700 72px ${DISPLAY}`, C.heart);
+  const y = named + 130;
   const h = d.heart!;
-  const stats: Array<[string, string]> = [["Average", String(h.avg ?? "–")], ["Highest", String(h.max ?? "–")]];
+  const stats: Array<[string, string]> = [["Average bpm", String(h.avg ?? "–")], ["Highest bpm", String(h.max ?? "–")]];
   if (h.kcal) stats.push(["Active kcal", h.kcal.toLocaleString()]);
   stats.push(["Time", d.time]);
   const colW = (W - PAD * 2) / stats.length;
@@ -507,7 +388,7 @@ function drawHeart({ ctx, frame, title, text, footer }: Kit, d: ShareCardData) {
     text(name, PAD + colW * i, y + 96, `600 30px ${TEXT}`, C.muted);
     text(value, PAD + colW * i, y + 190, `700 84px ${DISPLAY}`, i < 2 ? C.heart : C.ink);
   });
-  const top = y + 270;
+  const top = y + 300;
   const bottom = H - 150;
   // At most 90 points, each the average of its stretch: a calm line instead of jitter
   const n = Math.min(90, h.bpm.length);
@@ -536,6 +417,9 @@ function drawHeart({ ctx, frame, title, text, footer }: Kit, d: ShareCardData) {
   ctx.lineWidth = 9;
   ctx.lineJoin = "round";
   ctx.stroke(path);
+  // A heart on the highest point
+  const peak = pts.indexOf(Math.max(...pts));
+  heartIcon(ctx, Math.min(W - 100, Math.max(24, px(peak) - 38)), py(pts[peak]) - 92, 76, C.heart);
   footer();
 }
 
@@ -584,13 +468,15 @@ export function shareVariants(d: ShareCardData): ShareVariant[] {
     (assets ??= (async () => {
       // Always the dark look, also when the app itself is set to light
       const shades = accentShades({ ...getAppearance(), mode: "dark" });
-      const [figures] = await Promise.all([
+      const thing = d.volume ? heavyThing(d.volumeKg) : null;
+      const [figures, art] = await Promise.all([
         bodyImages(d.muscles, { strong: shades.accent, weak: shades.dark, neutral: C.body, line: C.well }).catch(() => []),
+        thing ? loadArt(thing.art).catch(() => null) : null,
         // A canvas does not wait for web fonts by itself
         document.fonts.load(`700 80px 'Barlow Condensed'`, d.title).catch(() => []),
         document.fonts.load(`600 34px 'Figtree Variable'`, d.title).catch(() => []),
       ]);
-      return { accent: shades.accent, figures };
+      return { accent: shades.accent, figures, art };
     })());
   const trained = muscleSplit(d.muscles).length;
   const all: Array<[string, string, (k: Kit, d: ShareCardData) => void, boolean]> = [
@@ -600,7 +486,7 @@ export function shareVariants(d: ShareCardData): ShareVariant[] {
     ["exercises", "Exercises", drawExercises, d.exercises.length > 2],
     ["records", "Records", drawRecords, d.prs > 0],
     ["split", "Muscle split", drawSplit, trained > 1],
-    ["plates", "Plates", drawPlates, d.volume !== null],
+    ["plates", "Heavy as", drawPlates, d.volume !== null],
     ["heart", "Heart rate", drawHeart, d.heart !== null],
     ["sticker", "Sticker", drawSticker, true],
   ];

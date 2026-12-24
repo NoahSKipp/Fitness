@@ -791,16 +791,19 @@ export const notifications = pgTable(
     actorId: uuid("actor_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    type: text("type").notNull().$type<"follow" | "follow_request" | "follow_accepted" | "like" | "comment">(),
+    type: text("type").notNull().$type<"follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "year_review">(),
     postId: uuid("post_id").references(() => workoutPosts.id, { onDelete: "cascade" }),
     friendshipId: uuid("friendship_id").references(() => friendships.id, { onDelete: "cascade" }),
     likeId: uuid("like_id").references(() => postLikes.id, { onDelete: "cascade" }),
     commentId: uuid("comment_id").references(() => postComments.id, { onDelete: "cascade" }),
+    /** Only for year_review, which is announced once per year. */
+    year: integer("year"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     readAt: timestamp("read_at", { withTimezone: true }),
   },
   (table) => [
     index("notifications_user_created_idx").on(table.userId, table.createdAt),
+    uniqueIndex("notifications_user_year_uq").on(table.userId, table.year),
     index("notifications_friendship_idx").on(table.friendshipId),
     index("notifications_like_idx").on(table.likeId),
     index("notifications_comment_idx").on(table.commentId),

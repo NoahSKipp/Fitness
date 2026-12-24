@@ -169,6 +169,13 @@
       "when": 1799300000000,
       "tag": "0023_share_nutrition_default",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1799400000000,
+      "tag": "0024_year_review",
+      "breakpoints": true
     }
   ]
 }

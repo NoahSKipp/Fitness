@@ -4,6 +4,7 @@ import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
 import { addDaysIsoDate, round1, todayIsoDate } from "@anvil/shared";
 import { getDb } from "../db/client.js";
+import { buildYearReview, MIN_WORKOUTS, reviewSeason, reviewYears } from "../services/year-review.js";
 import {
   bodyMetrics,
   exercises,
@@ -15,6 +16,48 @@ import {
 
 export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
+
+  const timeZoneQuery = z.object({ tz: z.string().max(64).default("UTC") });
+
+  app.get(
+    "/years",
+    {
+      preHandler: [app.authenticate(["analytics:read"])],
+      schema: {
+        tags: ["Analytics"],
+        summary: "Years with enough workouts for a year in review; the current year is added in mid December",
+        security: [{ bearerAuth: [] }],
+        querystring: timeZoneQuery,
+      },
+    },
+    async (request) => {
+      const season = reviewSeason();
+      const thisYear = new Date().getUTCFullYear();
+      const years = (await reviewYears(request.auth.userId, request.query.tz))
+        .filter((y) => y.workouts >= MIN_WORKOUTS && (y.year < thisYear || y.year === season))
+        .sort((a, b) => b.year - a.year);
+      return { years, season: years.some((y) => y.year === season) ? season : null };
+    }
+  );
+
+  app.get(
+    "/years/:year",
+    {
+      preHandler: [app.authenticate(["analytics:read"])],
+      schema: {
+        tags: ["Analytics"],
+        summary: "Year in review: totals, favourite exercises, muscles, rhythm, records and nutrition",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ year: z.coerce.number().int().min(1970).max(2200) }),
+        querystring: timeZoneQuery,
+      },
+    },
+    async (request, reply) => {
+      const review = await buildYearReview(request.auth.userId, request.params.year, request.query.tz);
+      if (!review) return reply.code(404).send({ error: "not_found", message: "Not enough workouts in that year." });
+      return reply.send(review);
+    }
+  );
 
   app.get(
     "/unified",

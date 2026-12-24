@@ -2,6 +2,7 @@ import { defaultMealSlot } from "../lib/meal-slot";
 import { useEffect, useState } from "react";
 import { ProgressPhotosModal } from "../components/nutrition/ProgressPhotosModal";
 import { useModeFlags, widgetAllowed } from "../lib/app-mode";
+import { YearReviewPrompt } from "../components/year/YearReview";
 import { WatchWorkoutPrompt } from "../components/dashboard/WatchWorkoutPrompt";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { arrayMove, useSortable } from "@dnd-kit/sortable";
@@ -1012,6 +1013,7 @@ export function DashboardPage({
       )}
 
       {!customizing && modeFlags.workouts && <WatchWorkoutPrompt />}
+      {!customizing && modeFlags.workouts && <YearReviewPrompt />}
 
       {/* Modular Widget Grid */}
       {visibleWidgets.length === 0 ? (

@@ -10,6 +10,10 @@ Direct dependencies are open-source packages installed from npm. Run `pnpm licen
 - Chakra Petch (SIL OFL 1.1), via `@fontsource/chakra-petch`
 - JetBrains Mono (SIL OFL 1.1), via `@fontsource/jetbrains-mono`
 
+## Illustrations
+- Animals and vehicles on the share cards and in the year in review: Microsoft Fluent Emoji (flat), MIT Licence, Copyright (c) Microsoft Corporation, https://github.com/microsoft/fluentui-emoji
+- Icons: Lucide (ISC)
+
 ## Data sources
 - Open Food Facts: Open Database Licence (ODbL). Attribution required. Country sub-sites (for example de, es, fr) are used for region-aware search. Contributions made in the app ("community products") stay on your own server and are not uploaded to Open Food Facts.
 - USDA FoodData Central: public domain (CC0).

@@ -500,12 +500,14 @@ export interface SocialPost {
 
 export interface AppNotification {
   id: string;
-  type: "follow" | "follow_request" | "follow_accepted" | "like" | "comment";
+  type: "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "year_review";
   created_at: string;
   read: boolean;
   friendship_id: string | null;
   post: { id: string; title: string } | null;
   comment: string | null;
+  /** Only for year_review. */
+  year?: number | null;
   /** Whether you follow this person. */
   following: "accepted" | "pending" | null;
   actor: { id: string; display_name: string; username: string | null; avatar_url: string | null };
