@@ -17,10 +17,10 @@ const ids = (w: ReturnType<typeof workout>) => shareVariants(cardFromPost("Push"
 
 describe("share card", () => {
   it("offers only the designs a workout has data for", () => {
-    expect(ids(workout())).toEqual(["summary", "muscles", "numbers", "exercises", "records", "split", "plates", "sticker"]);
+    expect(ids(workout())).toEqual(["summary", "muscles", "numbers", "records", "plates", "sticker"]);
     const samples = Array.from({ length: 20 }, () => ({ timestamp: "", bpm: 120 }));
     expect(ids(workout({ heart_rate_samples: samples, pr_count: 0, total_volume_kg: 0 }))).toEqual(
-      ["summary", "muscles", "numbers", "exercises", "split", "heart", "sticker"]);
+      ["summary", "muscles", "numbers", "heart", "sticker"]);
   });
 
   it("picks the heaviest working set and writes the workout as text", () => {

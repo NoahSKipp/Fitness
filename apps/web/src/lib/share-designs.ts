@@ -400,7 +400,7 @@ function drawSplit({ ctx, accent, frame, title, text, footer }: Kit, d: ShareCar
   groups.forEach((g, i) => {
     const at = top + rowH * i;
     text(g.name, PAD, at + rowH * 0.32, `700 ${Math.min(56, rowH * 0.4)}px ${DISPLAY}`, C.ink);
-    text(`${g.sets} sets · ${Math.round((g.sets / total) * 100)}%`, W - PAD, at + rowH * 0.32, `600 34px ${TEXT}`, C.muted, "right");
+    text(`${g.sets} set${g.sets === 1 ? "" : "s"} · ${Math.round((g.sets / total) * 100)}%`, W - PAD, at + rowH * 0.32, `600 34px ${TEXT}`, C.muted, "right");
     ctx.fillStyle = C.well;
     ctx.beginPath();
     ctx.roundRect(PAD, at + rowH * 0.44, W - PAD * 2, barH, 12);
@@ -417,10 +417,7 @@ function drawSplit({ ctx, accent, frame, title, text, footer }: Kit, d: ShareCar
 function drawRecords({ ctx, text, logo }: Kit, d: ShareCardData) {
   ctx.fillStyle = C.gold;
   ctx.fillRect(0, 0, W, H);
-  ctx.save();
-  ctx.globalAlpha = 0.14;
-  trophy(ctx, W - 610, 120, 640, C.canvas);
-  ctx.restore();
+  trophy(ctx, W - 530, 130, 460, "#d3ae4f");
   logo(PAD, 64, 84, { tile: null, strike: C.canvas, body: C.canvas });
   const numW = text(String(d.prs), PAD - 8, 500, `700 380px ${DISPLAY}`, C.canvas);
   text("new", PAD + numW + 16, 392, `700 96px ${DISPLAY}`, C.canvas);
@@ -471,9 +468,9 @@ function drawPlates({ ctx, accent, frame, text, sizeFor, footer }: Kit, d: Share
   const base = 200 + size * 0.86;
   text(value, PAD - 4, base, `700 ${size}px ${DISPLAY}`, C.ink);
   const line = heavyAs(d.volumeKg);
-  text(line ?? "lifted in one workout", PAD, base + 66, `600 40px ${TEXT}`, accent);
+  text(line ?? "lifted in one workout", PAD, base + 92, `600 40px ${TEXT}`, accent);
 
-  const top = base + 118;
+  const top = base + 136;
   const boxW = W - PAD * 2;
   const boxH = H - 170 - top;
   // Largest plates that still fit the box
@@ -508,7 +505,7 @@ function drawHeart({ ctx, frame, title, text, footer }: Kit, d: ShareCardData) {
   const colW = (W - PAD * 2) / stats.length;
   stats.forEach(([name, value], i) => {
     text(name, PAD + colW * i, y + 96, `600 30px ${TEXT}`, C.muted);
-    text(value, PAD + colW * i, y + 190, `700 100px ${DISPLAY}`, i < 2 ? C.heart : C.ink);
+    text(value, PAD + colW * i, y + 190, `700 84px ${DISPLAY}`, i < 2 ? C.heart : C.ink);
   });
   const top = y + 270;
   const bottom = H - 150;
@@ -595,15 +592,14 @@ export function shareVariants(d: ShareCardData): ShareVariant[] {
       ]);
       return { accent: shades.accent, figures };
     })());
-  const has = d.exercises.length > 0;
   const trained = muscleSplit(d.muscles).length;
   const all: Array<[string, string, (k: Kit, d: ShareCardData) => void, boolean]> = [
     ["summary", "Summary", drawSummary, true],
     ["muscles", "Muscles", drawMuscles, trained > 0],
     ["numbers", "Numbers", drawNumbers, true],
-    ["exercises", "Exercises", drawExercises, has],
+    ["exercises", "Exercises", drawExercises, d.exercises.length > 2],
     ["records", "Records", drawRecords, d.prs > 0],
-    ["split", "Muscle split", drawSplit, trained > 0],
+    ["split", "Muscle split", drawSplit, trained > 1],
     ["plates", "Plates", drawPlates, d.volume !== null],
     ["heart", "Heart rate", drawHeart, d.heart !== null],
     ["sticker", "Sticker", drawSticker, true],

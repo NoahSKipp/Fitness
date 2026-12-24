@@ -165,7 +165,7 @@ function ShareCardBody({ data }: { data: ShareCardData }) {
         aria-label="Card designs"
       >
         {variants.map((v) => (
-          <div key={v.id} className="flex w-full shrink-0 snap-center justify-center">
+          <div key={v.id} className="flex w-full shrink-0 snap-center justify-center px-1">
             {cards[v.id] ? (
               <img
                 src={cards[v.id].url}
