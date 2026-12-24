@@ -20,7 +20,7 @@ def releaseKeyAlias = resolveSigningProp('ANDROID_KEY_ALIAS', 'keyAlias')
 def releaseKeyPass = resolveSigningProp('ANDROID_KEY_PASSWORD', 'keyPassword')
 def hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exists() && releaseStorePass != null && releaseKeyAlias != null && releaseKeyPass != null
 
-def appVersionName = System.getenv('APP_VERSION_NAME') ?: (project.findProperty('APP_VERSION_NAME') ?: '0.42.7')
+def appVersionName = System.getenv('APP_VERSION_NAME') ?: (project.findProperty('APP_VERSION_NAME') ?: '0.42.8')
 def appVersionCodeRaw = System.getenv('APP_VERSION_CODE') ?: (project.findProperty('APP_VERSION_CODE') ?: '1')
 def appVersionCode = appVersionCodeRaw.toString().toInteger()
 
@@ -105,7 +105,7 @@ dependencies {
     implementation "com.google.android.gms:play-services-wearable:18.2.0"
     implementation "androidx.wear:wear-remote-interactions:1.1.0"
     // RemoteActivityHelper returns a ListenableFuture; Kotlin needs the type on the classpath.
-    implementation "com.google.guava:listenablefuture:1.0"
+    implementation "com.google.guava:guava:33.3.1-android"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0"
     implementation "com.github.MuntashirAkon:libadb-android:3.1.1"
