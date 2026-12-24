@@ -22,7 +22,7 @@ export function SetTypeMark({ type, number, className }: { type: string; number:
   if (!m) return <>{number}</>;
   const Icon = m.icon;
   return (
-    <span role="img" aria-label={m.label} title={m.label} className={cn("inline-flex align-middle", m.text)}>
+    <span role="img" aria-label={m.label} title={m.label} className={cn("flex justify-center", m.text)}>
       <Icon className={cn("h-4 w-4", className)} strokeWidth={2.75} fill={m.fill ? "currentColor" : "none"} aria-hidden="true" />
     </span>
   );

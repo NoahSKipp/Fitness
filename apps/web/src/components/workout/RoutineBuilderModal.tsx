@@ -222,7 +222,7 @@ function SortableExerciseCard({
       {/* Sets Table */}
       <div className="space-y-1.5">
         <div className={cn("grid gap-1.5 text-xs font-semibold uppercase text-ink-faint px-1", rpeCols)}>
-          <span>Set</span>
+          <span className="text-center">Set</span>
           <span>{item.tracking_type === "distance_duration" ? "KM" : unit.toUpperCase()}</span>
           <span>
             {item.tracking_type === "duration" || item.tracking_type === "distance_duration"

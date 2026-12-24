@@ -185,7 +185,7 @@ export function WorkoutDetailModal({
                 </div>
               )}
               <div className="grid grid-cols-[3rem_1fr] px-4 mt-3 text-xs uppercase tracking-wide text-ink-faint">
-                <span>Set</span>
+                <span className="w-7 text-center">Set</span>
                 <span>Weight &amp; reps</span>
               </div>
               <div className="mt-1">
@@ -199,7 +199,7 @@ export function WorkoutDetailModal({
                       key={j}
                       className={`grid grid-cols-[3rem_1fr] items-center px-4 py-3 text-base ${j % 2 === 0 ? "bg-ink/[0.04]" : ""}`}
                     >
-                      <span className="font-bold text-ink">
+                      <span className="w-7 text-center font-bold tabular-nums text-ink">
                         <SetTypeMark type={s.set_type} number={numbers[j]} />
                       </span>
                       <span className="text-ink tabular-nums">
