@@ -8,9 +8,9 @@ interface ExerciseLike {
   name: string;
 }
 
-/** Frame order for one repetition: start, mid, end, mid. */
-const SEQUENCE = [0, 1, 2, 1];
-const HOLD_MS = 750;
+/** Illustrations sit on RepDB's own light backdrop; match it so the image fills the card. */
+const BACKDROP = "#D9F1FD";
+const HOLD_MS = 900;
 
 export function hasExerciseArt(ex: ExerciseLike): boolean {
   return exerciseArtFolder(ex) !== null;
@@ -37,7 +37,7 @@ function Frames({ frames, active, className }: { frames: string[]; active: numbe
   );
 }
 
-/** Looping pose illustration (Workout Guide / Everkinetic, CC BY-SA 4.0). */
+/** Looping start/peak illustration. Exercise data by RepDB (repdb.co). */
 export function ExerciseArt({
   exercise,
   className,
@@ -49,27 +49,29 @@ export function ExerciseArt({
 }) {
   const folder = exerciseArtFolder(exercise);
   const frames = useMemo(() => (folder ? exerciseArtFrames(folder) : []), [folder]);
+  const animated = frames.length > 1;
   const reduced = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [playing, setPlaying] = useState(!reduced);
   const [step, setStep] = useState(0);
 
   useEffect(() => {
-    if (!folder || !playing) return;
-    const id = setInterval(() => setStep((s) => (s + 1) % SEQUENCE.length), HOLD_MS);
+    if (!folder || !playing || !animated) return;
+    const id = setInterval(() => setStep((s) => (s + 1) % frames.length), HOLD_MS);
     return () => clearInterval(id);
-  }, [folder, playing]);
+  }, [folder, playing, animated, frames.length]);
 
   if (!folder) return null;
   return (
     <div
       className={cn(
-        "relative aspect-[4/3] w-full max-w-full max-h-64 rounded-2xl bg-[#0f0d0b] border border-white/[0.08] overflow-hidden",
+        "relative aspect-[4/3] w-full max-w-full max-h-64 rounded-2xl border border-white/[0.08] overflow-hidden",
         className
       )}
+      style={{ backgroundColor: BACKDROP }}
     >
-      <Frames frames={frames} active={SEQUENCE[step]} className="px-4 pt-4 pb-8" />
-      <span className="absolute bottom-2 left-0 right-0 text-center text-[10px] text-white/35 select-none">Illustration: Workout Guide</span>
-      {controls && (
+      <Frames frames={frames} active={step} className="pb-6" />
+      <span className="absolute bottom-1.5 left-0 right-0 text-center text-[10px] text-slate-500 select-none">Exercise data by RepDB (repdb.co)</span>
+      {controls && animated && (
         <button
           type="button"
           onClick={() => setPlaying((p) => !p)}
@@ -87,10 +89,11 @@ export function ExerciseArt({
 export function ExerciseArtThumb({ exercise, className }: { exercise: ExerciseLike; className?: string }) {
   const folder = exerciseArtFolder(exercise);
   if (!folder) return null;
-  const src = exerciseArtFrames(folder)[1];
+  const frames = exerciseArtFrames(folder);
+  const src = frames[frames.length - 1];
   return (
-    <div className={cn("relative overflow-hidden rounded-full bg-[#0f0d0b] border border-white/10", className)}>
-      <img src={src} alt="" draggable={false} loading="lazy" className="absolute inset-0 h-full w-full object-contain scale-110" />
+    <div className={cn("relative overflow-hidden rounded-full border border-white/10", className)} style={{ backgroundColor: BACKDROP }}>
+      <img src={src} alt="" draggable={false} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
     </div>
   );
 }
