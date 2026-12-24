@@ -10,6 +10,7 @@ import {
   personalRecords,
   postComments,
   postLikes,
+  postPhotos,
   routineExercises,
   routines,
   routineSets,
@@ -32,6 +33,9 @@ import {
   isBlockedEitherWay,
   severFriendship,
 } from "../services/moderation.js";
+
+/** A post whose workout was deleted has nothing left to show. */
+const hasContent = or(isNotNull(workoutPosts.workoutId), isNotNull(workoutPosts.reviewYear))!;
 
 function serializePublicUser(u: {
   id: string;
@@ -134,6 +138,13 @@ async function enrichPosts(
   const authorMap = new Map(authorRows.map((a) => [a.id, serializePublicUser(a)]));
 
   const postIds = postRows.map((p) => p.id);
+  const photoRows = await db
+    .select({ postId: postPhotos.postId, n: sql<number>`count(*)::int` })
+    .from(postPhotos)
+    .where(inArray(postPhotos.postId, postIds))
+    .groupBy(postPhotos.postId);
+  const morePhotos = new Map(photoRows.map((r) => [r.postId, r.n]));
+
   const likeRows = await db
     .select({ postId: postLikes.postId, userId: postLikes.userId, reaction: postLikes.reaction })
     .from(postLikes)
@@ -440,6 +451,8 @@ async function enrichPosts(
     title: p.title,
     caption: p.caption,
     photo_url: p.photoUrl,
+    photo_count: (p.photoUrl ? 1 : 0) + (morePhotos.get(p.id) ?? 0),
+    review_year: p.reviewYear,
     visibility: p.visibility,
     created_at: p.createdAt.toISOString(),
     author: authorMap.get(p.userId) ?? {
@@ -497,7 +510,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
 
       let whereCond;
       if (scope === "mine") {
-        whereCond = and(eq(workoutPosts.userId, me), isNotNull(workoutPosts.workoutId));
+        whereCond = and(eq(workoutPosts.userId, me), hasContent);
       } else if (scope === "all") {
         const publicCond =
           hiddenAuthorIds.length > 0
@@ -518,7 +531,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
             )!
           );
         }
-        whereCond = and(isNotNull(workoutPosts.workoutId), or(...visibleParts));
+        whereCond = and(hasContent, or(...visibleParts));
       } else {
         const visibleParts = [eq(workoutPosts.userId, me)];
         if (friendIds.length > 0) {
@@ -529,7 +542,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
             )!
           );
         }
-        whereCond = and(isNotNull(workoutPosts.workoutId), or(...visibleParts));
+        whereCond = and(hasContent, or(...visibleParts));
       }
 
       const notBlocked =
@@ -618,6 +631,71 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
 
       const [enriched] = await enrichPosts([created], me);
       return reply.code(201).send({ post: enriched });
+    }
+  );
+
+  app.post(
+    "/year-posts",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("post", 60, 60)],
+      bodyLimit: 7 * 1024 * 1024,
+      schema: {
+        tags: ["Social"],
+        summary: "Post cards from your year in review to the feed",
+        security: [{ bearerAuth: [] }],
+        body: z.object({
+          year: z.number().int().min(2000).max(2100),
+          caption: z.string().max(1500).nullable().optional(),
+          photos: z.array(PhotoDataUrlSchema.max(500_000)).min(1).max(12),
+          visibility: z.enum(["friends", "public", "private"]).default("public"),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const me = request.auth.userId;
+      const { year, caption, photos, visibility } = request.body;
+      const created = await getDb().transaction(async (tx) => {
+        const [post] = await tx
+          .insert(workoutPosts)
+          .values({
+            userId: me,
+            title: `My ${year} in Iron`,
+            caption: caption?.trim() || null,
+            photoUrl: photos[0],
+            reviewYear: year,
+            visibility,
+          })
+          .returning();
+        if (photos.length > 1) {
+          await tx.insert(postPhotos).values(photos.slice(1).map((photoUrl, i) => ({ postId: post.id, position: i + 1, photoUrl })));
+        }
+        return post;
+      });
+      const [enriched] = await enrichPosts([created], me);
+      return reply.code(201).send({ post: enriched });
+    }
+  );
+
+  app.get(
+    "/posts/:id/photos",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Social"],
+        summary: "Get all pictures of a post you are allowed to see",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.uuid() }),
+      },
+    },
+    async (request, reply) => {
+      const post = await findVisiblePost(request.params.id, request.auth.userId);
+      if (!post) return reply.code(404).send({ error: "not_found", message: "Post not found." });
+      const more = await getDb()
+        .select({ photoUrl: postPhotos.photoUrl })
+        .from(postPhotos)
+        .where(eq(postPhotos.postId, post.id))
+        .orderBy(postPhotos.position);
+      return { photos: [...(post.photoUrl ? [post.photoUrl] : []), ...more.map((m) => m.photoUrl)] };
     }
   );
 
@@ -1469,16 +1547,16 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         : await (async () => {
             const visFilter =
               status === "self"
-                ? and(eq(workoutPosts.userId, targetId), isNotNull(workoutPosts.workoutId))
+                ? and(eq(workoutPosts.userId, targetId), hasContent)
                 : status === "following"
                 ? and(
                     eq(workoutPosts.userId, targetId),
-                    isNotNull(workoutPosts.workoutId),
+                    hasContent,
                     inArray(workoutPosts.visibility, ["public", "friends"])
                   )
                 : and(
                     eq(workoutPosts.userId, targetId),
-                    isNotNull(workoutPosts.workoutId),
+                    hasContent,
                     eq(workoutPosts.visibility, "public")
                   );
 

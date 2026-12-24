@@ -8,6 +8,7 @@ import { useBackHandler } from "../../lib/back-navigation";
 import { PAGE_H, PAGE_W, pageImage, yearPages, type YearPage, type YearReview } from "../../lib/year-review";
 import { useAuthStore } from "../../stores/auth-store";
 import { ShareActions } from "../social/ShareActions";
+import { PostYear } from "./PostYear";
 import { Button, Modal, cn } from "../ui/primitives";
 
 const PAGE_SECONDS = 8;
@@ -98,6 +99,7 @@ export function YearReviewCard() {
 function Story({ pages, year }: { pages: YearPage[]; year: number }) {
   const [index, setIndex] = useState(0);
   const [sharing, setSharing] = useState(false);
+  const [posting, setPosting] = useState(false);
   const [blob, setBlob] = useState<Blob | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
@@ -212,6 +214,7 @@ function Story({ pages, year }: { pages: YearPage[]; year: number }) {
           type="button"
           onClick={() => {
             setBlob(null);
+            setPosting(false);
             setSharing(true);
             void pageImage(page).then(setBlob, () => setSharing(false));
           }}
@@ -221,8 +224,17 @@ function Story({ pages, year }: { pages: YearPage[]; year: number }) {
           <Share2 className="h-5 w-5" /> Share this page
         </button>
       </div>
-      <Modal open={sharing} onOpenChange={setSharing} title="Share this page" maxWidth="max-w-md">
-        <ShareActions blob={blob} filename={`anvil-${year}-in-iron-${page.id}.png`} caption={`My ${year} in Iron, made with Anvil`} />
+      <Modal open={sharing} onOpenChange={setSharing} title={posting ? "Post to your feed" : "Share this page"} maxWidth="max-w-md">
+        {posting ? (
+          <PostYear pages={pages} year={year} first={page.id} onDone={() => setSharing(false)} />
+        ) : (
+          <ShareActions
+            blob={blob}
+            filename={`anvil-${year}-in-iron-${page.id}.png`}
+            caption={`My ${year} in Iron, made with Anvil`}
+            onPost={() => setPosting(true)}
+          />
+        )}
       </Modal>
     </div>
   );

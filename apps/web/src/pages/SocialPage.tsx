@@ -65,6 +65,7 @@ import { WorkoutDetailModal } from "../components/social/WorkoutDetailModal";
 import { EditWorkoutModal } from "../components/workout/EditWorkoutModal";
 import { FriendsNutritionSection } from "../components/social/FriendNutrition";
 import { CompareModal, ProfileMediaStrip, ProfileStatsPanel } from "../components/social/ProfileStats";
+import { PostPhotos } from "../components/social/PostPhotos";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import { ChallengesPanel } from "../components/social/ChallengesPanel";
 import {
@@ -109,7 +110,7 @@ function WorkoutPostCard({
     setTogglingVis(true);
     try {
       await apiPatch(`/api/v1/social/posts/${post.id}`, { visibility: nextVis });
-      toast(nextVis === "private" ? "Workout set to private" : "Workout posted publicly", "success");
+      toast(nextVis === "private" ? "Only you can see this post now" : "Everyone can see this post now", "success");
       onRefresh();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Failed to update visibility", "error");
@@ -240,8 +241,8 @@ function WorkoutPostCard({
               type="button"
               disabled={togglingVis}
               onClick={() => void handleToggleVisibility()}
-              title={post.visibility === "private" ? "Private: tap to make public" : "Public: tap to make private"}
-              aria-label={post.visibility === "private" ? "Private post, tap to make public" : "Public post, tap to make private"}
+              title={post.visibility === "private" ? "Private: tap to make public" : `${post.visibility === "friends" ? "Followers only" : "Public"}: tap to make private`}
+              aria-label={post.visibility === "private" ? "Private post, tap to make public" : `${post.visibility === "friends" ? "Followers only" : "Public"} post, tap to make private`}
               className={cn(
                 "inline-flex h-7 w-7 items-center justify-center rounded-full border cursor-pointer transition-colors",
                 post.visibility === "private"
@@ -249,7 +250,7 @@ function WorkoutPostCard({
                   : "bg-ink/[0.05] border-ink/10 text-ink-muted hover:text-ink hover:bg-ink/10"
               )}
             >
-              {post.visibility === "private" ? <Lock className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5" />}
+              {post.visibility === "private" ? <Lock className="w-3.5 h-3.5" /> : post.visibility === "friends" ? <Users className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5" />}
             </button>
           ) : post.visibility === "private" ? (
             <Lock className="w-3.5 h-3.5 text-warning" aria-label="Private" />
@@ -321,7 +322,7 @@ function WorkoutPostCard({
         onScroll={isPager ? (e) => setPage(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth)) : undefined}
         className={isPager ? "flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-2 items-start" : "contents"}
       >
-      {post.photo_url && (
+      {post.review_year ? <PostPhotos post={post} /> : post.photo_url && (
         <div className={cn("rounded-xl overflow-hidden border border-ink/[0.08] bg-canvas", isPager && "shrink-0 w-full snap-center")}>
           <img
             src={post.photo_url}
@@ -466,7 +467,7 @@ function WorkoutPostCard({
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title="Delete this post?"
-        description="The post, its likes and its comments are removed for good. The workout stays in your history."
+        description={`The post, its likes and its comments are removed for good.${post.review_year ? "" : " The workout stays in your history."}`}
         onConfirm={handleDeletePost}
       />
       <EditWorkoutModal

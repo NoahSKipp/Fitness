@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ClipboardCopy, Download, Share2 } from "lucide-react";
+import { ClipboardCopy, Download, Share2, Users } from "lucide-react";
 import { shareImage } from "../../lib/share-card";
 import { hasNativeImageShare, nativeSaveImage, nativeShareImage, shareTargets, type ShareTarget } from "../../lib/native-image";
 import { useToast } from "../ui/primitives";
@@ -35,6 +35,7 @@ export function ShareActions({
   caption,
   text,
   onUsed,
+  onPost,
 }: {
   /** Null while the picture is still being drawn. */
   blob: Blob | null;
@@ -43,6 +44,8 @@ export function ShareActions({
   /** Adds "Copy text" when given. */
   text?: () => string;
   onUsed?: () => void;
+  /** Adds "Post to feed" when given. */
+  onPost?: () => void;
 }) {
   const { toast } = useToast();
   const [targets, setTargets] = useState<ShareTarget[]>([]);
@@ -98,6 +101,7 @@ export function ShareActions({
 
   return (
     <div className="-mx-4 flex gap-1 overflow-x-auto px-4 no-scrollbar sm:-mx-5 sm:px-5">
+      {onPost && <ShareAction label="Anvil feed" icon={<Users className="h-5 w-5" />} onClick={onPost} />}
       {targets.map((t) => (
         <ShareAction
           key={t.id}

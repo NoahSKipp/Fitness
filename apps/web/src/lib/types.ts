@@ -470,6 +470,9 @@ export interface SocialPost {
   title: string;
   caption: string | null;
   photo_url: string | null;
+  /** More than one only for year in review posts, which have no workout. */
+  photo_count?: number;
+  review_year?: number | null;
   visibility: "friends" | "public" | "private";
   created_at: string;
   author: SocialUser;

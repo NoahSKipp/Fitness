@@ -8,6 +8,7 @@ import type { PublicProfile, SocialPost, SocialUser } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";
 import { RankBadge } from "../ui/RankBadge";
 import { Card, Modal } from "../ui/primitives";
+import { PostPhotos } from "./PostPhotos";
 
 function compact(n: number) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`;
@@ -42,7 +43,7 @@ export function ProfileMediaStrip({ posts }: { posts: SocialPost[] }) {
         description={open ? new Date(open.created_at).toLocaleDateString() : undefined}
         maxWidth="max-w-lg"
       >
-        {open?.photo_url && <img src={open.photo_url} alt={open.title} className="w-full rounded-xl" />}
+        {open?.review_year ? <PostPhotos post={open} /> : open?.photo_url && <img src={open.photo_url} alt={open.title} className="w-full rounded-xl" />}
         {open?.caption && <p className="mt-3 text-sm text-ink-soft">{open.caption}</p>}
       </Modal>
     </>

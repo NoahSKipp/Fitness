@@ -3,7 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/client.js";
-import { contentReports, postComments, users, workoutPosts } from "../db/schema.js";
+import { contentReports, postComments, postPhotos, users, workoutPosts } from "../db/schema.js";
 import { endAllSessions } from "../services/session.js";
 import { requireAdmin } from "./admin-foods.js";
 
@@ -51,8 +51,9 @@ export const adminModerationRoutes: FastifyPluginAsync = async (fastify) => {
         .limit(300);
       const ids = (type: Target) => rows.filter((r) => r.report.targetType === type).map((r) => r.report.targetId);
       const authorIds = rows.map((r) => r.report.targetUserId).filter((id): id is string => id !== null);
-      const [posts, comments, authors] = await Promise.all([
+      const [posts, photos, comments, authors] = await Promise.all([
         db.select().from(workoutPosts).where(inArray(workoutPosts.id, ids("post"))),
+        db.select().from(postPhotos).where(inArray(postPhotos.postId, ids("post"))).orderBy(postPhotos.position),
         db.select().from(postComments).where(inArray(postComments.id, ids("comment"))),
         db.select().from(users).where(inArray(users.id, authorIds)),
       ]);
@@ -69,7 +70,14 @@ export const adminModerationRoutes: FastifyPluginAsync = async (fastify) => {
           content:
             r.targetType === "post"
               ? post
-                ? { text: [post.title, post.caption].filter(Boolean).join("\n"), photo_url: post.photoUrl }
+                ? {
+                    text: [post.title, post.caption].filter(Boolean).join("\n"),
+                    photo_url: post.photoUrl,
+                    photo_urls: [
+                      ...(post.photoUrl ? [post.photoUrl] : []),
+                      ...photos.filter((p) => p.postId === post.id).map((p) => p.photoUrl),
+                    ],
+                  }
                 : null
               : r.targetType === "comment"
                 ? comments.filter((c) => c.id === r.targetId).map((c) => ({ text: c.content, photo_url: null }))[0] ?? null

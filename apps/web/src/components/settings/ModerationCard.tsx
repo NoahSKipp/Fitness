@@ -16,7 +16,7 @@ interface ReportedItem {
   target_type: "user" | "post" | "comment";
   target_id: string;
   author: Account | null;
-  content: { text: string; photo_url: string | null } | null;
+  content: { text: string; photo_url: string | null; photo_urls?: string[] } | null;
   reports: Array<{ reason: string; details: string | null; reporter: string; created_at: string }>;
 }
 
@@ -133,9 +133,11 @@ export function ModerationCard() {
               {item.content ? (
                 <div className="space-y-2 rounded-xl bg-well p-3">
                   <p className="whitespace-pre-line break-words text-sm text-ink-soft">{item.content.text || "No text"}</p>
-                  {item.content.photo_url && (
-                    <img src={item.content.photo_url} alt="Reported photo" className="max-h-64 rounded-lg object-contain" />
-                  )}
+                  <div className="flex gap-2 overflow-x-auto">
+                    {(item.content.photo_urls ?? [item.content.photo_url]).map(
+                      (src, i) => src && <img key={i} src={src} alt="Reported photo" className="max-h-64 shrink-0 rounded-lg object-contain" />
+                    )}
+                  </div>
                 </div>
               ) : (
                 <p className="text-sm text-ink-muted">Already deleted.</p>

@@ -723,6 +723,8 @@ export const workoutPosts = pgTable(
     title: text("title").notNull(),
     caption: text("caption"),
     photoUrl: text("photo_url"),
+    /** Set for posts with cards from the year in review, which have no workout. */
+    reviewYear: integer("review_year"),
     visibility: text("visibility").notNull().default("friends"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -732,6 +734,19 @@ export const workoutPosts = pgTable(
       .on(table.workoutId)
       .where(sql`${table.workoutId} IS NOT NULL`),
   ]
+);
+
+/** Pictures after the first one, which is on the post itself. Kept apart so that the feed stays small. */
+export const postPhotos = pgTable(
+  "post_photos",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => workoutPosts.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    photoUrl: text("photo_url").notNull(),
+  },
+  (table) => [primaryKey({ name: "post_photos_pk", columns: [table.postId, table.position] })]
 );
 
 export const postLikes = pgTable(

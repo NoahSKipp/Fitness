@@ -512,6 +512,21 @@ export async function yearPages(r: YearReview, person: string, unit: WeightUnit)
 }
 
 /** The finished page as a 1080x1920 PNG, the size of a story. */
+/** The finished page as a small JPEG data URL, for posts and previews. */
+export function pageJpeg(page: YearPage, width: number): string {
+  const full = document.createElement("canvas");
+  full.width = W;
+  full.height = H;
+  page.draw(full.getContext("2d")!, DONE);
+  const small = document.createElement("canvas");
+  small.width = width;
+  small.height = Math.round((width * H) / W);
+  const ctx = small.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(full, 0, 0, small.width, small.height);
+  return small.toDataURL("image/jpeg", 0.88);
+}
+
 export function pageImage(page: YearPage): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = W;
