@@ -736,18 +736,18 @@ export function WorkoutPage({
               description="Start a workout above and complete your first session to see PRs and history here."
             />
           ) : (
-            filteredHistory.map((w, wIdx) => {
-              const isExpanded = expandedWorkouts[w.id] ?? wIdx === 0;
+            filteredHistory.map((w) => {
+              const isExpanded = expandedWorkouts[w.id] ?? false;
               return (
                 <Card key={w.id} className="overflow-hidden">
                   <div className="p-4 space-y-2.5">
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-col gap-2">
                       <button
                         type="button"
                         onClick={() =>
                           setExpandedWorkouts((prev) => ({ ...prev, [w.id]: !isExpanded }))
                         }
-                        className="text-left min-w-0 flex-1 cursor-pointer group"
+                        className="text-left min-w-0 w-full cursor-pointer group"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <h3 className="text-sm font-semibold text-white group-hover:text-accent-soft truncate">
@@ -766,7 +766,7 @@ export function WorkoutPage({
                           <p className="text-xs text-[#a39a91] mt-1 whitespace-pre-line">{w.description}</p>
                         )}
                       </button>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1 flex-wrap -ml-1.5">
                         {w.personal_records.length > 0 && (
                           <Badge tone="emerald">
                             <Award className="w-3 h-3" /> {w.personal_records.length} PR
@@ -852,7 +852,19 @@ export function WorkoutPage({
                           variant="ghost"
                           title="Delete workout"
                           onClick={async () => {
-                            await apiDelete(`/api/v1/workouts/${w.id}`);
+                            try {
+                              await apiDelete(`/api/v1/workouts/${w.id}`);
+                            } catch (err) {
+                              toast(err instanceof Error ? err.message : "Could not delete workout", "error");
+                              return;
+                            }
+                            queryClient.setQueriesData<{ workouts?: Array<{ id: string }> }>(
+                              { queryKey: ["workouts"] },
+                              (old) =>
+                                old && Array.isArray(old.workouts)
+                                  ? { ...old, workouts: old.workouts.filter((x) => x.id !== w.id) }
+                                  : old
+                            );
                             queryClient.invalidateQueries({ queryKey: ["workouts"] });
                             queryClient.invalidateQueries({ queryKey: ["analytics"] });
                             toast("Workout deleted & PRs updated", "info");

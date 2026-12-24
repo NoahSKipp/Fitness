@@ -290,6 +290,7 @@ export function DashboardPage({
 
   const { data: workoutsData } = useQuery({
     queryKey: ["workouts", "recent"],
+    refetchOnMount: "always",
     queryFn: () => apiGet<{ workouts: Workout[] }>("/api/v1/workouts?limit=5"),
     enabled: isVisible("recent_workouts"),
   });
