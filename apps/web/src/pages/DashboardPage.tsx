@@ -381,6 +381,14 @@ export function DashboardPage({
     void persistLayout([...reorderedVisible, ...hiddenWidgets]);
   };
 
+  const begin = async (opts: { routineId?: string; title?: string }) => {
+    try {
+      await startWorkout(opts);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not start the workout", "error");
+    }
+  };
+
   const moveVisible = (visIdx: number, delta: -1 | 1) => {
     const targetIdx = visIdx + delta;
     if (targetIdx < 0 || targetIdx >= visibleWidgets.length) return;
@@ -528,7 +536,7 @@ export function DashboardPage({
             {routines.length === 0 ? (
               <div className="space-y-2">
                 <p className="text-sm text-[#8a8178]">No routines yet. Create one in Workout, or just start training.</p>
-                <Button size="sm" variant="secondary" onClick={async () => { await startWorkout({ title: "Quick Workout" }); }}>
+                <Button size="sm" variant="secondary" onClick={() => void begin({ title: "Quick Workout" })}>
                   Start empty workout
                 </Button>
               </div>
@@ -538,9 +546,7 @@ export function DashboardPage({
                   <li key={r.id}>
                     <button
                       type="button"
-                      onClick={async () => {
-                        await startWorkout({ routineId: r.id });
-                      }}
+                      onClick={() => void begin({ routineId: r.id })}
                       className="flex w-full items-center justify-between gap-3 rounded-lg px-1 py-2.5 text-left hover:bg-white/[0.04] cursor-pointer"
                     >
                       <span className="min-w-0">

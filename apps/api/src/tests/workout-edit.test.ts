@@ -190,3 +190,54 @@ describe("editing completed workouts", () => {
     expect(res.statusCode).toBe(404);
   });
 });
+
+describe("routine cues", () => {
+  it("stay out of the workout and survive a routine update", async () => {
+    const auth = { authorization: `Bearer ${tokenB}` };
+    const made = await app.inject({
+      method: "POST",
+      url: "/api/v1/routines",
+      headers: auth,
+      payload: {
+        name: "Cue day",
+        exercises: [
+          {
+            exercise_id: benchId,
+            order_index: 0,
+            notes: "Brace hard",
+            sets: [{ set_index: 0, set_type: "normal", target_weight_kg: 80, target_reps: 6, target_reps_min: 6, target_reps_max: 8 }],
+          },
+        ],
+      },
+    });
+    expect(made.statusCode).toBeLessThan(300);
+    const list = async () =>
+      (await app.inject({ method: "GET", url: "/api/v1/routines", headers: auth })).json().routines.find((r: { name: string }) => r.name === "Cue day");
+    const routine = await list();
+
+    const start = await app.inject({ method: "POST", url: "/api/v1/workouts/active", headers: auth, payload: { routine_id: routine.id } });
+    const workout = start.json().workout;
+    expect(workout.exercises[0].notes).toBeNull();
+
+    const fin = await app.inject({
+      method: "POST",
+      url: `/api/v1/workouts/active/${workout.id}/finish`,
+      headers: auth,
+      payload: {
+        title: "Cue day",
+        duration_seconds: 600,
+        update_routine: true,
+        exercises: [
+          { exercise_id: benchId, notes: "Public remark", sets: [{ set_index: 0, set_type: "normal", weight_kg: 85, reps: 7, is_completed: true }] },
+        ],
+      },
+    });
+    expect(fin.statusCode).toBe(200);
+    const after = await list();
+    expect(after.exercises[0].notes).toBe("Brace hard");
+    expect(after.exercises[0].sets[0]).toMatchObject({ target_weight_kg: 85, target_reps: 7, target_reps_min: 6, target_reps_max: 8 });
+
+    const sum = await app.inject({ method: "GET", url: "/api/v1/workouts/analytics/summary?days=30", headers: auth });
+    expect(sum.json().pr_count).toBe(sum.json().recent_prs.length);
+  });
+});

@@ -41,6 +41,7 @@ import type { RankTier } from "@anvil/shared";
 import { RanksCard } from "../components/social/RanksCard";
 import { RankBadge } from "../components/ui/RankBadge";
 import {
+  ConfirmModal,
   Badge,
   Button,
   Card,
@@ -176,6 +177,7 @@ function WorkoutPostCard({
     }
   };
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const handleDeletePost = async () => {
     try {
       await apiDelete(`/api/v1/social/posts/${post.id}`);
@@ -292,7 +294,7 @@ function WorkoutPostCard({
               size="icon"
               variant="ghost"
               aria-label="Delete post"
-              onClick={handleDeletePost}
+              onClick={() => setConfirmDelete(true)}
             >
               <Trash2 className="w-3.5 h-3.5 text-[#FB7185]" />
             </Button>
@@ -469,6 +471,13 @@ function WorkoutPostCard({
           onEdit={post.author.id === currentUserId ? openEditor : undefined}
         />
       )}
+      <ConfirmModal
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title="Delete this post?"
+        description="The post, its likes and its comments are removed for good. The workout stays in your history."
+        onConfirm={handleDeletePost}
+      />
       <EditWorkoutModal
         workout={editing}
         open={editing !== null}

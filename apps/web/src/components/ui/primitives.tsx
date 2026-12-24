@@ -223,6 +223,50 @@ export function Modal({
   );
 }
 
+/** Asks before something that cannot be undone. */
+export function ConfirmModal({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel = "Delete",
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  onConfirm: () => Promise<void> | void;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal open={open} onOpenChange={onOpenChange} title={title} maxWidth="max-w-sm">
+      <p className="text-sm text-[#d8d0c8]">{description}</p>
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          Cancel
+        </Button>
+        <Button
+          variant="danger"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await onConfirm();
+              onOpenChange(false);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {confirmLabel}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
 interface ToastAction {
   label: string;
   onClick: () => void;

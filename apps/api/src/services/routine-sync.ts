@@ -141,11 +141,29 @@ export async function syncRoutineFromWorkout(
         .orderBy(asc(workoutSets.setIndex))
     : [];
 
+  // Keep the routine's own cues; the workout's note belongs to the post, not the routine.
+  const cueRows = await db
+    .select({ id: routineExercises.id, exerciseId: routineExercises.exerciseId, notes: routineExercises.notes })
+    .from(routineExercises)
+    .where(eq(routineExercises.routineId, routineId))
+    .orderBy(asc(routineExercises.orderIndex));
+  const oldSets = cueRows.length
+    ? await db
+        .select()
+        .from(routineSets)
+        .where(inArray(routineSets.routineExerciseId, cueRows.map((r) => r.id)))
+    : [];
+  const takeOld = (exerciseId: string) => {
+    const i = cueRows.findIndex((r) => r.exerciseId === exerciseId);
+    return i < 0 ? null : cueRows.splice(i, 1)[0];
+  };
+
   await db.transaction(async (tx) => {
     await tx.delete(routineExercises).where(eq(routineExercises.routineId, routineId));
 
     for (let i = 0; i < wExercises.length; i++) {
       const we = wExercises[i];
+      const old = takeOld(we.exerciseId);
       const [insertedRe] = await tx
         .insert(routineExercises)
         .values({
@@ -154,7 +172,7 @@ export async function syncRoutineFromWorkout(
           orderIndex: i,
           supersetId: we.supersetId,
           restSeconds: we.restSeconds,
-          notes: we.notes,
+          notes: old?.notes ?? null,
         })
         .returning();
 
@@ -167,6 +185,8 @@ export async function syncRoutineFromWorkout(
             setType: s.setType,
             targetWeightKg: s.weightKg,
             targetReps: s.reps,
+            targetRepsMin: oldSets.find((o) => o.routineExerciseId === old?.id && o.setIndex === j)?.targetRepsMin ?? null,
+            targetRepsMax: oldSets.find((o) => o.routineExerciseId === old?.id && o.setIndex === j)?.targetRepsMax ?? null,
             targetDistanceKm: s.distanceKm,
             targetDurationSeconds: s.durationSeconds,
             targetRpe: s.rpe,

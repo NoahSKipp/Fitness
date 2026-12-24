@@ -66,7 +66,7 @@ import { isNativeAndroid } from "../../lib/platform";
 import { detectLivePr } from "../../lib/personal-bests";
 import { useBackHandler } from "../../lib/back-navigation";
 import { maybeAutoWriteWorkout } from "../../lib/health-connect";
-import type { Exercise, WorkoutExercise } from "../../lib/types";
+import type { Exercise, Routine, WorkoutExercise } from "../../lib/types";
 import {
   Badge,
   Button,
@@ -145,6 +145,23 @@ function AutoGrowTextarea({
       className={cn("block w-full resize-none overflow-hidden", className)}
     />
   );
+}
+
+/** The routine's own note for this exercise. Read-only here and never part of the post. */
+function RoutineCue({ exerciseId }: { exerciseId: string }) {
+  const routineId = useActiveWorkoutStore((s) => s.workout?.routine_id ?? null);
+  const { data } = useQuery({
+    queryKey: ["routines", false],
+    queryFn: () => apiGet<{ routines: Routine[] }>("/api/v1/routines"),
+    staleTime: 60_000,
+    enabled: routineId !== null,
+  });
+  const cue = data?.routines
+    .find((r) => r.id === routineId)
+    ?.exercises.find((e) => e.exercise_id === exerciseId)
+    ?.notes?.trim();
+  if (!cue) return null;
+  return <p className="text-sm leading-snug text-[#d8d0c8] whitespace-pre-line">{cue}</p>;
 }
 
 /** A note only you can see. It is pinned to the exercise and shows up every time you do it. */
@@ -424,6 +441,8 @@ function SortableActiveExercise({
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
         </div>
+
+        <RoutineCue exerciseId={ex.exercise_id} />
 
         {/* Shared note: appears on your post, so everyone who can see the workout can read it. */}
         <AutoGrowTextarea
@@ -1034,18 +1053,28 @@ export function ActiveWorkoutSheet({
     setUpdatingRoutine(true);
     try {
       const w = finishSummary.workout;
+      // Keep the routine's own cues and rep ranges; only today's structure and numbers change.
+      const { routines } = await apiGet<{ routines: Routine[] }>("/api/v1/routines?include_archived=true");
+      const before = [...(routines.find((r) => r.id === w.routine_id)?.exercises ?? [])];
+      const takeOld = (exerciseId: string) => {
+        const i = before.findIndex((e) => e.exercise_id === exerciseId);
+        return i < 0 ? undefined : before.splice(i, 1)[0];
+      };
+      const items = w.exercises.map((ex) => ({ ex, old: takeOld(ex.exercise_id) }));
       await apiPut(`/api/v1/routines/${w.routine_id}`, {
-        exercises: w.exercises.map((ex, i) => ({
+        exercises: items.map(({ ex, old }, i) => ({
           exercise_id: ex.exercise_id,
           order_index: i,
           superset_id: ex.superset_id,
           rest_seconds: ex.rest_seconds,
-          notes: ex.notes,
+          notes: old?.notes ?? null,
           sets: ex.sets.map((s, j) => ({
             set_index: j,
             set_type: s.set_type,
             target_weight_kg: s.weight_kg,
             target_reps: s.reps,
+            target_reps_min: old?.sets[j]?.target_reps_min ?? null,
+            target_reps_max: old?.sets[j]?.target_reps_max ?? null,
             target_distance_km: s.distance_km,
             target_duration_seconds: s.duration_seconds,
             target_rpe: s.rpe,

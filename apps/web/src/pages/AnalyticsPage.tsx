@@ -68,6 +68,7 @@ interface WorkoutAnalyticsSummary {
     sets_logged: number;
     best_1rm_kg: number;
   }>;
+  pr_count?: number;
   recent_prs: Array<{
     id: string;
     exercise_name: string;
@@ -694,7 +695,7 @@ export function AnalyticsPage() {
             <Award className="w-3.5 h-3.5 text-[#10B981]" /> Personal Records
           </div>
           <div className="font-mono text-2xl font-bold text-[#34D399] tabular-nums mt-1">
-            {summary?.recent_prs?.length ?? 0}
+            {(summary?.pr_count ?? summary?.recent_prs?.length ?? 0).toLocaleString()}
           </div>
           <div className="text-xs text-[#8a8178] mt-0.5">{summary?.total_sets ?? 0} total sets</div>
         </Card>

@@ -65,8 +65,7 @@ class WorkoutHeartRateService : Service(), SensorEventListener {
         }
 
         startForeground(NOTIF_ID, buildNotification("Tracking workout heart rate"))
-        lastEmitMs = 0L
-        activeCalories = 0.0
+        // start() is called on every phone sync; only a new service instance (new workout) starts from zero.
         hrSensor?.let { sensor ->
             sensorManager?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
         }

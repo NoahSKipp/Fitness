@@ -200,6 +200,11 @@ function ensureClientIds(w: Workout): Workout {
   };
 }
 
+/** Starting over an open workout would silently reopen or overwrite it. */
+function assertNoActiveWorkout(w: Workout | null): void {
+  if (w) throw new Error(`"${w.title}" is still in progress. Finish or discard it first.`);
+}
+
 export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
   persist(
     (set, get) => ({
@@ -281,7 +286,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
               liveBpm: Math.round(ev.bpm),
               activeCaloriesKcal:
                 typeof ev.activeCaloriesKcal === "number" && ev.activeCaloriesKcal > 0
-                  ? ev.activeCaloriesKcal
+                  ? Math.max(ev.activeCaloriesKcal, state.activeCaloriesKcal)
                   : state.activeCaloriesKcal,
               heartRateSamples: nextSamples,
             });
@@ -343,7 +348,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
       },
 
       startWorkout: async (opts) => {
-        const data = await apiPost<{ workout: Workout }>("/api/v1/workouts/active", {
+        assertNoActiveWorkout(get().workout);
+        const data = await apiPost<{ workout: Workout; resumed?: boolean }>("/api/v1/workouts/active", {
           routine_id: opts?.routineId ?? null,
           title: opts?.title,
         });
@@ -360,6 +366,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
           void clearWearHeartRateSession();
           get().pushWearState();
         }
+        if (data.resumed) throw new Error(`"${w.title}" was still in progress, so it was reopened.`);
         return w;
       },
 
@@ -633,13 +640,21 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
       clearRestTimer: () => set({ restTimer: null }),
 
       startFromHistory: async (source) => {
-        const data = await apiPost<{ workout: Workout }>("/api/v1/workouts/active", {
+        assertNoActiveWorkout(get().workout);
+        const data = await apiPost<{ workout: Workout; resumed?: boolean }>("/api/v1/workouts/active", {
           title: source.title,
         });
+        if (data.resumed) {
+          // Another device has a workout open: show it instead of overwriting its sets.
+          const open = ensureClientIds(data.workout);
+          set({ workout: open, sheetOpen: true, restTimer: null });
+          throw new Error(`"${open.title}" was still in progress, so it was reopened.`);
+        }
         const nowTs = Date.now();
         const seededExercises: WorkoutExercise[] = source.exercises.map((ex, i) => ({
           ...ex,
           id: undefined,
+          notes: null,
           clientId: `ex-hist-${nowTs}-${i}`,
           order_index: i,
           previous_sets: ex.sets.map((s, j) => ({

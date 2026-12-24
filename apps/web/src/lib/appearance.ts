@@ -73,7 +73,7 @@ export function applyAppearance(a: Appearance): void {
   const accent = light && luminance(base) > 0.35 ? mix(base, black, 0.28) : base;
   const hover = light ? mix(accent, black, 0.12) : mix(accent, white, 0.14);
   const soft = light ? mix(accent, black, 0.3) : mix(accent, white, 0.32);
-  const onAccent = luminance(accent) > 0.4 ? "#14110d" : "#ffffff";
+  const onAccent = luminance(accent) > 0.18 ? "#14110d" : "#ffffff";
   root.style.setProperty("--color-accent", toHex(accent));
   root.style.setProperty("--color-accent-hover", toHex(hover));
   root.style.setProperty("--color-accent-soft", toHex(soft));

@@ -708,6 +708,15 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         )
         .orderBy(desc(personalRecords.achievedAt))
         .limit(25);
+      const [{ count: prCount }] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(personalRecords)
+        .where(
+          and(
+            eq(personalRecords.userId, request.auth.userId),
+            gte(personalRecords.achievedAt, startTs)
+          )
+        );
 
       const totalVolumeKg =
         Math.round(completedWorkouts.reduce((s, w) => s + w.totalVolumeKg, 0) * 100) / 100;
@@ -769,6 +778,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         })),
         calendar_activity: calendarActivity,
         performed_exercises: performedExercises,
+        pr_count: prCount,
         recent_prs: recentPrRows.map((p) => ({
           id: p.pr.id,
           exercise_id: p.pr.exerciseId,
@@ -888,7 +898,8 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
                 orderIndex: i,
                 supersetId: re.supersetId,
                 restSeconds: re.restSeconds,
-                notes: re.notes,
+                // Routine notes are private cues. Workout notes are shown on the post, so never copy them.
+                notes: null,
               })
               .returning();
 

@@ -67,6 +67,7 @@ import { useActiveWorkoutStore } from "../stores/active-workout-store";
 import { useAuthStore } from "../stores/auth-store";
 import { HeartRateTimelineChart } from "../components/workout/HeartRateTimelineChart";
 import {
+  ConfirmModal,
   Badge,
   Button,
   Card,
@@ -136,6 +137,26 @@ export function WorkoutPage({
     queryFn: () => apiGet<{ enabled: boolean; has_key: boolean }>("/api/v1/settings/hevy"),
     staleTime: 60_000,
   });
+  const [deleteWorkout, setDeleteWorkout] = useState<Workout | null>(null);
+  const removeWorkout = async (w: Workout) => {
+    try {
+      await apiDelete(`/api/v1/workouts/${w.id}`);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not delete workout", "error");
+      return;
+    }
+    queryClient.setQueriesData<{ workouts?: Array<{ id: string }> }>(
+      { queryKey: ["workouts"] },
+      (old) =>
+        old && Array.isArray(old.workouts)
+          ? { ...old, workouts: old.workouts.filter((x) => x.id !== w.id) }
+          : old
+    );
+    queryClient.invalidateQueries({ queryKey: ["workouts"] });
+    queryClient.invalidateQueries({ queryKey: ["analytics"] });
+    toast("Workout deleted & PRs updated", "info");
+  };
+  const [deleteRoutine, setDeleteRoutine] = useState<Routine | null>(null);
   const [exMuscle, setExMuscle] = useState("");
 
   const { data: foldersData } = useQuery({
@@ -358,17 +379,13 @@ export function WorkoutPage({
         queryClient.invalidateQueries({ queryKey: ["routines"] });
         toast(r.is_archived ? "Routine restored" : "Routine archived", "info");
       }}
-      onDelete={async () => {
-        await apiDelete(`/api/v1/routines/${r.id}`);
-        queryClient.invalidateQueries({ queryKey: ["routines"] });
-        toast("Routine deleted", "info");
-      }}
+      onDelete={() => setDeleteRoutine(r)}
     />
   );
 
   const renderRoutineGrid = (group: Routine[]) => (
     <SortableContext items={group.map((r) => r.id)} strategy={rectSortingStrategy}>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         {group.map(renderRoutineCard)}
       </div>
     </SortableContext>
@@ -380,6 +397,31 @@ export function WorkoutPage({
   return (
     <div className="space-y-4">
       <PageHeader title="Workout" />
+      <ConfirmModal
+        open={deleteWorkout !== null}
+        onOpenChange={(o) => !o && setDeleteWorkout(null)}
+        title="Delete this workout?"
+        description={`"${deleteWorkout?.title ?? ""}" and its sets are removed for good, and your records are recalculated.`}
+        onConfirm={async () => {
+          if (deleteWorkout) await removeWorkout(deleteWorkout);
+        }}
+      />
+      <ConfirmModal
+        open={deleteRoutine !== null}
+        onOpenChange={(o) => !o && setDeleteRoutine(null)}
+        title="Delete this routine?"
+        description={`"${deleteRoutine?.name ?? ""}" is removed for good. Workouts you logged with it stay in your history.`}
+        onConfirm={async () => {
+          if (!deleteRoutine) return;
+          try {
+            await apiDelete(`/api/v1/routines/${deleteRoutine.id}`);
+            queryClient.invalidateQueries({ queryKey: ["routines"] });
+            toast("Routine deleted", "info");
+          } catch (err) {
+            toast(err instanceof Error ? err.message : "Could not delete routine", "error");
+          }
+        }}
+      />
 
       <RotationCard compact />
 
@@ -851,24 +893,7 @@ export function WorkoutPage({
                           size="icon"
                           variant="ghost"
                           title="Delete workout"
-                          onClick={async () => {
-                            try {
-                              await apiDelete(`/api/v1/workouts/${w.id}`);
-                            } catch (err) {
-                              toast(err instanceof Error ? err.message : "Could not delete workout", "error");
-                              return;
-                            }
-                            queryClient.setQueriesData<{ workouts?: Array<{ id: string }> }>(
-                              { queryKey: ["workouts"] },
-                              (old) =>
-                                old && Array.isArray(old.workouts)
-                                  ? { ...old, workouts: old.workouts.filter((x) => x.id !== w.id) }
-                                  : old
-                            );
-                            queryClient.invalidateQueries({ queryKey: ["workouts"] });
-                            queryClient.invalidateQueries({ queryKey: ["analytics"] });
-                            toast("Workout deleted & PRs updated", "info");
-                          }}
+                          onClick={() => setDeleteWorkout(w)}
                         >
                           <Trash2 className="w-3.5 h-3.5 text-[#FB7185]" />
                         </Button>
