@@ -88,6 +88,17 @@ import { HevyRoutineImportModal } from "../components/workout/HevyRoutineImportM
 import { ExerciseThumbnail } from "../components/workout/ExerciseMedia";
 import { EditWorkoutModal } from "../components/workout/EditWorkoutModal";
 
+const OPEN_FOLDERS_KEY = "anvil_open_routine_folders_v1";
+
+function loadOpenFolders(): Record<string, boolean> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(OPEN_FOLDERS_KEY) ?? "{}");
+    return raw && typeof raw === "object" ? (raw as Record<string, boolean>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export function WorkoutPage({
   onOpenExerciseDetail,
   openBuilderSignal,
@@ -104,8 +115,17 @@ export function WorkoutPage({
   const { toast } = useToast();
 
   const [section, setSection] = useState<"routines" | "exercises" | "history">("routines");
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [unassignedCollapsed, setUnassignedCollapsed] = useState(false);
+  // Folders start closed; the ones the user opened stay open, also after a restart
+  const [openFolders, setOpenFolders] = useState<Record<string, boolean>>(loadOpenFolders);
+  const setFolderOpen = (id: string, open: boolean) => {
+    const next = { ...openFolders, [id]: open };
+    setOpenFolders(next);
+    try {
+      localStorage.setItem(OPEN_FOLDERS_KEY, JSON.stringify(next));
+    } catch {
+      // Storage full or blocked: the choice still holds until the page is left
+    }
+  };
   const [expandedWorkouts, setExpandedWorkouts] = useState<Record<string, boolean>>({});
   const [showArchived, setShowArchived] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -394,6 +414,8 @@ export function WorkoutPage({
   );
 
   const unassignedRoutines = routines.filter((r) => !r.folder_id);
+  // Without any folders this list is all there is, so it starts open
+  const unassignedCollapsed = !(openFolders.none ?? folders.length === 0);
   const archivedCount = routines.filter((r) => r.is_archived).length;
 
   return (
@@ -553,7 +575,7 @@ export function WorkoutPage({
               <SortableContext items={folders.map((f) => `folder:${f.id}`)} strategy={verticalListSortingStrategy}>
               {folders.map((folder) => {
                 const folderRoutines = routines.filter((r) => r.folder_id === folder.id);
-                const isCollapsed = collapsed[folder.id] ?? false;
+                const isCollapsed = !openFolders[folder.id];
                 return (
                   <DropSection key={folder.id} id={`folder:${folder.id}`} sortable active={dragOverContainer === folder.id}>
                     {(handle) => (
@@ -569,9 +591,8 @@ export function WorkoutPage({
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          setCollapsed((p) => ({ ...p, [folder.id]: !(p[folder.id] ?? false) }))
-                        }
+                        aria-expanded={!isCollapsed}
+                        onClick={() => setFolderOpen(folder.id, isCollapsed)}
                         className="flex flex-1 items-center gap-2.5 text-left text-sm font-medium text-ink-muted hover:text-ink cursor-pointer transition-colors min-w-0"
                       >
                         {isCollapsed ? (
@@ -668,7 +689,8 @@ export function WorkoutPage({
                 <DropSection id="folder:none" active={dragOverContainer === "none"}>
                   <button
                     type="button"
-                    onClick={() => setUnassignedCollapsed((v) => !v)}
+                    aria-expanded={!unassignedCollapsed}
+                    onClick={() => setFolderOpen("none", unassignedCollapsed)}
                     className="flex items-center gap-2.5 py-2.5 px-1 text-sm font-medium text-ink-muted hover:text-ink cursor-pointer transition-colors"
                   >
                     {unassignedCollapsed ? (
