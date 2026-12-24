@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { formatWeight, toKg, type WeightUnit } from "@anvil/shared";
 import { apiPut } from "../../lib/api";
 import { rememberLoad, type SavedLoad } from "../../lib/exercise-load";
+import { syncRoutinesCatalogToWear } from "../../lib/wear-sync";
 import type { WorkoutExercise } from "../../lib/types";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { Button, Input, Label, Modal, cn, useToast } from "../ui/primitives";
@@ -66,10 +67,13 @@ export function StartingWeightModal({
         start_weight_kg: newKg,
         shift_past: move && hasHistory,
       });
-      if (move) useActiveWorkoutStore.getState().shiftExerciseWeights(ex.exercise_id, deltaKg);
       // Show the new value in the same moment the numbers move, without waiting for a refetch.
       rememberLoad(queryClient, ex.exercise_id, newKg > 0 ? { start_weight_kg: newKg } : null);
+      const store = useActiveWorkoutStore.getState();
+      if (move) store.shiftExerciseWeights(ex.exercise_id, deltaKg);
+      else store.pushWearState();
       void queryClient.invalidateQueries();
+      void syncRoutinesCatalogToWear(unit);
       toast(newKg > 0 ? "Starting weight saved" : "Starting weight removed", "success");
       onClose();
     } catch (err) {

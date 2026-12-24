@@ -1,3 +1,4 @@
+import { savedStartWeightKg } from "../lib/exercise-load";
 import { findCurrentSet } from "../lib/current-set";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -144,6 +145,7 @@ function buildWearPayload(state: ActiveWorkoutState): WearActiveWorkoutPayload |
       primaryMuscle: ex.primary_muscle,
       trackingType: ex.tracking_type,
       restSeconds: ex.rest_seconds ?? 90,
+      startWeightKg: ex.tracking_type === "weight_reps" ? savedStartWeightKg(ex.exercise_id) : 0,
       sets: ex.sets.map((s, j) => {
         const prev = ex.previous_sets?.[j];
         return {
@@ -241,7 +243,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>()(
         let unsubscribe: (() => void) | null = null;
 
         void get().refreshWearNodes();
-        void syncRoutinesCatalogToWear(useAuthStore.getState().user?.weight_unit ?? "kg");
+        // The catalog sync also refreshes starting weights, so send the workout again after it
+        void syncRoutinesCatalogToWear(useAuthStore.getState().user?.weight_unit ?? "kg").then(() => get().pushWearState());
 
         void subscribeWearEvents({
           onSetCompleted: (ev) => {

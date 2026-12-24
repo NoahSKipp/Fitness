@@ -36,16 +36,30 @@ export function rememberLoad(client: QueryClient, exerciseId: string, load: Save
   writeCache(userId, next);
 }
 
+/** Fetches the saved starting weights and keeps a copy on the device. */
+async function fetchLoads(userId: string): Promise<Loads> {
+  const loads = (await apiGet<{ loads?: Loads }>("/api/v1/exercises/loads")).loads ?? {};
+  writeCache(userId, loads);
+  return loads;
+}
+
+/** Starting weight of an exercise in kg from the copy on the device, for code outside React. */
+export function savedStartWeightKg(exerciseId: string): number {
+  return readCache(useAuthStore.getState().user?.id ?? "")?.[exerciseId]?.start_weight_kg ?? 0;
+}
+
+/** Makes sure the copy on the device is current; keeps the old one when offline. */
+export async function refreshSavedLoads(): Promise<void> {
+  const userId = useAuthStore.getState().user?.id;
+  if (userId) await fetchLoads(userId).catch(() => {});
+}
+
 /** Saved starting weights. Kept on the device too, so an offline workout still adds them. */
 export function useExerciseLoads(): Loads {
   const userId = useAuthStore((s) => s.user?.id ?? "");
   const { data } = useQuery({
     queryKey: ["exercise-loads", userId],
-    queryFn: async () => {
-      const loads = (await apiGet<{ loads?: Loads }>("/api/v1/exercises/loads")).loads ?? {};
-      writeCache(userId, loads);
-      return loads;
-    },
+    queryFn: () => fetchLoads(userId),
     enabled: userId !== "",
     initialData: () => readCache(userId),
     initialDataUpdatedAt: 0,

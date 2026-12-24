@@ -19,13 +19,21 @@ data class WearSetItem(
     val previousWeightKg: Double? = null,
     val previousReps: Int? = null,
     val isCompleted: Boolean
-)
+) {
+    /** Until you change it, a set starts from last time's numbers, as on the phone. */
+    fun shownWeightKg(startWeightKg: Double): Double? =
+        weightKg ?: previousWeightKg ?: startWeightKg.takeIf { it > 0.0 }
+
+    val shownReps: Int? get() = reps ?: previousReps
+}
 
 data class WearExerciseItem(
     val name: String,
     val primaryMuscle: String,
     val trackingType: String,
     val restSeconds: Int,
+    /** What the machine or bar weighs. Set weights are totals; the screen shows what is added on top. */
+    val startWeightKg: Double = 0.0,
     val sets: List<WearSetItem>
 )
 
@@ -59,6 +67,7 @@ data class WearRoutineExercise(
     val primaryMuscle: String,
     val trackingType: String,
     val restSeconds: Int,
+    val startWeightKg: Double = 0.0,
     val sets: List<WearRoutineSet>
 )
 
@@ -173,6 +182,7 @@ object WearWorkoutRepository {
                                 primaryMuscle = ex.optString("primaryMuscle", ""),
                                 trackingType = ex.optString("trackingType", "weight_reps"),
                                 restSeconds = ex.optInt("restSeconds", 90),
+                                startWeightKg = ex.optDouble("startWeightKg", 0.0),
                                 sets = setList
                             )
                         )
@@ -251,6 +261,12 @@ object WearWorkoutRepository {
                         primaryMuscle = exObj.optString("primaryMuscle", ""),
                         trackingType = exObj.optString("trackingType", "weight_reps"),
                         restSeconds = exObj.optInt("restSeconds", 90),
+                        startWeightKg = if (exObj.has("startWeightKg")) {
+                            exObj.optDouble("startWeightKg", 0.0)
+                        } else {
+                            // The phone could not load it: keep what we had for this exercise
+                            _workout.value?.exercises?.getOrNull(i)?.takeIf { it.name == exObj.optString("name") }?.startWeightKg ?: 0.0
+                        },
                         sets = sets
                     )
                 )
@@ -314,6 +330,7 @@ object WearWorkoutRepository {
                 primaryMuscle = ex.primaryMuscle,
                 trackingType = ex.trackingType,
                 restSeconds = ex.restSeconds,
+                startWeightKg = ex.startWeightKg,
                 sets = ex.sets.mapIndexed { idx, s ->
                     WearSetItem(
                         setIndex = idx,
@@ -396,8 +413,9 @@ object WearWorkoutRepository {
         val w = _workout.value ?: return
         val ex = w.exercises.getOrNull(w.selectedExerciseIndex) ?: return
         val set = ex.sets.getOrNull(w.selectedSetIndex) ?: return
-        val updatedWeight = ((set.weightKg ?: 0.0) + weightDeltaKg).coerceAtLeast(0.0)
-        val updatedReps = ((set.reps ?: 0) + repsDelta).coerceAtLeast(0)
+        val updatedWeight = if (weightDeltaKg == 0.0) set.weightKg
+            else ((set.shownWeightKg(ex.startWeightKg) ?: 0.0) + weightDeltaKg).coerceAtLeast(ex.startWeightKg)
+        val updatedReps = if (repsDelta == 0) set.reps else ((set.shownReps ?: 0) + repsDelta).coerceAtLeast(0)
         val newSets = ex.sets.toMutableList()
         newSets[w.selectedSetIndex] = set.copy(weightKg = updatedWeight, reps = updatedReps)
         val newExercises = w.exercises.toMutableList()
@@ -413,7 +431,11 @@ object WearWorkoutRepository {
         val set = ex.sets.getOrNull(sIdx) ?: return null
 
         val newSets = ex.sets.toMutableList()
-        newSets[sIdx] = set.copy(isCompleted = true)
+        newSets[sIdx] = set.copy(
+            weightKg = set.shownWeightKg(ex.startWeightKg),
+            reps = set.shownReps,
+            isCompleted = true
+        )
         val newExercises = w.exercises.toMutableList()
         newExercises[exIdx] = ex.copy(sets = newSets)
 

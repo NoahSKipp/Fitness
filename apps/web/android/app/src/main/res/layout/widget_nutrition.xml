@@ -23,7 +23,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:text="Nutrition"
-            android:textColor="#F6F3EF"
+            android:textColor="#EDEFEA"
             android:textSize="14.5sp" />
 
         <TextView
@@ -38,7 +38,7 @@
             android:paddingEnd="7dp"
             android:paddingBottom="2dp"
             android:text="Training"
-            android:textColor="#A39A91"
+            android:textColor="#A9B2B4"
             android:textSize="9.5sp" />
 
         <TextView
@@ -61,7 +61,7 @@
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="+"
-            android:textColor="#FFFFFF"
+            android:textColor="#EDEFEA"
             android:textSize="15sp" />
     </LinearLayout>
 
@@ -80,7 +80,7 @@
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:text="1,840"
-            android:textColor="#FFFFFF"
+            android:textColor="#EDEFEA"
             android:textSize="19sp" />
 
         <TextView
@@ -94,7 +94,7 @@
             android:fontFamily="sans-serif"
             android:maxLines="1"
             android:text="/ 2,400 kcal"
-            android:textColor="#A39A91"
+            android:textColor="#A9B2B4"
             android:textSize="11sp" />
 
         <TextView
@@ -105,7 +105,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="560 left"
-            android:textColor="#9d8cf6"
+            android:textColor="#EDEFEA"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -140,7 +140,7 @@
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
                 android:text="Protein"
-                android:textColor="#A39A91"
+                android:textColor="#A9B2B4"
                 android:textSize="9.5sp" />
 
             <TextView
@@ -152,7 +152,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="142 / 180g"
-                android:textColor="#F6F3EF"
+                android:textColor="#EDEFEA"
                 android:textSize="10.5sp" />
 
             <ProgressBar
@@ -181,7 +181,7 @@
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
                 android:text="Carbs"
-                android:textColor="#A39A91"
+                android:textColor="#A9B2B4"
                 android:textSize="9.5sp" />
 
             <TextView
@@ -193,7 +193,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="195 / 260g"
-                android:textColor="#F6F3EF"
+                android:textColor="#EDEFEA"
                 android:textSize="10.5sp" />
 
             <ProgressBar
@@ -221,7 +221,7 @@
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
                 android:text="Fat"
-                android:textColor="#A39A91"
+                android:textColor="#A9B2B4"
                 android:textSize="9.5sp" />
 
             <TextView
@@ -233,7 +233,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="54 / 75g"
-                android:textColor="#F6F3EF"
+                android:textColor="#EDEFEA"
                 android:textSize="10.5sp" />
 
             <ProgressBar
@@ -265,7 +265,7 @@
             android:fontFamily="sans-serif"
             android:maxLines="1"
             android:text="Water: 1.8 / 2.5 L"
-            android:textColor="#A39A91"
+            android:textColor="#A9B2B4"
             android:textSize="10sp" />
 
         <TextView
@@ -275,7 +275,7 @@
             android:fontFamily="sans-serif"
             android:maxLines="1"
             android:text="Synced"
-            android:textColor="#636366"
+            android:textColor="#929DA0"
             android:textSize="9.5sp" />
     </LinearLayout>
 </LinearLayout>

@@ -46,6 +46,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -74,19 +75,21 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
+// Chalk & Iron, on true black so the screen stays easy on the battery.
 private val OledBlack = Color(0xFF000000)
-private val Ember = Color(0xFF9d8cf6)
-private val EmberCard = Color(0xFF1E1A33)
-private val EmberSoft = Color(0xFFc4bafa)
-private val AvatarBg = Color(0xFFE6E1FD)
-private val AvatarText = Color(0xFF130d2b)
-private val OnEmber = Color(0xFF130d2b)
-private val CardDark = Color(0xFF16181D)
-private val ProgressTrack = Color(0xFF1F2937)
-private val SuccessGreen = Color(0xFF10B981)
-private val DangerRose = Color(0xFFEF4444)
-private val DangerSurface = Color(0xFF2A1519)
-private val TextMuted = Color(0xFF9CA3AF)
+private val Chalk = Color(0xFFEDEFEA)
+private val ChalkSoft = Color(0xFFD0D6D4)
+private val OnChalk = Color(0xFF1B2023)
+/** Only for what is live right now: running time, rest, the selected value. */
+private val Live = Color(0xFFFF6A3D)
+private val CardDark = Color(0xFF242A2E)
+private val ProgressTrack = Color(0xFF30383D)
+private val SuccessGreen = Color(0xFF7FB8A4)
+private val DangerRose = Color(0xFFFF8A8A)
+private val DangerSurface = Color(0xFF3A2A2D)
+private val HeartRose = Color(0xFFF0929B)
+private val TextMuted = Color(0xFFA9B2B4)
+private val Barlow = FontFamily(Font(R.font.barlow_condensed_bold, FontWeight.Bold))
 
 private enum class ActiveSubView {
     LOGGER,
@@ -211,8 +214,10 @@ private fun formatClock(totalSeconds: Long): String {
 
 private fun formatWeightCompact(kg: Double, unit: String): String {
     val value = if (unit == "lb") kg * 2.20462 else kg
-    val rounded = kotlin.math.round(value * 10.0) / 10.0
-    return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else "%.1f".format(rounded)
+    // Quarter kilos exist (1.25 kg plates), so kg keeps two decimals
+    val precision = if (unit == "lb") 10.0 else 100.0
+    val rounded = kotlin.math.round(value * precision) / precision
+    return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
 }
 
 private fun exerciseInitials(name: String): String {
@@ -398,9 +403,10 @@ private fun RoutinesHomeScreen(
             item {
                 Text(
                     text = "Routines",
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    color = Chalk,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = Barlow,
                     textAlign = TextAlign.Center
                 )
             }
@@ -412,7 +418,7 @@ private fun RoutinesHomeScreen(
                         .fillMaxWidth()
                         .height(48.dp)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(EmberCard)
+                        .background(CardDark)
                         .clickable(enabled = !isSyncing) {
                             vibrate(context, 40L)
                             scope.launch { WearWorkoutRepository.requestRoutinesSync(context) }
@@ -424,21 +430,21 @@ private fun RoutinesHomeScreen(
                     if (isSyncing) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            indicatorColor = Color.White,
-                            trackColor = Color.White.copy(alpha = 0.25f),
+                            indicatorColor = Chalk,
+                            trackColor = Chalk.copy(alpha = 0.25f),
                             strokeWidth = 2.dp
                         )
                     } else {
                         Text(
                             text = "↻",
-                            color = Color.White,
+                            color = Chalk,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Text(
                         text = if (isSyncing) "Syncing..." else "Sync routines",
-                        color = Color.White,
+                        color = Chalk,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -460,13 +466,13 @@ private fun RoutinesHomeScreen(
                 ) {
                     Text(
                         text = "This Week",
-                        color = EmberSoft,
+                        color = ChalkSoft,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = "$done/$goal Workouts",
-                        color = Color.White,
+                        color = Chalk,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -482,7 +488,7 @@ private fun RoutinesHomeScreen(
                                     .weight(1f)
                                     .height(3.dp)
                                     .clip(RoundedCornerShape(2.dp))
-                                    .background(if (idx < done) Ember else ProgressTrack)
+                                    .background(if (idx < done) Chalk else ProgressTrack)
                             )
                         }
                     }
@@ -509,7 +515,7 @@ private fun RoutinesHomeScreen(
                 ) {
                     Text(
                         text = "+ Empty Workout",
-                        color = Color.White,
+                        color = Chalk,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -521,7 +527,7 @@ private fun RoutinesHomeScreen(
                 item {
                     Text(
                         text = "$folderName (${items.size})",
-                        color = EmberSoft,
+                        color = ChalkSoft,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -542,7 +548,7 @@ private fun RoutinesHomeScreen(
                 item {
                     Text(
                         text = "My Routines (${unassigned.size})",
-                        color = EmberSoft,
+                        color = ChalkSoft,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -581,14 +587,14 @@ private fun RoutinePillCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(26.dp))
-            .background(EmberCard)
+            .background(CardDark)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             text = routine.name,
-            color = Color.White,
+            color = Chalk,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 2,
@@ -597,7 +603,7 @@ private fun RoutinePillCard(
         )
         Text(
             text = "${routine.exercises.size} ${if (routine.exercises.size == 1) "exercise" else "exercises"}",
-            color = EmberSoft,
+            color = ChalkSoft,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium
         )
@@ -647,7 +653,7 @@ private fun RoutineDetailScreen(
                 ) {
                     Text(
                         text = routine.name,
-                        color = Color.White,
+                        color = Chalk,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -674,7 +680,7 @@ private fun RoutineDetailScreen(
                             WearWorkoutRepository.sendStartWorkout(context, routine.id, routine.name)
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(backgroundColor = Ember),
+                    colors = ButtonDefaults.buttonColors(backgroundColor = Chalk),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
@@ -682,7 +688,7 @@ private fun RoutineDetailScreen(
                 ) {
                     Text(
                         text = "Start Workout",
-                        color = OnEmber,
+                        color = OnChalk,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -702,12 +708,12 @@ private fun RoutineDetailScreen(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(AvatarBg),
+                            .background(ProgressTrack),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = exerciseInitials(ex.name),
-                            color = AvatarText,
+                            color = Chalk,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -715,7 +721,7 @@ private fun RoutineDetailScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = ex.name,
-                            color = Color.White,
+                            color = Chalk,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 2,
@@ -773,7 +779,7 @@ private fun ActiveWorkoutScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -785,19 +791,19 @@ private fun ActiveWorkoutScreen(
         ) {
             Text(
                 text = formatClock(elapsedSec),
-                color = Ember,
-                fontSize = 11.sp,
+                color = Live,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
+                fontFamily = Barlow
             )
             if (liveBpm != null) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "♥ $liveBpm",
-                    color = DangerRose,
-                    fontSize = 11.sp,
+                    color = HeartRose,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = Barlow
                 )
             }
             if (totalSets > 0) {
@@ -805,8 +811,9 @@ private fun ActiveWorkoutScreen(
                 Text(
                     text = "$doneSets/$totalSets",
                     color = TextMuted,
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = Barlow
                 )
             }
         }
@@ -818,7 +825,7 @@ private fun ActiveWorkoutScreen(
             ) {
                 Text(
                     text = workout.title,
-                    color = Color.White,
+                    color = Chalk,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -841,7 +848,7 @@ private fun ActiveWorkoutScreen(
             ) {
                 Text(
                     text = "Workout Options",
-                    color = Color.White,
+                    color = Chalk,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -857,7 +864,7 @@ private fun ActiveWorkoutScreen(
             ) {
                 Text(
                     text = ex.name,
-                    color = Color.White,
+                    color = Chalk,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -870,9 +877,13 @@ private fun ActiveWorkoutScreen(
                     "dropset" -> " · D"
                     else -> ""
                 } + (if (set?.isCompleted == true) " ✓" else "")
+                // The wheel shows the added weight, so name the full load here
+                val totalKg = if (ex.startWeightKg > 0.0) set?.shownWeightKg(ex.startWeightKg) else null
+                val totalTag = totalKg?.let { " · ${formatWeightCompact(it, workout.weightUnit)} ${workout.weightUnit} total" } ?: ""
                 Text(
-                    text = "Set ${workout.selectedSetIndex + 1}/${ex.sets.size.coerceAtLeast(1)}$setTag",
-                    color = EmberSoft,
+                    text = "Set ${workout.selectedSetIndex + 1}/${ex.sets.size.coerceAtLeast(1)}$setTag$totalTag",
+                    maxLines = 1,
+                    color = ChalkSoft,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -880,33 +891,38 @@ private fun ActiveWorkoutScreen(
                 val prevR = set?.previousReps
                 if (prevW != null || prevR != null) {
                     val prevLabel = buildString {
-                        append("Prev ")
-                        if (prevW != null) append("${formatWeightCompact(prevW, workout.weightUnit)}${workout.weightUnit}")
+                        append("Last ")
+                        if (prevW != null) append(if (ex.startWeightKg > 0.0) "+" else "")
+                        if (prevW != null) append("${formatWeightCompact((prevW - ex.startWeightKg).coerceAtLeast(0.0), workout.weightUnit)}${workout.weightUnit}")
                         if (prevW != null && prevR != null) append(" × ")
                         if (prevR != null) append(prevR)
                     }
                     Text(
                         text = prevLabel,
                         color = TextMuted,
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = Barlow
                     )
                 }
             }
 
             // Weight & Reps wheels: drag up/down (or tap the top/bottom value) to change
             if (set != null) {
-                val weightNow = set.weightKg ?: 0.0
-                val repsNow = set.reps ?: 0
+                // What is on the bar or machine beyond its own weight
+                val start = ex.startWeightKg
+                val weightNow = ((set.shownWeightKg(start) ?: 0.0) - start).coerceAtLeast(0.0)
+                val repsNow = set.shownReps ?: 0
+                val plus = if (start > 0.0) "+" else ""
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     WheelPicker(
-                        above = if (weightNow - weightStepKg >= 0.0) "${formatWeightCompact(weightNow - weightStepKg, workout.weightUnit)} ${workout.weightUnit}" else "",
-                        current = "${formatWeightCompact(weightNow, workout.weightUnit)} ${workout.weightUnit}",
-                        below = "${formatWeightCompact(weightNow + weightStepKg, workout.weightUnit)} ${workout.weightUnit}",
+                        above = if (weightNow - weightStepKg >= 0.0) "$plus${formatWeightCompact(weightNow - weightStepKg, workout.weightUnit)} ${workout.weightUnit}" else "",
+                        current = "$plus${formatWeightCompact(weightNow, workout.weightUnit)} ${workout.weightUnit}",
+                        below = "$plus${formatWeightCompact(weightNow + weightStepKg, workout.weightUnit)} ${workout.weightUnit}",
                         onDecrease = { WearWorkoutRepository.adjustCurrentSet(-weightStepKg, 0) },
                         onIncrease = { WearWorkoutRepository.adjustCurrentSet(weightStepKg, 0) },
                         modifier = Modifier.width(98.dp)
@@ -935,21 +951,21 @@ private fun ActiveWorkoutScreen(
                                 workoutId = workout.workoutId,
                                 exerciseIndex = completed.first,
                                 setIndex = completed.second,
-                                weightKg = currentSet?.weightKg,
-                                reps = currentSet?.reps
+                                weightKg = currentSet?.shownWeightKg(ex.startWeightKg),
+                                reps = currentSet?.shownReps
                             )
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(backgroundColor = Ember),
+                colors = ButtonDefaults.buttonColors(backgroundColor = Chalk),
                 modifier = Modifier
                     .fillMaxWidth(0.92f)
                     .height(40.dp),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Text(
-                    text = "✓ Complete Set",
-                    color = OnEmber,
+                    text = "✓ Done",
+                    color = OnChalk,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -963,7 +979,7 @@ private fun ActiveWorkoutScreen(
         ) {
             Text(
                 text = "‹",
-                color = Color.White,
+                color = Chalk,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
@@ -977,7 +993,7 @@ private fun ActiveWorkoutScreen(
                 } else {
                     "Finish / Options"
                 },
-                color = Color.White,
+                color = Chalk,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
@@ -988,7 +1004,7 @@ private fun ActiveWorkoutScreen(
             )
             Text(
                 text = "›",
-                color = Color.White,
+                color = Chalk,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
@@ -1049,7 +1065,7 @@ private fun WorkoutExercisesListScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = workout.title,
-                        color = Color.White,
+                        color = Chalk,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
@@ -1058,9 +1074,10 @@ private fun WorkoutExercisesListScreen(
                     )
                     Text(
                         text = "$doneSets/$totalSets sets · ${formatClock(elapsedSec)}",
-                        color = EmberSoft,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace
+                        color = ChalkSoft,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = Barlow
                     )
                 }
             }
@@ -1074,10 +1091,10 @@ private fun WorkoutExercisesListScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(18.dp))
-                        .background(if (isSelected) EmberCard else CardDark)
+                        .background(if (isSelected) CardDark else CardDark)
                         .then(
                             if (isSelected) {
-                                Modifier.border(1.dp, Ember, RoundedCornerShape(18.dp))
+                                Modifier.border(1.dp, Live, RoundedCornerShape(18.dp))
                             } else {
                                 Modifier
                             }
@@ -1091,12 +1108,12 @@ private fun WorkoutExercisesListScreen(
                         modifier = Modifier
                             .size(18.dp)
                             .clip(CircleShape)
-                            .background(if (allDone) SuccessGreen else Color(0xFF2C2F36)),
+                            .background(if (allDone) SuccessGreen else ProgressTrack),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = if (allDone) "✓" else "${idx + 1}",
-                            color = if (allDone) Color(0xFF041A12) else Color.White,
+                            color = if (allDone) OnChalk else Chalk,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -1104,7 +1121,7 @@ private fun WorkoutExercisesListScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = ex.name,
-                            color = Color.White,
+                            color = Chalk,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -1131,7 +1148,7 @@ private fun WorkoutExercisesListScreen(
                 ) {
                     Text(
                         text = "Finish Workout",
-                        color = Color(0xFF041A12),
+                        color = OnChalk,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1191,7 +1208,7 @@ private fun ConfirmWorkoutActionScreen(
     ) {
         Text(
             text = title,
-            color = Color.White,
+            color = Chalk,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
@@ -1199,9 +1216,10 @@ private fun ConfirmWorkoutActionScreen(
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = "$doneSets sets · ${formatClock(elapsedSec)}",
-            color = EmberSoft,
-            fontSize = 12.sp,
-            fontFamily = FontFamily.Monospace
+            color = ChalkSoft,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = Barlow
         )
         Spacer(modifier = Modifier.height(14.dp))
         Button(
@@ -1230,7 +1248,7 @@ private fun ConfirmWorkoutActionScreen(
         ) {
             Text(
                 text = confirmLabel,
-                color = if (isDiscard) Color.White else Color(0xFF041A12),
+                color = OnChalk,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -1247,7 +1265,7 @@ private fun ConfirmWorkoutActionScreen(
         ) {
             Text(
                 text = "Cancel",
-                color = Color.White,
+                color = Chalk,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -1301,13 +1319,14 @@ private fun WheelPicker(
         )
         Text(
             text = current,
-            color = Color.White,
-            fontSize = 21.sp,
+            color = Chalk,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
+            fontFamily = Barlow,
             maxLines = 1,
             modifier = Modifier
                 .padding(vertical = 1.dp)
-                .border(2.dp, Ember, RoundedCornerShape(10.dp))
+                .border(2.dp, Live, RoundedCornerShape(10.dp))
                 .padding(horizontal = 8.dp, vertical = 3.dp)
         )
         Text(
@@ -1318,49 +1337,6 @@ private fun WheelPicker(
             modifier = Modifier
                 .clickable(onClick = onIncrease)
                 .padding(vertical = 2.dp)
-        )
-    }
-}
-
-@Composable
-private fun StepperPill(
-    label: String,
-    onMinus: () -> Unit,
-    onPlus: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(CardDark)
-            .padding(horizontal = 4.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = "−",
-            color = Ember,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClick = onMinus)
-                .padding(horizontal = 5.dp, vertical = 2.dp)
-        )
-        Text(
-            text = label,
-            color = Color.White,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace
-        )
-        Text(
-            text = "+",
-            color = Ember,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClick = onPlus)
-                .padding(horizontal = 5.dp, vertical = 2.dp)
         )
     }
 }
@@ -1384,7 +1360,7 @@ private fun RestTimerScreen(
             modifier = Modifier.fillMaxSize(),
             startAngle = 270f,
             endAngle = 270f,
-            indicatorColor = Ember,
+            indicatorColor = Live,
             trackColor = ProgressTrack,
             strokeWidth = 7.dp
         )
@@ -1395,7 +1371,7 @@ private fun RestTimerScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = if (liveBpm != null) "REST  ·  ♥ $liveBpm" else "REST",
+                text = if (liveBpm != null) "Rest  ·  ♥ $liveBpm" else "Rest",
                 color = TextMuted,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1403,16 +1379,16 @@ private fun RestTimerScreen(
             )
             Text(
                 text = formatClock(remainingSec),
-                color = Color.White,
-                fontSize = 40.sp,
+                color = Chalk,
+                fontSize = 58.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = Barlow,
                 maxLines = 1
             )
             if (nextUp.isNotBlank()) {
                 Text(
                     text = nextUp,
-                    color = EmberSoft,
+                    color = ChalkSoft,
                     fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1430,12 +1406,12 @@ private fun RestTimerScreen(
                 }
                 Text(
                     text = "Skip",
-                    color = OnEmber,
+                    color = OnChalk,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(18.dp))
-                        .background(Ember)
+                        .background(Chalk)
                         .clickable {
                             WearWorkoutRepository.skipRestLocal()
                             scope.launch { WearWorkoutRepository.sendRestAction(context, "skip") }
@@ -1455,7 +1431,7 @@ private fun RestTimerScreen(
 private fun RestChip(label: String, onClick: () -> Unit) {
     Text(
         text = label,
-        color = Color.White,
+        color = Chalk,
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier

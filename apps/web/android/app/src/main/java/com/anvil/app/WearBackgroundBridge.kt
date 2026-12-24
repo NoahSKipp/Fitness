@@ -135,6 +135,7 @@ object WearBackgroundBridge {
         return try {
             val foldersRes = apiRequest(snap, "GET", "/api/v1/routine-folders") ?: return false
             val routinesRes = apiRequest(snap, "GET", "/api/v1/routines") ?: return false
+            val loads = fetchLoads(snap)
 
             val today = LocalDate.now()
             val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -195,12 +196,12 @@ object WearBackgroundBridge {
                         setsOut.put(sObj)
                     }
                     exOut.put(
-                        JSONObject()
+                        putStartWeight(JSONObject()
                             .put("name", ex.optString("exercise_name", "Exercise"))
                             .put("primaryMuscle", ex.optString("primary_muscle", ""))
                             .put("trackingType", ex.optString("tracking_type", "weight_reps"))
                             .put("restSeconds", if (ex.has("rest_seconds") && !ex.isNull("rest_seconds")) ex.optInt("rest_seconds", 90) else 90)
-                            .put("sets", setsOut)
+                            .put("sets", setsOut), ex, loads)
                     )
                 }
 
@@ -247,7 +248,7 @@ object WearBackgroundBridge {
             val res = apiRequest(snap, "POST", "/api/v1/workouts/active", body) ?: return false
             val workout = res.optJSONObject("workout") ?: return false
             WearSessionBuffer.clear()
-            val payload = workoutJsonToWearPayload(workout, snap.weightUnit)
+            val payload = workoutJsonToWearPayload(workout, snap.weightUnit, fetchLoads(snap))
             pushWorkoutState(context, payload.toString())
             true
         } catch (_: Exception) {
@@ -288,7 +289,7 @@ object WearBackgroundBridge {
             val putBody = serializeActiveWorkoutForPut(workout)
             val updatedRes = apiRequest(snap, "PUT", "/api/v1/workouts/active/$workoutId", putBody)
             val updatedWorkout = updatedRes?.optJSONObject("workout") ?: workout
-            val payload = workoutJsonToWearPayload(updatedWorkout, snap.weightUnit)
+            val payload = workoutJsonToWearPayload(updatedWorkout, snap.weightUnit, fetchLoads(snap))
             pushWorkoutState(context, payload.toString())
             true
         } catch (_: Exception) {
@@ -424,7 +425,19 @@ object WearBackgroundBridge {
         else dst.put(key, JSONObject.NULL)
     }
 
-    private fun workoutJsonToWearPayload(workout: JSONObject, weightUnit: String): JSONObject {
+    /** Saved starting weights by exercise id; null when they could not be loaded. */
+    private fun fetchLoads(snap: WidgetSnapshot): JSONObject? =
+        apiRequest(snap, "GET", "/api/v1/exercises/loads")?.optJSONObject("loads")
+
+    /** Leaves the field out when unknown, so the watch keeps the value it already has. */
+    private fun putStartWeight(dst: JSONObject, ex: JSONObject, loads: JSONObject?): JSONObject {
+        if (loads == null) return dst
+        val counts = ex.optString("tracking_type", "weight_reps") == "weight_reps"
+        val kg = if (counts) loads.optJSONObject(ex.optString("exercise_id"))?.optDouble("start_weight_kg", 0.0) ?: 0.0 else 0.0
+        return dst.put("startWeightKg", kg)
+    }
+
+    private fun workoutJsonToWearPayload(workout: JSONObject, weightUnit: String, loads: JSONObject?): JSONObject {
         val exIn = workout.optJSONArray("exercises") ?: JSONArray()
         var currentExIdx = 0
         var currentSetIdx = 0
@@ -458,12 +471,12 @@ object WearBackgroundBridge {
                 setsOut.put(sObj)
             }
             exOut.put(
-                JSONObject()
+                putStartWeight(JSONObject()
                     .put("name", ex.optString("exercise_name", "Exercise"))
                     .put("primaryMuscle", ex.optString("primary_muscle", ""))
                     .put("trackingType", ex.optString("tracking_type", "weight_reps"))
                     .put("restSeconds", if (ex.has("rest_seconds") && !ex.isNull("rest_seconds")) ex.optInt("rest_seconds", 90) else 90)
-                    .put("sets", setsOut)
+                    .put("sets", setsOut), ex, loads)
             )
         }
 

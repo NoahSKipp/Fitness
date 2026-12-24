@@ -1,5 +1,7 @@
 import { registerPlugin } from "@capacitor/core";
 import { formatWeight } from "@anvil/shared";
+import { findCurrentSet } from "./current-set";
+import { savedStartWeightKg } from "./exercise-load";
 import { isNativeAndroid } from "./platform";
 import { resolveExerciseMedia } from "./exercise-media";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
@@ -28,16 +30,18 @@ function describe(state: ReturnType<typeof useActiveWorkoutStore.getState>) {
   const w = state.workout;
   if (!w) return null;
   const unit = useAuthStore.getState().user?.weight_unit ?? "kg";
-  for (const ex of w.exercises) {
-    const idx = ex.sets.findIndex((s) => !s.is_completed);
-    if (idx < 0) continue;
+  const current = findCurrentSet(w.exercises);
+  if (current) {
+    const ex = w.exercises[current.exerciseIndex];
+    const idx = current.setIndex;
     const set = ex.sets[idx];
     const prev = ex.previous_sets?.[idx];
     const weight = set.weight_kg ?? prev?.weight_kg ?? null;
     const reps = set.reps ?? prev?.reps ?? null;
+    const start = ex.tracking_type === "weight_reps" ? savedStartWeightKg(ex.exercise_id) : 0;
     const target =
       weight !== null && reps !== null
-        ? ` · ${formatWeight(weight, unit)} ${unit} × ${reps}`
+        ? ` · ${start > 0 ? "+" : ""}${formatWeight(Math.max(0, weight - start), unit)} ${unit} × ${reps}`
         : reps !== null
         ? ` · ${reps} reps`
         : "";

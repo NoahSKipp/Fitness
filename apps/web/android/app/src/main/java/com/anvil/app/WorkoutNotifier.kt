@@ -34,7 +34,7 @@ object WorkoutNotifier {
     const val ACTION_SUB15 = "com.anvil.app.REST_SUB15"
     const val ACTION_SKIP = "com.anvil.app.REST_SKIP"
     const val ACTION_DONE = "com.anvil.app.REST_DONE"
-    private const val ACCENT = 0xFF9D8CF6.toInt()
+    private const val ACCENT = 0xFFFF6A3D.toInt()
 
     data class State(
         val workoutTitle: String,
@@ -294,8 +294,10 @@ object WorkoutNotifier {
                     nextName = ex.optString("name", "Exercise")
                     val w = if (st.has("weightKg") && !st.isNull("weightKg")) st.optDouble("weightKg") else null
                     val r = if (st.has("reps") && !st.isNull("reps")) st.optInt("reps") else null
-                    val shown = if (w == null) null else if (unit == "lb") Math.round(w * 2.20462 * 2) / 2.0 else w
-                    val wText = shown?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() }
+                    val start = ex.optDouble("startWeightKg", 0.0)
+                    val added = w?.let { (it - start).coerceAtLeast(0.0) }
+                    val shown = if (added == null) null else if (unit == "lb") Math.round(added * 2.20462 * 2) / 2.0 else Math.round(added * 100) / 100.0
+                    val wText = shown?.let { (if (start > 0.0) "+" else "") + (if (it % 1.0 == 0.0) it.toLong().toString() else it.toString()) }
                     detail = "Set ${j + 1} of ${sets.length()}" + when {
                         wText != null && r != null -> " · $wText $unit × $r"
                         r != null -> " · $r reps"

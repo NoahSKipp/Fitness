@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { apiGet } from "./api";
+import { refreshSavedLoads, savedStartWeightKg } from "./exercise-load";
 import type { Routine, RoutineFolder, Workout } from "./types";
 
 export interface WearNode {
@@ -28,6 +29,8 @@ export interface WearActiveWorkoutPayload {
     primaryMuscle: string;
     trackingType: string;
     restSeconds: number;
+    /** Machine or bar weight; weights are totals, the watch shows what is added on top. */
+    startWeightKg?: number;
     sets: Array<{
       setIndex: number;
       setType: string;
@@ -59,6 +62,7 @@ export interface WearRoutinesCatalogPayload {
       primaryMuscle: string;
       trackingType: string;
       restSeconds: number;
+      startWeightKg?: number;
       sets: Array<{
         setIndex: number;
         setType: string;
@@ -195,6 +199,7 @@ export async function syncRoutinesCatalogToWear(weightUnit: "kg" | "lb" = "kg"):
       apiGet<{ workouts: Workout[] }>(`/api/v1/workouts?from=${from}&to=${to}&limit=30`).catch(() => ({
         workouts: [] as Workout[],
       })),
+      refreshSavedLoads(),
     ]);
 
     const folders = (foldersRes.folders ?? [])
@@ -220,6 +225,7 @@ export async function syncRoutinesCatalogToWear(weightUnit: "kg" | "lb" = "kg"):
           primaryMuscle: ex.primary_muscle,
           trackingType: ex.tracking_type,
           restSeconds: ex.rest_seconds ?? 90,
+          startWeightKg: ex.tracking_type === "weight_reps" ? savedStartWeightKg(ex.exercise_id) : 0,
           sets: (ex.sets ?? []).map((s, j) => ({
             setIndex: s.set_index ?? j,
             setType: s.set_type ?? "normal",

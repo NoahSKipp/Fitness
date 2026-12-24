@@ -83,14 +83,14 @@ class NutritionWidgetProvider : AppWidgetProvider() {
                     R.id.nut_cal_remaining,
                     if (isDe) "${nf.format(remaining)} übrig" else "${nf.format(remaining)} left"
                 )
-                views.setTextColor(R.id.nut_cal_remaining, Color.parseColor("#9d8cf6"))
+                views.setTextColor(R.id.nut_cal_remaining, Color.parseColor("#EDEFEA"))
             } else {
                 val over = -remaining
                 views.setTextViewText(
                     R.id.nut_cal_remaining,
                     if (isDe) "+${nf.format(over)} drüber" else "+${nf.format(over)} over"
                 )
-                views.setTextColor(R.id.nut_cal_remaining, Color.parseColor("#EF4444"))
+                views.setTextColor(R.id.nut_cal_remaining, Color.parseColor("#FF8A8A"))
             }
 
             views.setProgressBar(R.id.nut_cal_bar, 100, clampPct(cal, calTgt), false)
