@@ -1,5 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
-import { isNativeAndroid } from "./platform";
+import { isNativeApp } from "./platform";
 
 interface SocialNotificationsPlugin {
   enable(): Promise<{ allowed: boolean }>;
@@ -23,21 +23,21 @@ function wanted(): boolean {
 
 /** Starts the background check for new follows, likes and comments, unless it was switched off. */
 export function startPhoneNotifications(): void {
-  if (isNativeAndroid() && wanted()) void Native.enable().catch(() => {});
+  if (isNativeApp() && wanted()) void Native.enable().catch(() => {});
 }
 
 /** For signing out: the next person on this phone must not see these. */
 export function stopPhoneNotifications(): void {
-  if (isNativeAndroid()) void Native.disable().catch(() => {});
+  if (isNativeApp()) void Native.disable().catch(() => {});
 }
 
 export function clearShownNotifications(): void {
-  if (isNativeAndroid()) void Native.clearShown().catch(() => {});
+  if (isNativeApp()) void Native.clearShown().catch(() => {});
 }
 
-/** Whether they arrive on this phone: wanted here and allowed by Android. */
+/** Whether they arrive on this phone: wanted here and allowed by the phone. */
 export async function phoneNotificationsOn(): Promise<boolean> {
-  if (!isNativeAndroid() || !wanted()) return false;
+  if (!isNativeApp() || !wanted()) return false;
   try {
     return (await Native.status()).allowed;
   } catch {
@@ -45,7 +45,7 @@ export async function phoneNotificationsOn(): Promise<boolean> {
   }
 }
 
-/** Returns whether they are on afterwards. Opens Android's settings when it no longer asks by itself. */
+/** Returns whether they are on afterwards. Opens the phone's settings when it no longer asks by itself. */
 export async function setPhoneNotifications(on: boolean): Promise<boolean> {
   if (!on) {
     localStorage.setItem(OFF_KEY, "1");

@@ -1,5 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
-import { isNativeAndroid } from "./platform";
+import { isNativeApp } from "./platform";
 
 export interface HealthConnectDayRaw {
   date: string;
@@ -128,7 +128,7 @@ export function setHealthConnectPrefs(patch: Partial<HealthConnectPrefs>): Healt
 }
 
 export async function isHealthConnectAvailable() {
-  if (!isNativeAndroid()) return { available: false, status: "web" };
+  if (!isNativeApp()) return { available: false, status: "web" };
   try {
     return await HealthConnectNative.isAvailable();
   } catch {
@@ -137,7 +137,7 @@ export async function isHealthConnectAvailable() {
 }
 
 export async function checkHealthConnectPermissions() {
-  if (!isNativeAndroid()) return { granted: false, anyGranted: false, permissions: [], totalRequired: 0 };
+  if (!isNativeApp()) return { granted: false, anyGranted: false, permissions: [], totalRequired: 0 };
   try {
     return await HealthConnectNative.checkPermissions();
   } catch {
@@ -152,7 +152,7 @@ export async function maybeAutoWriteWorkout(opts: {
   endTime: string;
   notes?: string | null;
 }) {
-  if (!isNativeAndroid() || !getHealthConnectPrefs().autoWriteWorkouts) return;
+  if (!isNativeApp() || !getHealthConnectPrefs().autoWriteWorkouts) return;
   try {
     await HealthConnectNative.writeWorkout({
       title: opts.title,
@@ -179,7 +179,7 @@ export async function maybeAutoWriteNutrition(opts: {
   sugar?: number;
   sodiumMg?: number;
 }) {
-  if (!isNativeAndroid() || !getHealthConnectPrefs().autoWriteNutrition) return;
+  if (!isNativeApp() || !getHealthConnectPrefs().autoWriteNutrition) return;
   try {
     await HealthConnectNative.writeNutrition({
       name: opts.name,
@@ -199,7 +199,7 @@ export async function maybeAutoWriteNutrition(opts: {
 }
 
 export async function maybeAutoWriteHydration(amountMl: number, id?: string) {
-  if (!isNativeAndroid() || !getHealthConnectPrefs().autoWriteHydration || amountMl <= 0) return;
+  if (!isNativeApp() || !getHealthConnectPrefs().autoWriteHydration || amountMl <= 0) return;
   try {
     await HealthConnectNative.writeHydration({
       amountMl,
@@ -211,7 +211,7 @@ export async function maybeAutoWriteHydration(amountMl: number, id?: string) {
 }
 
 export async function maybeAutoWriteWeight(weightKg: number, id?: string) {
-  if (!isNativeAndroid() || !getHealthConnectPrefs().autoWriteWeight || weightKg <= 0) return;
+  if (!isNativeApp() || !getHealthConnectPrefs().autoWriteWeight || weightKg <= 0) return;
   try {
     await HealthConnectNative.writeWeight({
       weightKg,

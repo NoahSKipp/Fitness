@@ -17,6 +17,7 @@ import type { MealSlot } from "@anvil/shared";
 import { MealSlotChips } from "./MealSlotChips";
 import { ApiError, apiGet, apiPost } from "../../lib/api";
 import { CommunityFoodModal } from "./CommunityFoodModal";
+import { haptic } from "../../lib/haptics";
 import { maybeAutoWriteNutrition } from "../../lib/health-connect";
 import type { FoodItem } from "../../lib/types";
 import { Badge, Button, Input, Label, Modal, cn, useToast } from "../ui/primitives";
@@ -62,7 +63,7 @@ const NUTRISCORE_COLORS: Record<string, string> = {
 
 function playScanFeedback() {
   try {
-    if (navigator.vibrate) navigator.vibrate(45);
+    haptic("tap");
   } catch {
     // ignore vibration unsupported
   }

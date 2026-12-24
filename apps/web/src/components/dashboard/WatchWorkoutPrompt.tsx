@@ -7,7 +7,7 @@ import {
   getHealthConnectPrefs,
   type HealthConnectSession,
 } from "../../lib/health-connect";
-import { isNativeAndroid } from "../../lib/platform";
+import { HEALTH_APP, isNativeApp } from "../../lib/platform";
 import type { Workout } from "../../lib/types";
 import { Button, Card, Modal, cn, useToast } from "../ui/primitives";
 
@@ -60,11 +60,11 @@ export function WatchWorkoutPrompt() {
   const { data: recent } = useQuery({
     queryKey: ["workouts", "watch-dedupe"],
     queryFn: () => apiGet<{ workouts: Workout[] }>("/api/v1/workouts?limit=30"),
-    enabled: isNativeAndroid(),
+    enabled: isNativeApp(),
   });
 
   const refresh = useCallback(async () => {
-    if (!isNativeAndroid() || !getHealthConnectPrefs().offerWatchWorkouts) {
+    if (!isNativeApp() || !getHealthConnectPrefs().offerWatchWorkouts) {
       setSessions([]);
       return;
     }
@@ -128,7 +128,7 @@ export function WatchWorkoutPrompt() {
         max_heart_rate_bpm: active.max_hr_bpm ?? null,
         min_heart_rate_bpm: active.min_hr_bpm ?? null,
         active_calories_kcal: active.active_calories_kcal ?? null,
-        wear_device_name: "Watch (Health Connect)",
+        wear_device_name: `Watch (${HEALTH_APP})`,
         exercises: [
           {
             exercise_slug: m.slug,

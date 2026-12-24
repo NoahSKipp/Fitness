@@ -52,6 +52,7 @@ import { apiGet, apiPost, apiPut } from "../lib/api";
 import { HOLD_CLASS, HoldToSort, LIFTED_CLASS, holdListeners } from "../components/layout/HoldToSort";
 import { useBackHandler } from "../lib/back-navigation";
 import { maybeAutoWriteHydration } from "../lib/health-connect";
+import { HEALTH_APP } from "../lib/platform";
 import type {
   BodyMetric,
   DashboardWidgetConfig,
@@ -568,7 +569,7 @@ export function DashboardPage({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <HeartPulse className="w-4 h-4 text-success" />
-                <h2 className="text-base font-semibold text-ink">Health Connect</h2>
+                <h2 className="text-base font-semibold text-ink">{HEALTH_APP}</h2>
               </div>
               <Button size="sm" variant="ghost" onClick={() => onNavigate("settings")}>
                 Sync →
@@ -617,7 +618,7 @@ export function DashboardPage({
               </div>
             ) : (
               <div className="space-y-2">
-                <p className="text-sm text-ink-faint">Connect Health Connect to see steps, sleep, active calories and resting heart rate here.</p>
+                <p className="text-sm text-ink-faint">Connect {HEALTH_APP} to see steps, sleep, active calories and resting heart rate here.</p>
                 <Button size="sm" variant="secondary" onClick={() => onNavigate("settings")}>
                   Set up in Settings
                 </Button>

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { isNativeAndroid } from "../../lib/platform";
+import { isNativeApp } from "../../lib/platform";
 import { phoneNotificationsOn, setPhoneNotifications } from "../../lib/social-notifications";
 import { Toggle, cn, useToast } from "../ui/primitives";
 
-/** Switch for getting follows, likes and comments as Android notifications. Only exists in the app. */
+/** Switch for getting follows, likes and comments as phone notifications. Only exists in the app. */
 export function PhoneNotificationsRow({ className }: { className?: string }) {
   const { toast } = useToast();
   const [on, setOn] = useState(false);
@@ -11,12 +11,12 @@ export function PhoneNotificationsRow({ className }: { className?: string }) {
 
   useEffect(() => {
     refresh();
-    // Coming back from Android's settings
+    // Coming back from the phone's settings
     window.addEventListener("anvilAppResume", refresh);
     return () => window.removeEventListener("anvilAppResume", refresh);
   }, [refresh]);
 
-  if (!isNativeAndroid()) return null;
+  if (!isNativeApp()) return null;
   return (
     <div className={cn("flex items-center justify-between gap-4", className)}>
       <div className="min-w-0">

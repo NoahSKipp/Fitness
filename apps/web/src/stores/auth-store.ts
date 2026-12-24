@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { ApiError, SESSION_ENDED, apiGet, apiPatch, apiPost, getStoredToken, setStoredToken } from "../lib/api";
 import { takeStartedLogin } from "../lib/external-auth";
-import { isNativeAndroid } from "../lib/platform";
+import { isNativeApp } from "../lib/platform";
 import { AppUpdater } from "../lib/updater";
 import { clearAndroidWidgets, syncAndroidWidgets } from "../lib/widgets";
 import { stopPhoneNotifications } from "../lib/social-notifications";
@@ -128,7 +128,7 @@ async function drainPendingNativeAuthUrl(): Promise<string | null> {
     found = window.__pendingAnvilAuthUrl;
     delete window.__pendingAnvilAuthUrl;
   }
-  if (isNativeAndroid()) {
+  if (isNativeApp()) {
     try {
       const res = await AppUpdater.getPendingAuthCallback();
       if (res?.url) found = res.url;

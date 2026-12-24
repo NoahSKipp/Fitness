@@ -100,7 +100,7 @@ export function applyAppearance(a: Appearance): void {
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", light ? "#eef0ec" : "#1b2023");
-  if (Capacitor.getPlatform() === "android") void SystemBars.setTheme({ light }).catch(() => {});
+  if (Capacitor.isNativePlatform()) void SystemBars.setTheme({ light }).catch(() => {});
 }
 
 let state: Appearance = typeof localStorage !== "undefined" ? load() : { mode: "dark", accent: DEFAULT_ACCENT, calories: "bar" };

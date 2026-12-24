@@ -2,7 +2,7 @@ import { registerPlugin } from "@capacitor/core";
 import { formatWeight } from "@anvil/shared";
 import { findCurrentSet } from "./current-set";
 import { savedStartWeightKg } from "./exercise-load";
-import { isNativeAndroid } from "./platform";
+import { isNativeApp } from "./platform";
 import { resolveExerciseMedia } from "./exercise-media";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
 import { useAuthStore } from "../stores/auth-store";
@@ -66,11 +66,11 @@ async function applyPending() {
 }
 
 /**
- * Mirrors the active workout into an ongoing Android notification (current set, rest countdown,
- * -15s / Skip / +15s). Returns an unsubscribe function.
+ * Mirrors the active workout into an ongoing notification on Android and a Live Activity on iPhone
+ * (current set, rest countdown, -15s / Skip / +15s). Returns an unsubscribe function.
  */
 export function initWorkoutNotification(): () => void {
-  if (!isNativeAndroid()) return () => {};
+  if (!isNativeApp()) return () => {};
   let lastKey = "";
   let hadWorkout = false;
 
@@ -115,6 +115,8 @@ export function initWorkoutNotification(): () => void {
     }
   };
 
+  // One left over from before the app was closed
+  if (!useActiveWorkoutStore.getState().workout) void Native.cancel().catch(() => {});
   void push();
   const unsub = useActiveWorkoutStore.subscribe(() => void push());
   const onResume = () => void applyPending();

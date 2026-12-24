@@ -1,5 +1,5 @@
 import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
-import { APP_VERSION, GITHUB_REPO, isNativeAndroid } from "./platform";
+import { APP_VERSION, GITHUB_REPO, isNativeApp, isNativeIos } from "./platform";
 
 export interface DownloadProgressEvent {
   progress: number;
@@ -18,6 +18,12 @@ export interface AppUpdaterPlugin {
     needsPermission?: boolean;
     filePath?: string;
   }>;
+  /** iPhone only: a sign-in page in a sheet over the app. */
+  openAuthUrl(options: { url: string }): Promise<void>;
+  /** iPhone only: the sideload stores that can install an update. */
+  installedStores(): Promise<{ stores: string[] }>;
+  /** iPhone only: hands a download, or with `source` the update list, to that store. */
+  openInStore(options: { url: string; source?: boolean }): Promise<void>;
   addListener(
     eventName: "downloadProgress",
     listenerFunc: (event: DownloadProgressEvent) => void
@@ -29,6 +35,9 @@ export interface AppUpdaterPlugin {
 }
 
 export const AppUpdater = registerPlugin<AppUpdaterPlugin>("AppUpdater");
+
+/** The update list that SideStore and AltStore read. Every release brings a new one. */
+export const IOS_SOURCE_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/altstore.json`;
 
 export interface ReleaseAssetInfo {
   name: string;
@@ -47,6 +56,7 @@ export interface UpdateCheckResult {
   releaseNotes: string;
   apkAsset: ReleaseAssetInfo | null;
   wearApkAsset: ReleaseAssetInfo | null;
+  ipaAsset: ReleaseAssetInfo | null;
 }
 
 interface ParsedSemver {
@@ -106,7 +116,7 @@ export function isNewerVersion(latest: string, current: string): boolean {
 }
 
 export async function getCurrentAppVersion(): Promise<string> {
-  if (isNativeAndroid()) {
+  if (isNativeApp()) {
     try {
       const info = await AppUpdater.getAppInfo();
       if (info.versionName) return info.versionName;
@@ -154,12 +164,15 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
       (a) => a.name.toLowerCase().endsWith(".apk") && a.name.toLowerCase().includes("wear")
     ) ?? null;
 
+  const ipa = assets.find((a) => a.name.toLowerCase().endsWith(".ipa")) ?? null;
+
   return {
     currentVersion,
     latestVersion,
     tagName,
     prerelease: Boolean(data.prerelease),
-    updateAvailable: isNewerVersion(latestVersion, currentVersion),
+    // A release can go out without the iPhone app when only that part failed to build
+    updateAvailable: isNewerVersion(latestVersion, currentVersion) && (!isNativeIos() || ipa !== null),
     releaseUrl: data.html_url ?? `https://github.com/${GITHUB_REPO}/releases/latest`,
     publishedAt: data.published_at ?? null,
     releaseNotes: (data.body ?? "").trim(),
@@ -169,6 +182,7 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
     wearApkAsset: wearApk
       ? { name: wearApk.name, url: wearApk.browser_download_url, sizeBytes: wearApk.size }
       : null,
+    ipaAsset: ipa ? { name: ipa.name, url: ipa.browser_download_url, sizeBytes: ipa.size } : null,
   };
 }
 

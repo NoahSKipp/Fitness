@@ -54,8 +54,8 @@ export function PrivacyLegalCard() {
           <div className="flex gap-3">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
             <p>
-              Workouts, nutrition logs, body metrics and photos are stored on your server. Health Connect and
-              watch data is only read after you grant permission, and you can revoke it at any time in Android settings.
+              Workouts, nutrition logs, body metrics and photos are stored on your server. Health Connect, Apple Health and
+              watch data is only read after you grant permission, and you can revoke it at any time in your phone's settings.
             </p>
           </div>
           <div className="flex gap-3">

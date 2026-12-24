@@ -1,7 +1,7 @@
 import { registerPlugin } from "@capacitor/core";
 import { todayIsoDate } from "@anvil/shared";
 import { apiGet, getStoredToken } from "./api";
-import { getPublicBaseUrl, isNativeAndroid } from "./platform";
+import { getPublicBaseUrl, isNativeApp } from "./platform";
 import type { DayNutrition, User, Workout } from "./types";
 
 export type AndroidWidgetType = "calendar" | "nutrition" | "quick_actions";
@@ -14,6 +14,8 @@ export type AndroidWidgetAction =
 
 export interface AndroidWidgetStatus {
   pinSupported: boolean;
+  /** iPhone only: false when this copy was signed without the space the widgets read from. */
+  available?: boolean;
   calendarCount: number;
   nutritionCount: number;
   quickActionsCount: number;
@@ -48,7 +50,7 @@ function formatLocalDate(d: Date): string {
 }
 
 export async function syncAndroidWidgets(user: User | null | undefined): Promise<boolean> {
-  if (!isNativeAndroid() || !user) return false;
+  if (!isNativeApp() || !user) return false;
 
   const now = new Date();
   const year = now.getFullYear();
@@ -139,7 +141,7 @@ export async function syncAndroidWidgets(user: User | null | undefined): Promise
 }
 
 export async function clearAndroidWidgets(): Promise<void> {
-  if (!isNativeAndroid()) return;
+  if (!isNativeApp()) return;
   try {
     await AnvilWidgets.clearWidgetData();
   } catch {
@@ -148,7 +150,7 @@ export async function clearAndroidWidgets(): Promise<void> {
 }
 
 export async function getAndroidWidgetStatus(): Promise<AndroidWidgetStatus | null> {
-  if (!isNativeAndroid()) return null;
+  if (!isNativeApp()) return null;
   try {
     return await AnvilWidgets.getWidgetStatus();
   } catch {
@@ -159,7 +161,7 @@ export async function getAndroidWidgetStatus(): Promise<AndroidWidgetStatus | nu
 export async function pinAndroidWidget(
   type: AndroidWidgetType
 ): Promise<{ supported: boolean; requested: boolean }> {
-  if (!isNativeAndroid()) return { supported: false, requested: false };
+  if (!isNativeApp()) return { supported: false, requested: false };
   try {
     return await AnvilWidgets.requestPinWidget({ type });
   } catch {
@@ -168,19 +170,19 @@ export async function pinAndroidWidget(
 }
 
 export async function consumePendingWidgetAction(): Promise<AndroidWidgetAction | null> {
-  if (typeof window !== "undefined" && window.__pendingAnvilWidgetAction) {
-    const raw = window.__pendingAnvilWidgetAction;
+  let action: string | null | undefined;
+  if (typeof window !== "undefined") {
+    action = window.__pendingAnvilWidgetAction;
     delete window.__pendingAnvilWidgetAction;
-    if (isValidAction(raw)) return raw;
   }
-  if (!isNativeAndroid()) return null;
+  if (!isNativeApp()) return null;
   try {
-    const res = await AnvilWidgets.getPendingWidgetAction();
-    if (res?.action && isValidAction(res.action)) return res.action;
+    // The app keeps its own copy: taking only one would run the same tap again later
+    action = (await AnvilWidgets.getPendingWidgetAction())?.action ?? action;
   } catch {
     // ignore on older APK versions
   }
-  return null;
+  return action && isValidAction(action) ? action : null;
 }
 
 function isValidAction(val: string): val is AndroidWidgetAction {

@@ -35,7 +35,9 @@ import { triggerAnvilBack, useBackHandler } from "../lib/back-navigation";
 import {
   APP_VERSION,
   getPublicBaseUrl,
-  isNativeAndroid,
+  HEALTH_APP,
+  isNativeApp,
+  isNativeIos,
   resolveApiUrl,
 } from "../lib/platform";
 import type { AiSettings, ApiKeyItem, NutritionGoal } from "../lib/types";
@@ -122,7 +124,7 @@ const SECTION_TITLES: Record<SettingsSectionId, string> = {
   nutrition: "Nutrition Targets",
   ai: "AI Meal Parser",
   wear: "Wear OS Companion",
-  health: "Health Connect",
+  health: HEALTH_APP,
   widgets: "Home Screen Widgets",
   data: "Export & Import Data",
   hevy: "Hevy Crosspost",
@@ -501,9 +503,9 @@ export function SettingsPage({
           },
           {
             id: "health",
-            label: "Health Connect",
+            label: HEALTH_APP,
             icon: HeartPulse,
-            hint: isNativeAndroid() ? "Sync" : "Android",
+            hint: isNativeApp() ? "Sync" : "Phone app",
           },
           {
             id: "widgets",
@@ -558,6 +560,8 @@ export function SettingsPage({
 
   const modeFlags = useModeFlags();
   const hiddenByMode = new Set<SettingsSectionId>([
+    // Wear OS watches pair with Android phones only
+    ...(isNativeIos() ? (["wear"] as const) : []),
     ...(modeFlags.nutrition ? [] : (["nutrition", "ai"] as SettingsSectionId[])),
     ...(modeFlags.workouts ? [] : (["workouts", "wear"] as SettingsSectionId[])),
   ]);
@@ -1077,7 +1081,7 @@ export function SettingsPage({
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-ink">Add burned calories to my goal</div>
                 <p className="text-xs text-ink-muted mt-0.5">
-                  Adds today's active calories from Health Connect to your calorie target. Off by default.
+                  Adds today's active calories from {HEALTH_APP} to your calorie target. Off by default.
                 </p>
               </div>
               <Toggle

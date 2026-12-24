@@ -16,7 +16,7 @@ import {
   maybeAutoWriteWeight,
   setHealthConnectPrefs,
 } from "./lib/health-connect";
-import { isNativeAndroid } from "./lib/platform";
+import { HEALTH_APP, isNativeApp } from "./lib/platform";
 import type { DayNutrition, FoodItem } from "./lib/types";
 import { AppUpdater } from "./lib/updater";
 import {
@@ -135,7 +135,7 @@ function AnvilApp() {
     [navigateTab]
   );
 
-  // Root Android back-button handler (LIFO stack pops modals/sheets/customize mode first)
+  // Root back-button (Android) and edge swipe (iPhone) handler (LIFO stack pops modals/sheets/customize mode first)
   useBackHandler(Boolean(user), () => {
     if (tabHistoryRef.current.length > 0) {
       const prevTab = tabHistoryRef.current.pop()!;
@@ -169,7 +169,7 @@ function AnvilApp() {
     void hydrate();
   }, [hydrate]);
 
-  // Resilient Android deep-link Authentik SSO callback handling
+  // Resilient app deep-link Authentik SSO callback handling
   useEffect(() => {
     let active = true;
     let pluginListener: PluginListenerHandle | null = null;
@@ -181,7 +181,7 @@ function AnvilApp() {
         delete window.__pendingAnvilAuthUrl;
         await handleAuthCallbackUrl(url);
       }
-      if (isNativeAndroid()) {
+      if (isNativeApp()) {
         try {
           const res = await AppUpdater.getPendingAuthCallback();
           if (res?.url) {
@@ -197,7 +197,7 @@ function AnvilApp() {
       const url =
         (event as CustomEvent<{ url?: string }>).detail?.url ??
         (event as Event & { url?: string }).url;
-      if (isNativeAndroid()) {
+      if (isNativeApp()) {
         void AppUpdater.getPendingAuthCallback().catch(() => {});
       }
       if (url) {
@@ -223,7 +223,7 @@ function AnvilApp() {
     window.addEventListener("focus", onResume);
     document.addEventListener("visibilitychange", onVisibilityChange);
 
-    if (isNativeAndroid()) {
+    if (isNativeApp()) {
       void AppUpdater.addListener("authCallback", (evt) => {
         void AppUpdater.getPendingAuthCallback().catch(() => {});
         if (evt?.url) {
@@ -265,9 +265,9 @@ function AnvilApp() {
     }
   }, [user, hydrateActiveWorkout]);
 
-  // Android Home Screen Widget deep-link actions & auto-sync
+  // Home screen widget deep-link actions & auto-sync
   useEffect(() => {
-    if (!user || !isNativeAndroid()) return;
+    if (!user || !isNativeApp()) return;
 
     const handleWidgetAction = async (action: AndroidWidgetAction) => {
       if (action === "open_workout") {
@@ -374,9 +374,9 @@ function AnvilApp() {
   };
 
   const handleManualHealthSync = async () => {
-    if (!isNativeAndroid()) {
+    if (!isNativeApp()) {
       qc.invalidateQueries({ queryKey: ["health-connect"] });
-      toast("Health Connect sync runs in the Android app — showing latest synced data.", "info");
+      toast("Health data comes from the phone app. Showing what it synced last.", "info");
       return;
     }
     setSyncingHealth(true);
@@ -387,16 +387,16 @@ function AnvilApp() {
         "success"
       );
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Health Connect sync failed", "error");
+      toast(err instanceof Error ? err.message : `${HEALTH_APP} sync failed`, "error");
     } finally {
       setSyncingHealth(false);
     }
   };
 
-  // Automatic Health Connect sync: on launch, whenever the app returns to the foreground,
+  // Automatic health sync: on launch, whenever the app returns to the foreground,
   // and every few minutes while it stays open.
   useEffect(() => {
-    if (!user || !isNativeAndroid()) return;
+    if (!user || !isNativeApp()) return;
     void autoSyncHealth(qc);
     const onVisible = () => {
       if (document.visibilityState === "visible") void autoSyncHealth(qc);

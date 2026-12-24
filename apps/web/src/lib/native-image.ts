@@ -35,7 +35,7 @@ export async function shareTargets(): Promise<ShareTarget[]> {
   }
 }
 
-/** Opens the given app, or Android's share sheet when there is no target. */
+/** Opens the given app, or the phone's share sheet when there is no target. */
 export async function nativeShareImage(blob: Blob, filename: string, text: string, target?: string): Promise<void> {
   await Native.share({ base64: await toBase64(blob), filename, text, ...(target ? { target } : {}) });
 }

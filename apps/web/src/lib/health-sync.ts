@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { apiPost } from "./api";
-import { isNativeAndroid } from "./platform";
+import { isNativeApp } from "./platform";
 import {
   HealthConnectNative,
   checkHealthConnectPermissions,
@@ -16,7 +16,7 @@ export interface HealthSyncResult {
 
 let inFlight: Promise<HealthSyncResult> | null = null;
 
-/** Read the last `lookback` days from Health Connect and push them to the server. */
+/** Read the last `lookback` days from Health Connect or Apple Health and push them to the server. */
 export function syncHealthConnect(qc: QueryClient, lookback = 7): Promise<HealthSyncResult> {
   if (inFlight) return inFlight;
   inFlight = (async () => {
@@ -51,11 +51,11 @@ export const AUTO_SYNC_MIN_INTERVAL_MS = 3 * 60 * 1000;
 export const AUTO_SYNC_PERIOD_MS = 10 * 60 * 1000;
 
 /**
- * Quiet background sync: only on Android, only when permissions were granted, and at most
+ * Quiet background sync: only in the apps, only when permissions were granted, and at most
  * once per AUTO_SYNC_MIN_INTERVAL_MS unless `force` is set. Never throws or toasts.
  */
 export async function autoSyncHealth(qc: QueryClient, force = false): Promise<boolean> {
-  if (!isNativeAndroid()) return false;
+  if (!isNativeApp()) return false;
   const last = getHealthConnectPrefs().lastSyncedAt;
   if (!force && last && Date.now() - new Date(last).getTime() < AUTO_SYNC_MIN_INTERVAL_MS) return false;
   try {

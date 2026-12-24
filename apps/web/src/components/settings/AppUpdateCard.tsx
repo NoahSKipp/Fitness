@@ -14,11 +14,14 @@ import {
   GITHUB_REPO,
   getServerUrl,
   isNativeAndroid,
+  isNativeApp,
+  isNativeIos,
   setServerUrl,
   testServerConnection,
 } from "../../lib/platform";
 import {
   AppUpdater,
+  IOS_SOURCE_URL,
   checkForAppUpdate,
   formatBytes,
   getCurrentAppVersion,
@@ -26,9 +29,16 @@ import {
 } from "../../lib/updater";
 import { Badge, Button, Card, Input, useToast } from "../ui/primitives";
 
+const IOS_NO_STORE =
+  "iPhones only install apps through a store. Install SideStore or AltStore, open the download there, and this page can update Anvil through it.";
+
 export function AppUpdateCard() {
   const { toast } = useToast();
+  const native = isNativeApp();
   const nativeAndroid = isNativeAndroid();
+  const nativeIos = isNativeIos();
+  const [stores, setStores] = useState<string[]>([]);
+  const store = stores[0];
 
   const [currentVersion, setCurrentVersion] = useState(APP_VERSION);
   const [checking, setChecking] = useState(false);
@@ -45,6 +55,7 @@ export function AppUpdateCard() {
 
   useEffect(() => {
     void getCurrentAppVersion().then(setCurrentVersion);
+    if (nativeIos) void AppUpdater.installedStores().then((r) => setStores(r.stores)).catch(() => {});
   }, []);
 
   const handleCheckUpdates = async () => {
@@ -67,7 +78,20 @@ export function AppUpdateCard() {
     }
   };
 
+  const openInStore = async (options: { url: string; source?: boolean }) => {
+    try {
+      await AppUpdater.openInStore(options);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not open the store", "error");
+    }
+  };
+
   const handleInstallUpdate = async () => {
+    if (nativeIos && updateInfo?.ipaAsset) {
+      if (store) await openInStore({ url: updateInfo.ipaAsset.url });
+      else window.open(updateInfo.ipaAsset.url, "_blank");
+      return;
+    }
     if (!updateInfo?.apkAsset) {
       window.open(
         updateInfo?.releaseUrl ?? `https://github.com/${GITHUB_REPO}/releases/latest`,
@@ -130,21 +154,23 @@ export function AppUpdateCard() {
     }
   };
 
+  const asset = nativeIos ? updateInfo?.ipaAsset : updateInfo?.apkAsset;
+
   return (
     <Card className="p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Smartphone className="w-4 h-4 text-ink-soft" />
           <div>
-            <h2 className="text-lg font-bold text-ink">{FEATURES.inAppApkUpdater ? "App Updates & Android APK" : "Server & About"}</h2>
+            <h2 className="text-lg font-bold text-ink">{FEATURES.inAppApkUpdater ? "App Updates" : "Server & About"}</h2>
             <p className="text-xs text-ink-muted">
-              {FEATURES.inAppApkUpdater ? `Check GitHub Releases (${GITHUB_REPO}) for signed APK updates and manage server connection.` : "Manage the connection to your Anvil server. App updates are delivered through Google Play."}
+              {FEATURES.inAppApkUpdater ? `Check GitHub Releases (${GITHUB_REPO}) for new versions and manage the server connection.` : "Manage the connection to your Anvil server. App updates are delivered through Google Play."}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Badge tone={nativeAndroid ? "emerald" : "blue"}>
-            {nativeAndroid ? "Android APK" : "Web / PWA"}
+          <Badge tone={native ? "emerald" : "blue"}>
+            {nativeIos ? "iPhone app" : nativeAndroid ? "Android APK" : "Web / PWA"}
           </Badge>
           <Badge tone="neutral" className="font-code">
             v{currentVersion}
@@ -152,8 +178,8 @@ export function AppUpdateCard() {
         </div>
       </div>
 
-      {/* Homeserver URL setting (always editable on Android, optional info on Web) */}
-      {nativeAndroid && (
+      {/* Homeserver URL setting (always editable in the apps) */}
+      {native && (
         <form
           onSubmit={handleSaveServer}
           className="rounded-xl bg-well border border-ink/[0.06] p-3.5 space-y-2.5"
@@ -195,7 +221,12 @@ export function AppUpdateCard() {
             >
               GitHub Releases <ExternalLink className="w-3 h-3" />
             </a>
-            {!nativeAndroid && (
+            {nativeIos && store && (
+              <Button size="sm" variant="secondary" onClick={() => void openInStore({ url: IOS_SOURCE_URL, source: true })}>
+                Add Anvil to {store}
+              </Button>
+            )}
+            {!native && (
               <a
                 href={
                   updateInfo?.apkAsset?.url ??
@@ -207,6 +238,17 @@ export function AppUpdateCard() {
               >
                 <Download className="w-3.5 h-3.5" />
                 Download Signed Android APK
+              </a>
+            )}
+            {!native && updateInfo?.ipaAsset && (
+              <a
+                href={updateInfo.ipaAsset.url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-raised border border-ink/10 px-3 py-1.5 text-xs font-medium text-ink-soft hover:bg-raised-hover"
+              >
+                <Download className="w-3.5 h-3.5" />
+                iPhone app (.ipa)
               </a>
             )}
           </div>
@@ -236,9 +278,9 @@ export function AppUpdateCard() {
                     <Badge tone="amber">Pre-release</Badge>
                   )}
                 </div>
-                {updateInfo.apkAsset && (
+                {asset && (
                   <span className="font-code text-xs text-ink-faint">
-                    {formatBytes(updateInfo.apkAsset.sizeBytes)}
+                    {formatBytes(asset.sizeBytes)}
                   </span>
                 )}
               </div>
@@ -280,7 +322,7 @@ export function AppUpdateCard() {
                 </div>
               )}
 
-              {updateInfo.updateAvailable && updateInfo.apkAsset && (
+              {updateInfo.updateAvailable && asset && (
                 <Button
                   size="sm"
                   variant="success"
@@ -289,19 +331,25 @@ export function AppUpdateCard() {
                   disabled={downloading}
                 >
                   <Download className="w-3.5 h-3.5" />
-                  {nativeAndroid ? "Download & Install Update" : `Download ${updateInfo.apkAsset.name}`}
+                  {nativeAndroid ? "Download & Install Update" : nativeIos && store ? `Update with ${store}` : `Download ${asset.name}`}
                 </Button>
               )}
 
               <div className="text-xs text-ink-faint">
-                Tip: Make sure your GitHub Release includes the signed `.apk` asset. Updates are installed in-place preserving your login and active workout draft.
+                {nativeIos && !store
+                  ? IOS_NO_STORE
+                  : "Updates install over the app, so your login and a running workout stay."}
               </div>
             </div>
           )}
 
           {!updateInfo && (
             <div className="text-xs text-ink-faint">
-              {nativeAndroid
+              {nativeIos
+                ? store
+                  ? `New versions open in ${store}, which installs them. Add Anvil there once and ${store} finds updates by itself too.`
+                  : IOS_NO_STORE
+                : nativeAndroid
                 ? "Install updates directly from GitHub Releases without losing your saved workouts or server settings."
                 : "Install the signed Android APK for native barcode camera access, offline workout drafts, and one-tap in-app updates."}
             </div>

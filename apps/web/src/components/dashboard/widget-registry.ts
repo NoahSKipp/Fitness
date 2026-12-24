@@ -1,4 +1,5 @@
 import type { DashboardWidgetConfig } from "../../lib/types";
+import { HEALTH_APP } from "../../lib/platform";
 
 export type DashboardWidgetId =
   | "routine_rotation"
@@ -55,7 +56,7 @@ export const DASHBOARD_WIDGETS: DashboardWidgetMeta[] = [
   },
   {
     id: "health_connect",
-    title: "Health Connect Activity",
+    title: `${HEALTH_APP} Activity`,
     description: "Steps, active calories, sleep duration & resting heart rate.",
     defaultVisible: true,
     defaultSize: "half",

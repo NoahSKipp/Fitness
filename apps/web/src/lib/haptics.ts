@@ -1,3 +1,15 @@
+import { registerPlugin } from "@capacitor/core";
+import { isNativeIos } from "./platform";
+
+const Native = registerPlugin<{ play(opts: { kind: HapticKind | "rest" }): Promise<void> }>("AnvilHaptics");
+
+/** iPhone web views have no Vibration API. Returns false everywhere else. */
+export function nativeHaptic(kind: HapticKind | "rest"): boolean {
+  if (!isNativeIos()) return false;
+  void Native.play({ kind }).catch(() => {});
+  return true;
+}
+
 /**
  * Tiny haptic vocabulary. Uses the Vibration API (works in Android WebView and
  * Chrome); silently no-ops where unsupported. Users who ask the OS for reduced
@@ -13,6 +25,7 @@ const PATTERNS: Record<HapticKind, number | number[]> = {
 };
 
 export function haptic(kind: HapticKind = "tap"): void {
+  if (nativeHaptic(kind)) return;
   if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
   try {
     const reduced =

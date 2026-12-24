@@ -4,7 +4,6 @@ import { useAuthStore, type AuthProvidersInfo, type EmailConfirmation } from "..
 import { apiGet } from "../lib/api";
 import {
   getServerUrl,
-  isNativeAndroid,
   isNativeApp,
   setServerUrl,
   testServerConnection,
@@ -117,7 +116,8 @@ export function AuthPage() {
   const showAuthentik = Boolean(authentik?.enabled && (view === "login" || authentik.register));
   const localLogin = providers?.local_enabled ?? true;
   const showForm = view === "register" ? localRegister : localLogin || adminLogin;
-  const platform = isNativeAndroid() ? "android" : "web";
+  // Both apps come back through the same link; servers know it as "android"
+  const platform = isNativeApp() ? "android" : "web";
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-4 py-12 safe-pt safe-pb">
@@ -128,7 +128,7 @@ export function AuthPage() {
           <BrandWordmark size="lg" />
         </div>
 
-        {/* Server URL Card (shown in Android APK) */}
+        {/* Server URL Card (shown in the apps) */}
         {native && (
           <Card className="p-4 space-y-3 bg-well border-ink/40">
             <div className="flex items-center justify-between gap-2">

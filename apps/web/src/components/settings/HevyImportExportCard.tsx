@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Download, FileSpreadsheet, ListPlus, Upload } from "lucide-react";
 import { apiPost, getStoredToken } from "../../lib/api";
-import { isNativeApp, resolveApiUrl } from "../../lib/platform";
+import { nativeShareImage } from "../../lib/native-image";
+import { isNativeApp, isNativeIos, resolveApiUrl } from "../../lib/platform";
 import { Badge, Button, Card, Modal, cn, useToast } from "../ui/primitives";
 import { HevyRoutineImportModal } from "../workout/HevyRoutineImportModal";
 
@@ -126,6 +127,11 @@ export function HevyImportExportCard() {
       });
       if (!res.ok) throw new Error(`Export failed (${res.status})`);
       const blob = await res.blob();
+      if (isNativeIos()) {
+        // iPhone web views can't download: the share sheet offers "Save to Files"
+        await nativeShareImage(blob, "anvil-hevy-export.csv", "");
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

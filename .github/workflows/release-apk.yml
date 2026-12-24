@@ -1,4 +1,4 @@
-name: Build & Release Signed Android APK
+name: Build & Release Apps (Android, Wear OS, iPhone)
 
 on:
   push:
@@ -17,6 +17,8 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.ver.outputs.tag_name }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -126,33 +128,146 @@ jobs:
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: anvil-${{ steps.ver.outputs.tag_name }}-apks
+          name: anvil-${{ steps.ver.outputs.tag_name }}-android
           path: |
             ${{ steps.pkg.outputs.apk_file }}
             ${{ steps.pkg.outputs.sha_file }}
             ${{ steps.pkg.outputs.wear_apk_file }}
             ${{ steps.pkg.outputs.wear_sha_file }}
 
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package and Capacitor web bundle
+        env:
+          CAPACITOR_BUILD: "true"
+        run: |
+          pnpm --filter @anvil/shared build
+          pnpm --filter @anvil/web build
+          pnpm --filter @anvil/web exec cap sync ios
+
+      - name: Determine version
+        id: ver
+        run: |
+          RAW_TAG="${{ inputs.tag || github.ref_name }}"
+          if [[ "$RAW_TAG" == v* ]]; then
+            VER_NAME="${RAW_TAG#v}"
+          else
+            VER_NAME="$(node -p "require('./apps/web/package.json').version")"
+          fi
+          echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=v${VER_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the iPhone app
+        working-directory: apps/web/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath "$RUNNER_TEMP/ios" \
+            MARKETING_VERSION="${{ steps.ver.outputs.version_name }}" CURRENT_PROJECT_VERSION=$((200 + GITHUB_RUN_NUMBER)) \
+            CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*Anvil|BUILD|\.swift:[0-9]+" || exit 1
+
+      # Not signed by Apple: SideStore, AltStore or Xcode sign it with the user's own account.
+      # The ad-hoc signature only tells them which features (entitlements) the app needs.
+      - name: Package the .ipa and its update list
+        id: pkg
+        run: |
+          TAG="${{ steps.ver.outputs.tag_name }}"
+          IPA="anvil-${TAG}.ipa"
+          APP="$RUNNER_TEMP/ios/Build/Products/Release-iphoneos/App.app"
+          IOS=apps/web/ios
+          find "$APP/Frameworks" -name "*.framework" -maxdepth 1 -exec codesign -f -s - {} \; 2>/dev/null || true
+          codesign -f -s - --entitlements "$IOS/App/Widgets/Widgets.entitlements" "$APP/PlugIns/AnvilWidgets.appex"
+          codesign -f -s - --entitlements "$IOS/App/App/App.entitlements" "$APP"
+          codesign --verify --deep --strict "$APP"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/Anvil.app"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/$IPA" Payload)
+          shasum -a 256 "$IPA" > "${IPA}.sha256"
+          python3 "$IOS/scripts/make-source.py" "$APP" "$IPA" "https://github.com/${{ github.repository }}/releases/download/${TAG}/${IPA}" altstore.json
+          cat altstore.json; ls -la "$IPA"
+          echo "ipa=${IPA}" >> "$GITHUB_OUTPUT"
+
+      # Only when nothing is released: a release is built from a commit that was tried before
+      - name: Try the app in a simulator
+        if: inputs.tag == '' && github.ref_type != 'tag'
+        working-directory: apps/web/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/sim" ARCHS=arm64 \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual build | grep -E "error:|BUILD" || exit 1
+          ../scripts/smoke.sh "$RUNNER_TEMP/sim/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots"
+
+      - name: Upload simulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+      - name: Upload iPhone app
+        uses: actions/upload-artifact@v4
+        with:
+          name: anvil-${{ steps.ver.outputs.tag_name }}-ios
+          path: |
+            ${{ steps.pkg.outputs.ipa }}
+            ${{ steps.pkg.outputs.ipa }}.sha256
+            altstore.json
+
+  # Both at once, so nobody is offered an update that is not there yet. Android still goes out
+  # when only the iPhone build fails.
+  publish:
+    needs: [build-apk, build-ios]
+    if: ${{ !cancelled() && needs.build-apk.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.build-apk.outputs.tag_name }}
+    steps:
+      - name: Download the built apps
+        uses: actions/download-artifact@v4
+        with:
+          pattern: anvil-*
+          merge-multiple: true
+          path: files
+
       - name: Publish to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.ver.outputs.tag_name }}
-          name: Anvil ${{ steps.ver.outputs.tag_name }}
+          tag_name: ${{ env.TAG }}
+          name: Anvil ${{ env.TAG }}
           prerelease: false
           make_latest: "true"
           generate_release_notes: true
           body: |
-            Signed Android & Wear OS release APKs for **Anvil** (`com.anvil.app`).
+            **Anvil** for Android, Wear OS and iPhone.
 
-            - **Phone APK:** `${{ steps.pkg.outputs.apk_file }}`
-            - **Wear OS Companion APK:** `${{ steps.pkg.outputs.wear_apk_file }}`
-            - **First-time setup:** Open the phone app, enter your self-hosted Anvil server URL (`https://fitness.yourdomain.com` or `http://<LAN-IP>:3000`), tap **Test & Save Server**, then sign in.
-            - **In-app updates:** Go to **Settings → App Updates & Android APK → Check for Updates** to download and install newer signed releases directly.
-            - **Wear OS Companion:** Install `${{ steps.pkg.outputs.wear_apk_file }}` on your paired Wear OS watch (Wear OS 3+ / API 30+). Start a workout on your phone to sync sets, haptic rest timers, and live heart rate timelines automatically.
-            - **Checksum verification:** `sha256sum -c ${{ steps.pkg.outputs.sha_file }} ${{ steps.pkg.outputs.wear_sha_file }}`
-          files: |
-            ${{ steps.pkg.outputs.apk_file }}
-            ${{ steps.pkg.outputs.sha_file }}
-            ${{ steps.pkg.outputs.wear_apk_file }}
-            ${{ steps.pkg.outputs.wear_sha_file }}
+            - **Android:** `anvil-${{ env.TAG }}-release.apk` (signed)
+            - **Wear OS watch:** `anvil-wear-${{ env.TAG }}-release.apk` for Wear OS 3 or newer, paired with an Android phone
+            - **iPhone:** `anvil-${{ env.TAG }}.ipa` for iOS 16.4 or newer. Install it with [SideStore](https://sidestore.io) or [AltStore](https://altstore.io). To get updates there too, add this source: `https://github.com/${{ github.repository }}/releases/latest/download/altstore.json`
+            - **First start:** enter your server address (`https://fitness.yourdomain.com` or `http://<LAN-IP>:3000`), tap **Test & Save Server**, then sign in.
+            - **Updates:** Settings → App Updates & Server → Check for Updates
+            - **Checksums:** every download has a `.sha256` file next to it
+          files: files/*

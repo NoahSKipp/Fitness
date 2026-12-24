@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiDelete, apiGet, apiPost } from "../../lib/api";
 import { openAuthPath } from "../../lib/external-auth";
-import { isNativeAndroid } from "../../lib/platform";
+import { isNativeApp } from "../../lib/platform";
 import type { User } from "../../lib/types";
 import { useAuthStore, type AuthProvidersInfo } from "../../stores/auth-store";
 import { GoogleIcon } from "../ui/GoogleIcon";
@@ -30,7 +30,8 @@ export function GoogleAccountRow({ className }: { className?: string }) {
   };
   const connect = () =>
     run(async () => {
-      const platform = isNativeAndroid() ? "android" : "web";
+      // Both apps come back through the same link; servers know it as "android"
+      const platform = isNativeApp() ? "android" : "web";
       await openAuthPath((await apiPost<{ path: string }>("/api/v1/auth/google/link/start", { platform })).path);
     });
   const disconnect = () =>

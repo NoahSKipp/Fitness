@@ -148,6 +148,11 @@
   padding-top: env(safe-area-inset-top, 0px);
 }
 
+/* Holding something to drag it must not open the iPhone's link or text menu */
+.ios-app {
+  -webkit-touch-callout: none;
+}
+
 /* Clean numeric inputs: no spinner arrows */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {

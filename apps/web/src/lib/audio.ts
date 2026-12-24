@@ -1,3 +1,5 @@
+import { nativeHaptic } from "./haptics";
+
 let audioCtx: AudioContext | null = null;
 
 function getAudioContext(): AudioContext | null {
@@ -12,7 +14,7 @@ function getAudioContext(): AudioContext | null {
 }
 
 export function playRestCompleteAlert(soundEnabled = true): void {
-  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+  if (!nativeHaptic("rest") && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
     try {
       navigator.vibrate([180, 80, 180]);
     } catch {

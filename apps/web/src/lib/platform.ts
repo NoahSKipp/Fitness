@@ -22,6 +22,17 @@ export function isNativeAndroid(): boolean {
   }
 }
 
+export function isNativeIos(): boolean {
+  try {
+    return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
+  } catch {
+    return false;
+  }
+}
+
+/** Where steps, sleep and heart rate come from on this device. */
+export const HEALTH_APP = isNativeIos() ? "Apple Health" : "Health Connect";
+
 export function normalizeServerUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, "");
   if (!trimmed) return "";

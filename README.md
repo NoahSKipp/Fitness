@@ -1,6 +1,6 @@
 # Anvil — Unified Fitness & Nutrition Platform
 
-A self-hosted, dark-mode-first PWA and Android app combining **nutrition & AI meal logging** with a **strength training logger, routine builder, PR engine, and analytics suite**, backed by a **first-class OpenAPI 3.1 REST API** with scoped API keys.
+A self-hosted, dark-mode-first PWA, Android and iPhone app combining **nutrition & AI meal logging** with a **strength training logger, routine builder, PR engine, and analytics suite**, backed by a **first-class OpenAPI 3.1 REST API** with scoped API keys.
 
 ## Quick Start (Docker Compose)
 
@@ -113,3 +113,15 @@ If your proxy or CDN has a public address, add its ranges to `TRUST_PROXY`. Othe
 ## Android & Google Play
 
 Two build flavors exist: `selfhost` (sideload APK with in-app updater and watch installer) and `play` (no self-update, no install permission, third-party exercise media removed). See [docs/PLAY_STORE_READINESS.md](docs/PLAY_STORE_READINESS.md) for the submission checklist and [docs/PRIVACY_POLICY_TEMPLATE.md](docs/PRIVACY_POLICY_TEMPLATE.md) for the policy you must host.
+
+## iPhone
+
+Every release has an `anvil-vX.Y.Z.ipa` for iOS 16.4 or newer. Apple only lets apps in through a store, and Anvil is not in the App Store, so it is installed with [SideStore](https://sidestore.io) or [AltStore](https://altstore.io), which sign it with your own Apple account:
+
+1. Set up SideStore or AltStore on the iPhone.
+2. Add this source there: `https://github.com/NoahSKipp/Fitness/releases/latest/download/altstore.json`
+3. Install Anvil from it. New versions then show up in the store, and **Settings → App Updates & Server** in Anvil opens them there too.
+
+With a free Apple account the store has to renew the app every 7 days, which it does by itself while it can run. Depending on the account, a sideloaded copy may be signed without Apple Health; Anvil says so in its settings.
+
+The native code is in `apps/web/ios/App`: `App` (the app and its plugins, the same interfaces as on Android), `Widgets` (home screen widgets and the workout on the lock screen) and `Shared`. The release workflow builds it on a Mac; started without a tag it also tries the app in a simulator and keeps the screenshots.

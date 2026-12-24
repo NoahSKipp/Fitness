@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, LayoutGrid, Pin, RefreshCw, Utensils, Zap } from "lucide-react";
-import { isNativeAndroid } from "../../lib/platform";
+import { isNativeApp, isNativeIos } from "../../lib/platform";
 import {
   getAndroidWidgetStatus,
   pinAndroidWidget,
@@ -23,7 +23,7 @@ const WIDGET_ITEMS: Array<{
     type: "calendar",
     title: "Workout Calendar",
     size: "4×2",
-    description: "Monthly calendar with blue workout badges, count, duration & total volume.",
+    description: "Monthly calendar with your training days, count, duration & total volume.",
     icon: CalendarDays,
     countKey: "calendarCount",
   },
@@ -48,32 +48,32 @@ const WIDGET_ITEMS: Array<{
 export function AndroidWidgetsCard() {
   const user = useAuthStore((s) => s.user);
   const { toast } = useToast();
-  const nativeAndroid = isNativeAndroid();
+  const native = isNativeApp();
 
   const [status, setStatus] = useState<AndroidWidgetStatus | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [pinning, setPinning] = useState<AndroidWidgetType | null>(null);
 
   const loadStatus = async () => {
-    if (!nativeAndroid) return;
+    if (!native) return;
     const s = await getAndroidWidgetStatus();
     if (s) setStatus(s);
   };
 
   useEffect(() => {
     void loadStatus();
-  }, [nativeAndroid]);
+  }, [native]);
 
   const handleSync = async () => {
-    if (!nativeAndroid || !user) return;
+    if (!native || !user) return;
     setSyncing(true);
     try {
       const ok = await syncAndroidWidgets(user);
       await loadStatus();
       if (ok) {
-        toast("Android widgets updated!", "success");
+        toast("Widgets updated!", "success");
       } else {
-        toast("Widget plugin unavailable — update to latest APK.", "info");
+        toast("Widgets are not available, please update the app.", "info");
       }
     } finally {
       setSyncing(false);
@@ -103,14 +103,14 @@ export function AndroidWidgetsCard() {
         <div className="flex items-center gap-2">
           <LayoutGrid className="w-4 h-4 text-ink" />
           <div>
-            <h2 className="text-base font-semibold text-ink">Android Home Screen Widgets</h2>
+            <h2 className="text-base font-semibold text-ink">Home Screen Widgets</h2>
             <p className="text-xs text-ink-muted">
-              Keep your workout calendar, macros, and quick actions right on your launcher.
+              Keep your workout calendar, macros, and quick actions right on your home screen.
             </p>
           </div>
         </div>
-        {!nativeAndroid && <Badge tone="neutral">Android App Required</Badge>}
-        {nativeAndroid && status && (
+        {!native && <Badge tone="neutral">Phone app only</Badge>}
+        {native && status && (
           <Badge tone={status.calendarCount + status.nutritionCount + status.quickActionsCount > 0 ? "emerald" : "neutral"}>
             {status.calendarCount + status.nutritionCount + status.quickActionsCount} Active
           </Badge>
@@ -143,7 +143,7 @@ export function AndroidWidgetsCard() {
                 </div>
               </div>
 
-              {nativeAndroid && (
+              {native && !isNativeIos() && (
                 <Button
                   size="sm"
                   variant="secondary"
@@ -160,7 +160,15 @@ export function AndroidWidgetsCard() {
         })}
       </div>
 
-      {nativeAndroid && (
+      {isNativeIos() && (
+        <p className="text-xs text-ink-muted">
+          {status?.available === false
+            ? "This copy of Anvil was signed without widget support. Installing it with SideStore or AltStore usually adds it."
+            : "To add one, hold your home screen, tap Edit, then Add Widget, and search for Anvil."}
+        </p>
+      )}
+
+      {native && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-ink-faint">
             {status?.lastUpdatedMs

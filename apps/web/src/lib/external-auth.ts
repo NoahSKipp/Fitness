@@ -1,4 +1,4 @@
-import { isNativeAndroid, resolveApiUrl } from "./platform";
+import { isNativeApp, isNativeIos, resolveApiUrl } from "./platform";
 import { AppUpdater } from "./updater";
 
 const KEY = "anvil_login_started";
@@ -33,15 +33,15 @@ export function takeStartedLogin(): string | null {
   }
 }
 
-/** Opens a login page of the server: in the browser on Android (Google refuses app web views), in this tab on the web. */
+/** Opens a login page of the server: in the browser in the apps (Google refuses app web views), in this tab on the web. */
 export async function openAuthPath(path: string): Promise<void> {
   const url = resolveApiUrl(path);
-  if (!isNativeAndroid()) {
+  if (!isNativeApp()) {
     window.location.href = url;
     return;
   }
   try {
-    await AppUpdater.openExternalUrl({ url });
+    await (isNativeIos() ? AppUpdater.openAuthUrl({ url }) : AppUpdater.openExternalUrl({ url }));
   } catch {
     window.open(url, "_blank");
   }

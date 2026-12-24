@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, HeartPulse, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
 import { apiGet } from "../../lib/api";
 import { syncHealthConnect } from "../../lib/health-sync";
-import { isNativeAndroid } from "../../lib/platform";
+import { HEALTH_APP, isNativeApp, isNativeIos } from "../../lib/platform";
 import {
   HealthConnectNative,
   checkHealthConnectPermissions,
@@ -16,7 +16,7 @@ import type { HealthConnectSummary } from "../../lib/types";
 import { Badge, Button, Card, useToast } from "../ui/primitives";
 
 export function HealthConnectCard() {
-  const native = isNativeAndroid();
+  const native = isNativeApp();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -57,7 +57,9 @@ export function HealthConnectCard() {
       setAllGranted(res.granted);
       toast(
         res.permissions.length > 0
-          ? `Granted ${res.permissions.length}/${res.totalRequired} Health Connect permissions`
+          ? isNativeIos()
+            ? "Apple Health is connected"
+            : `Granted ${res.permissions.length}/${res.totalRequired} Health Connect permissions`
           : "No permissions granted",
         res.permissions.length > 0 ? "success" : "info"
       );
@@ -76,7 +78,7 @@ export function HealthConnectCard() {
         "success"
       );
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Health Connect sync failed", "error");
+      toast(err instanceof Error ? err.message : `${HEALTH_APP} sync failed`, "error");
     } finally {
       setSyncing(false);
     }
@@ -92,7 +94,7 @@ export function HealthConnectCard() {
         <div className="flex items-center gap-2">
           <HeartPulse className="w-4 h-4 text-success" />
           <div>
-            <h2 className="text-base font-semibold text-ink">Android Health Connect</h2>
+            <h2 className="text-base font-semibold text-ink">{native ? HEALTH_APP : "Health Connect & Apple Health"}</h2>
             <p className="text-xs text-ink-muted">
               Sync steps, sleep, resting HR, calories, workouts, hydration & body weight.
             </p>
@@ -103,11 +105,13 @@ export function HealthConnectCard() {
             ? availability === "available"
               ? allGranted
                 ? "Connected"
+                : isNativeIos()
+                ? "Not connected"
                 : `${grantedCount}/${totalRequired || 15} Perms`
               : availability === "update_required"
               ? "Update Required"
               : "Unavailable"
-            : "Android App Only"}
+            : "Phone app only"}
         </Badge>
       </div>
 
@@ -116,7 +120,7 @@ export function HealthConnectCard() {
           <Smartphone className="w-4 h-4 text-ink-soft shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div>
-              Direct Health Connect sync runs inside the <strong className="text-ink">Anvil Android APK</strong>. Once synced from your phone, your data appears automatically here and on your Dashboard.
+              The sync runs in the <strong className="text-ink">Anvil app</strong> for Android and iPhone. Once synced from your phone, your data appears automatically here and on your Dashboard.
             </div>
             {summary?.last_synced_at && (
               <div className="text-xs text-success">
@@ -127,6 +131,12 @@ export function HealthConnectCard() {
         </div>
       ) : (
         <div className="space-y-3">
+          {availability === "not_signed" && (
+            <p className="rounded-xl bg-warning/10 border border-warning/30 p-3 text-xs text-ink-soft">
+              This copy of Anvil was signed without access to Apple Health. Sideload stores leave it out with many free
+              Apple accounts. Everything else in the app works.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => void handleRequestPermissions()}>
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -146,7 +156,7 @@ export function HealthConnectCard() {
               variant="ghost"
               disabled={syncing || grantedCount === 0}
               onClick={() => void handleSync(90)}
-              title="Pull older history (needs the history permission, otherwise Android limits this to ~30 days)"
+              title={isNativeIos() ? "Pull older history" : "Pull older history (needs the history permission, otherwise Android limits this to ~30 days)"}
             >
               Import History (90 d)
             </Button>
@@ -155,7 +165,7 @@ export function HealthConnectCard() {
               variant="ghost"
               onClick={() => void HealthConnectNative.openHealthConnectSettings()}
             >
-              <ExternalLink className="w-3.5 h-3.5" /> OS Settings
+              <ExternalLink className="w-3.5 h-3.5" /> {isNativeIos() ? "Open Health" : "OS Settings"}
             </Button>
           </div>
 
@@ -175,7 +185,7 @@ export function HealthConnectCard() {
 
           <div className="rounded-xl bg-well border border-ink/[0.06] p-3.5 space-y-2">
             <div className="text-xs font-semibold text-ink-muted">
-              Auto-Write to Health Connect
+              Auto-Write to {HEALTH_APP}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-ink-soft">
               {([
