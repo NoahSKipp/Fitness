@@ -2,7 +2,8 @@ import crypto from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import type { AppConfig } from "../config.js";
 import type { Database } from "../db/client.js";
-import { nutritionGoals, users } from "../db/schema.js";
+import { users } from "../db/schema.js";
+import { createUser } from "./new-user.js";
 
 export interface OidcMetadata {
   authorization_endpoint: string;
@@ -75,7 +76,7 @@ export function isUserInAllowedGroups(userGroups: string[], allowedGroups: strin
   return allowedGroups.some((allowed) => userSet.has(allowed));
 }
 
-export async function discoverOidcMetadata(issuerUrl: string): Promise<OidcMetadata> {
+export async function discoverOidcMetadata(issuerUrl: string, name = "Authentik"): Promise<OidcMetadata> {
   const normalized = issuerUrl.trim().replace(/\/+$/, "");
   const cached = discoveryCache.get(normalized);
   if (cached && cached.expiresAt > Date.now()) {
@@ -88,7 +89,7 @@ export async function discoverOidcMetadata(issuerUrl: string): Promise<OidcMetad
   });
   if (!res.ok) {
     const err: AuthentikError = new Error(
-      `Authentik OIDC discovery failed (HTTP ${res.status}) at ${discoveryUrl}`
+      `${name} OIDC discovery failed (HTTP ${res.status}) at ${discoveryUrl}`
     );
     err.statusCode = 502;
     err.code = "oidc_discovery_failed";
@@ -98,7 +99,7 @@ export async function discoverOidcMetadata(issuerUrl: string): Promise<OidcMetad
   const doc = (await res.json()) as Partial<OidcMetadata>;
   if (!doc.authorization_endpoint || !doc.token_endpoint) {
     const err: AuthentikError = new Error(
-      "Authentik OIDC discovery document missing authorization_endpoint or token_endpoint."
+      `${name} OIDC discovery document missing authorization_endpoint or token_endpoint.`
     );
     err.statusCode = 502;
     err.code = "oidc_invalid_metadata";
@@ -130,25 +131,25 @@ function decodeJwtPayload(token: string): Record<string, unknown> {
   }
 }
 
-export async function exchangeCodeForProfile(args: {
-  cfg: AppConfig;
+/** Trades the code from the login redirect for tokens. Works with any OpenID Connect provider. */
+export async function exchangeOidcCode(args: {
+  name: string;
+  issuer: string;
+  clientId: string;
+  clientSecret: string;
   code: string;
   codeVerifier: string;
   redirectUri: string;
-}): Promise<AuthentikProfile> {
-  const { cfg, code, codeVerifier, redirectUri } = args;
-  const meta = await discoverOidcMetadata(cfg.AUTHENTIK_ISSUER_URL);
-
+}): Promise<{ meta: OidcMetadata; accessToken?: string; idClaims: Record<string, unknown> }> {
+  const meta = await discoverOidcMetadata(args.issuer, args.name);
   const form = new URLSearchParams({
     grant_type: "authorization_code",
-    code,
-    redirect_uri: redirectUri,
-    client_id: cfg.AUTHENTIK_CLIENT_ID.trim(),
-    code_verifier: codeVerifier,
+    code: args.code,
+    redirect_uri: args.redirectUri,
+    client_id: args.clientId,
+    code_verifier: args.codeVerifier,
   });
-  if (cfg.AUTHENTIK_CLIENT_SECRET.trim()) {
-    form.set("client_secret", cfg.AUTHENTIK_CLIENT_SECRET.trim());
-  }
+  if (args.clientSecret) form.set("client_secret", args.clientSecret);
 
   const tokenRes = await getFetch()(meta.token_endpoint, {
     method: "POST",
@@ -161,24 +162,42 @@ export async function exchangeCodeForProfile(args: {
   if (!tokenRes.ok) {
     const bodyText = await tokenRes.text().catch(() => "");
     const err: AuthentikError = new Error(
-      `Authentik token exchange failed (HTTP ${tokenRes.status})${bodyText ? `: ${bodyText.slice(0, 200)}` : ""}`
+      `${args.name} token exchange failed (HTTP ${tokenRes.status})${bodyText ? `: ${bodyText.slice(0, 200)}` : ""}`
     );
     err.statusCode = 401;
     err.code = "oidc_token_failed";
     throw err;
   }
-
-  const tokenJson = (await tokenRes.json()) as {
-    access_token?: string;
-    id_token?: string;
+  const tokenJson = (await tokenRes.json()) as { access_token?: string; id_token?: string };
+  return {
+    meta,
+    accessToken: tokenJson.access_token,
+    idClaims: tokenJson.id_token ? decodeJwtPayload(tokenJson.id_token) : {},
   };
-  const idClaims = tokenJson.id_token ? decodeJwtPayload(tokenJson.id_token) : {};
+}
+
+export async function exchangeCodeForProfile(args: {
+  cfg: AppConfig;
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
+}): Promise<AuthentikProfile> {
+  const { cfg, code, codeVerifier, redirectUri } = args;
+  const { meta, accessToken, idClaims } = await exchangeOidcCode({
+    name: "Authentik",
+    issuer: cfg.AUTHENTIK_ISSUER_URL,
+    clientId: cfg.AUTHENTIK_CLIENT_ID.trim(),
+    clientSecret: cfg.AUTHENTIK_CLIENT_SECRET.trim(),
+    code,
+    codeVerifier,
+    redirectUri,
+  });
 
   let userinfoClaims: Record<string, unknown> = {};
-  if (meta.userinfo_endpoint && tokenJson.access_token) {
+  if (meta.userinfo_endpoint && accessToken) {
     const uiRes = await getFetch()(meta.userinfo_endpoint, {
       headers: {
-        Authorization: `Bearer ${tokenJson.access_token}`,
+        Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
       },
     });
@@ -283,7 +302,7 @@ export async function provisionOrLinkAuthentikUser(
   // 3. Auto-provision new user account + default/training/rest nutrition goals
   if (!cfg.AUTHENTIK_AUTO_REGISTER) {
     const err: AuthentikError = new Error(
-      "Auto-registration via Authentik is disabled on this server."
+      "Signing up with Authentik is turned off on this server."
     );
     err.statusCode = 403;
     err.code = "auto_register_disabled";
@@ -309,59 +328,13 @@ export async function provisionOrLinkAuthentikUser(
     username = `${baseName}_${Date.now().toString(36).slice(-4)}`.slice(0, 30);
   }
 
-  return db.transaction(async (tx) => {
-    const [created] = await tx
-      .insert(users)
-      .values({
-        email: normalizedEmail,
-        passwordHash: `!oidc!${crypto.randomBytes(24).toString("hex")}`,
-        authProvider: "authentik",
-        oidcSubject: profile.sub,
-        displayName: profile.displayName || normalizedEmail.split("@")[0],
-        username,
-        isAdmin: userCount === 0 || envIsAdmin,
-      })
-      .returning();
-
-    await tx.insert(nutritionGoals).values([
-      {
-        userId: created.id,
-        dayType: "default",
-        caloriesKcal: 2200,
-        proteinG: 165,
-        carbsG: 220,
-        fatG: 73,
-        fiberG: 30,
-        sugarG: 50,
-        sodiumMg: 2300,
-        waterMl: 3000,
-      },
-      {
-        userId: created.id,
-        dayType: "training",
-        caloriesKcal: 2500,
-        proteinG: 175,
-        carbsG: 280,
-        fatG: 75,
-        fiberG: 35,
-        sugarG: 60,
-        sodiumMg: 2500,
-        waterMl: 3500,
-      },
-      {
-        userId: created.id,
-        dayType: "rest",
-        caloriesKcal: 2000,
-        proteinG: 165,
-        carbsG: 170,
-        fatG: 72,
-        fiberG: 30,
-        sugarG: 45,
-        sodiumMg: 2200,
-        waterMl: 2800,
-      },
-    ]);
-
-    return created;
+  return createUser({
+    email: normalizedEmail,
+    passwordHash: `!oidc!${crypto.randomBytes(24).toString("hex")}`,
+    authProvider: "authentik",
+    oidcSubject: profile.sub,
+    displayName: profile.displayName || normalizedEmail.split("@")[0],
+    username,
+    isAdmin: userCount === 0 || envIsAdmin,
   });
 }

@@ -68,6 +68,8 @@ import { AndroidWidgetsCard } from "../components/settings/AndroidWidgetsCard";
 import { AppUpdateCard } from "../components/settings/AppUpdateCard";
 import { AppearanceCard } from "../components/settings/AppearanceCard";
 import { useAppearance } from "../lib/appearance";
+import { GoogleAccountRow } from "../components/settings/GoogleAccountRow";
+import { SignInMethodsCard } from "../components/settings/SignInMethodsCard";
 import { FoodDatabasesCard, FoodProvidersCard } from "../components/settings/FoodDatabasesCard";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import { NutritionTargetCalculatorModal } from "../components/nutrition/NutritionTargetCalculatorModal";
@@ -88,7 +90,8 @@ export type SettingsSectionId =
   | "hevy"
   | "api"
   | "updates"
-  | "legal";
+  | "legal"
+  | "signin";
 
 interface MenuItem {
   id: SettingsSectionId;
@@ -119,6 +122,7 @@ const SECTION_TITLES: Record<SettingsSectionId, string> = {
   api: "API Keys & Developer",
   updates: FEATURES.inAppApkUpdater ? "App Updates & Server" : "Server & About",
   legal: "Privacy & Legal",
+  signin: "Sign-in & Registration",
 };
 
 const REST_PRESETS = [60, 90, 120, 180];
@@ -514,6 +518,9 @@ export function SettingsPage({
           },
         ],
       },
+      ...(user?.is_admin
+        ? [{ title: "Server Admin", items: [{ id: "signin" as const, label: "Sign-in & Registration", icon: KeyRound }] }]
+        : []),
     ],
     [user, targetMode, aiData, wearSummary, activeKeyCount]
   );
@@ -604,6 +611,9 @@ export function SettingsPage({
 
   const renderSectionContent = (section: SettingsSectionId) => {
     switch (section) {
+      case "signin":
+        return user?.is_admin ? <SignInMethodsCard /> : null;
+
       case "profile":
         return (
           <Card className="p-5 space-y-5">
@@ -671,6 +681,8 @@ export function SettingsPage({
                 />
               </div>
             </div>
+
+            <GoogleAccountRow className="pt-4 border-t border-ink/[0.06]" />
 
             <div className="flex items-center justify-between gap-3 pt-2 border-t border-ink/[0.06]">
               <span className="text-xs text-ink-faint truncate">{user?.email}</span>

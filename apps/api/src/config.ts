@@ -31,6 +31,14 @@ const EnvSchema = z.object({
   OLLAMA_BASE_URL: z.string().default("http://host.docker.internal:11434"),
   AI_MODEL: z.string().default(""),
 
+  // Public address of this server, needed for Google when it cannot be read from the request
+  PUBLIC_BASE_URL: z.string().default(""),
+  // true when Anvil is run as a service for others: leaves out Authentik, which is meant for self-hosting
+  HOSTED_SERVICE: boolEnv("false"),
+  // Can also be entered by an administrator in the app
+  GOOGLE_CLIENT_ID: z.string().default(""),
+  GOOGLE_CLIENT_SECRET: z.string().default(""),
+
   // Authentik OIDC & Forward-Auth Proxy
   AUTHENTIK_ENABLED: boolEnv("false"),
   AUTHENTIK_ISSUER_URL: z.string().default(""),

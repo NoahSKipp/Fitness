@@ -6,11 +6,11 @@ import {
   getServerUrl,
   isNativeAndroid,
   isNativeApp,
-  resolveApiUrl,
   setServerUrl,
   testServerConnection,
 } from "../lib/platform";
-import { AppUpdater } from "../lib/updater";
+import { openAuthPath } from "../lib/external-auth";
+import { GoogleIcon } from "../components/ui/GoogleIcon";
 import { Button, Card, Input, Label, useToast } from "../components/ui/primitives";
 import { BrandLogo, BrandWordmark } from "../components/ui/BrandMark";
 
@@ -31,6 +31,7 @@ export function AuthPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [serverLatency, setServerLatency] = useState<number | null>(null);
 
+  const [adminLogin, setAdminLogin] = useState(false);
   const [providers, setProviders] = useState<AuthProvidersInfo | null>(null);
 
   useEffect(() => {
@@ -43,9 +44,6 @@ export function AuthPage() {
       .then((res) => {
         if (!cancelled) {
           setProviders(res);
-          if (!res.registration_enabled && mode === "register") {
-            setMode("login");
-          }
         }
       })
       .catch(() => {
@@ -54,7 +52,7 @@ export function AuthPage() {
     return () => {
       cancelled = true;
     };
-  }, [native, connectedUrl, mode]);
+  }, [native, connectedUrl]);
 
   const handleTestAndSaveServer = async () => {
     setTestingServer(true);
@@ -73,24 +71,14 @@ export function AuthPage() {
     }
   };
 
-  const handleAuthentikLogin = async () => {
+  const startExternal = async (path: string) => {
     clearExternalError();
     setError(null);
     if (native && !connectedUrl) {
       setError("Connect to your Anvil server URL above first.");
       return;
     }
-    const platform = isNativeAndroid() ? "android" : "web";
-    const startUrl = resolveApiUrl(`/api/v1/auth/authentik/start?platform=${platform}`);
-    if (isNativeAndroid()) {
-      try {
-        await AppUpdater.openExternalUrl({ url: startUrl });
-      } catch {
-        window.open(startUrl, "_blank");
-      }
-    } else {
-      window.location.href = startUrl;
-    }
+    await openAuthPath(path);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -102,7 +90,7 @@ export function AuthPage() {
       return;
     }
     try {
-      if (mode === "login") {
+      if (view === "login") {
         await login(email.trim(), password);
         toast("Welcome back!", "success");
       } else {
@@ -115,9 +103,17 @@ export function AuthPage() {
   };
 
   const displayedError = error ?? externalError;
-  const registrationEnabled = providers?.registration_enabled ?? true;
-  const authentikEnabled = providers?.authentik?.enabled ?? false;
-  const authentikLabel = providers?.authentik?.label || "Sign in with Authentik";
+  const google = providers?.google;
+  const authentik = providers?.authentik;
+  // Servers from before 0.51.0 do not say who may register
+  const localRegister = providers?.registration_enabled ?? true;
+  const canRegister = localRegister || Boolean(google?.register) || Boolean(authentik?.enabled && authentik.register);
+  const view = canRegister ? mode : "login";
+  const showGoogle = Boolean(google?.enabled && (view === "login" || google.register));
+  const showAuthentik = Boolean(authentik?.enabled && (view === "login" || authentik.register));
+  const localLogin = providers?.local_enabled ?? true;
+  const showForm = view === "register" ? localRegister : localLogin || adminLogin;
+  const platform = isNativeAndroid() ? "android" : "web";
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-4 py-12 safe-pt safe-pb">
@@ -172,26 +168,8 @@ export function AuthPage() {
         )}
 
         <Card className="p-6 space-y-5 bg-well border-ink/10">
-          {authentikEnabled && (
-            <div className="space-y-4">
-              <Button
-                type="button"
-                className="w-full bg-primary hover:bg-primary text-on-primary font-semibold"
-                onClick={handleAuthentikLogin}
-              >
-                <ShieldCheck className="w-4 h-4" />
-                {authentikLabel}
-              </Button>
-              <div className="relative flex items-center gap-3 text-xs text-ink-faint">
-                <span className="h-px flex-1 bg-ink/[0.08]" />
-                <span>or email</span>
-                <span className="h-px flex-1 bg-ink/[0.08]" />
-              </div>
-            </div>
-          )}
-
-          {registrationEnabled && (
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-black p-1 border border-ink/[0.08]">
+          {canRegister && (
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-canvas p-1 border border-ink/[0.08]">
               <button
                 type="button"
                 onClick={() => {
@@ -200,7 +178,7 @@ export function AuthPage() {
                   clearExternalError();
                 }}
                 className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                  mode === "login" ? "bg-primary text-on-primary" : "text-ink-muted hover:text-on-primary"
+                  view === "login" ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink"
                 }`}
               >
                 Sign In
@@ -213,7 +191,7 @@ export function AuthPage() {
                   clearExternalError();
                 }}
                 className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                  mode === "register" ? "bg-primary text-on-primary" : "text-ink-muted hover:text-on-primary"
+                  view === "register" ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink"
                 }`}
               >
                 Create Account
@@ -221,8 +199,45 @@ export function AuthPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-3.5">
-            {mode === "register" && registrationEnabled && (
+          {(showGoogle || showAuthentik) && (
+            <div className="space-y-2.5">
+              {showGoogle && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => void startExternal(`/api/v1/auth/google/start?platform=${platform}`)}
+                >
+                  <GoogleIcon className="h-4.5 w-4.5" /> Continue with Google
+                </Button>
+              )}
+              {showAuthentik && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => void startExternal(`/api/v1/auth/authentik/start?platform=${platform}${view === "register" ? "&mode=register" : ""}`)}
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  {view === "register" ? "Sign up with Authentik" : authentik?.label || "Sign in with Authentik"}
+                </Button>
+              )}
+              {showForm && (
+                <div className="flex items-center gap-3 pt-1 text-xs text-ink-muted">
+                  <span className="h-px flex-1 bg-ink/[0.12]" />
+                  <span>or with email</span>
+                  <span className="h-px flex-1 bg-ink/[0.12]" />
+                </div>
+              )}
+            </div>
+          )}
+
+          {!showForm && displayedError && (
+            <div className="rounded-lg bg-danger/10 border border-danger/30 px-3 py-2 text-xs text-danger">{displayedError}</div>
+          )}
+
+          {showForm && <form onSubmit={handleSubmit} className="space-y-3.5">
+            {view === "register" && (
               <div>
                 <Label>Display Name</Label>
                 <Input
@@ -230,7 +245,7 @@ export function AuthPage() {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Alex Rivera"
-                  className="bg-black"
+                  className="bg-canvas"
                 />
               </div>
             )}
@@ -243,7 +258,7 @@ export function AuthPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
                 autoComplete="email"
-                className="bg-black"
+                className="bg-canvas"
               />
             </div>
             <div>
@@ -251,12 +266,12 @@ export function AuthPage() {
               <Input
                 type="password"
                 required
-                minLength={mode === "register" ? 8 : 1}
+                minLength={view === "register" ? 8 : 1}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === "register" ? "Min 8 characters" : "••••••••"}
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                className="bg-black"
+                placeholder={view === "register" ? "Min 8 characters" : "••••••••"}
+                autoComplete={view === "login" ? "current-password" : "new-password"}
+                className="bg-canvas"
               />
             </div>
 
@@ -266,14 +281,20 @@ export function AuthPage() {
               </div>
             )}
 
-            <Button type="submit" className="w-full" variant={authentikEnabled ? "secondary" : "primary"} disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading}>
               {loading
                 ? "Please wait..."
-                : mode === "login"
+                : view === "login"
                 ? "Sign In"
                 : "Create Account"}
             </Button>
-          </form>
+          </form>}
+
+          {!showForm && view === "login" && (
+            <button type="button" onClick={() => setAdminLogin(true)} className="w-full py-2 text-center text-xs text-ink-muted underline cursor-pointer">
+              Administrator sign-in
+            </button>
+          )}
         </Card>
       </div>
     </div>

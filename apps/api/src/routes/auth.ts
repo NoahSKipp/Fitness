@@ -1,10 +1,11 @@
+import crypto from "node:crypto";
 import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { LoginSchema, RegisterSchema, UpdateProfileSchema } from "@anvil/shared";
 import { getDb, type Database } from "../db/client.js";
-import { exercises, nutritionGoals, routines, users, workouts } from "../db/schema.js";
+import { exercises, routines, users, workouts } from "../db/schema.js";
 import { getConfig } from "../config.js";
 import { decryptSecret, encryptSecret, hashPassword, verifyPassword } from "../services/crypto.js";
 import {
@@ -12,10 +13,12 @@ import {
   exchangeCodeForProfile,
   extractGroups,
   generatePkcePair,
-  isAuthentikConfigured,
   provisionOrLinkAuthentikUser,
   type AuthentikError,
 } from "../services/authentik.js";
+import { getAuthMethods } from "../services/auth-methods.js";
+import { GOOGLE_ISSUER, googleProfile, signInWithGoogle } from "../services/google-auth.js";
+import { createUser } from "../services/new-user.js";
 
 export function isEmailInAdminList(email: string): boolean {
   const list = getConfig()
@@ -66,6 +69,7 @@ function serializeUser(u: typeof users.$inferSelect) {
     nutrition_target_mode: (u.nutritionTargetMode === "same" ? "same" : "split") as "same" | "split",
     nutrition_profile: u.nutritionProfile ?? null,
     auth_provider: u.authProvider,
+    google_connected: u.googleSubject !== null,
     weight_unit: u.weightUnit,
     measurement_unit: u.measurementUnit,
     water_unit: u.waterUnit,
@@ -84,8 +88,9 @@ function serializeUser(u: typeof users.$inferSelect) {
   };
 }
 
-function resolvePublicBaseUrl(request: FastifyRequest): string {
-  const configured = getConfig().AUTHENTIK_PUBLIC_BASE_URL.trim().replace(/\/+$/, "");
+export function resolvePublicBaseUrl(request: FastifyRequest): string {
+  const cfg = getConfig();
+  const configured = (cfg.PUBLIC_BASE_URL.trim() || cfg.AUTHENTIK_PUBLIC_BASE_URL.trim()).replace(/\/+$/, "");
   if (configured) return configured;
   const protoHeader = request.headers["x-forwarded-proto"];
   const hostHeader = request.headers["x-forwarded-host"] ?? request.headers.host ?? "localhost:3000";
@@ -115,18 +120,21 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
     {
       schema: {
         tags: ["Auth"],
-        summary: "List enabled authentication providers (local + Authentik OIDC/proxy)",
+        summary: "Ways to sign in and register that are switched on",
       },
     },
     async () => {
       const cfg = getConfig();
+      const m = await getAuthMethods();
       return {
-        local_enabled: true,
-        registration_enabled: cfg.ALLOW_REGISTRATION,
+        local_enabled: m.local.login,
+        registration_enabled: m.local.register,
+        google: { enabled: m.google.login, register: m.google.register },
         authentik: {
-          enabled: isAuthentikConfigured(cfg),
+          enabled: m.authentik.login,
+          register: m.authentik.register,
           label: cfg.AUTHENTIK_BUTTON_LABEL,
-          proxy_auth: cfg.AUTHENTIK_TRUST_PROXY_HEADERS,
+          proxy_auth: m.authentikProxy.login,
         },
       };
     }
@@ -140,12 +148,14 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         summary: "Start Authentik OIDC Authorization Code + PKCE login flow",
         querystring: z.object({
           platform: z.enum(["web", "android"]).default("web"),
+          mode: z.enum(["login", "register"]).default("login"),
         }),
       },
     },
     async (request, reply) => {
       const cfg = getConfig();
-      if (!isAuthentikConfigured(cfg)) {
+      const { authentik } = await getAuthMethods();
+      if (!authentik.login) {
         return reply.code(404).send({
           error: "authentik_disabled",
           message: "Authentik OIDC is not enabled on this server.",
@@ -176,6 +186,13 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       authUrl.searchParams.set("code_challenge", codeChallenge);
       authUrl.searchParams.set("code_challenge_method", "S256");
 
+      // Sign-up page of Authentik first, then on to the login that brings the person back here.
+      // Authentik only follows `next` when it is a path on its own address.
+      if (request.query.mode === "register" && authentik.register && authentik.registerUrl) {
+        const enroll = new URL(authentik.registerUrl);
+        if (enroll.origin === authUrl.origin) enroll.searchParams.set("next", authUrl.pathname + authUrl.search);
+        return reply.redirect(enroll.toString());
+      }
       return reply.redirect(authUrl.toString());
     }
   );
@@ -203,7 +220,8 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       const failRedirect = (msg: string) =>
         reply.redirect(buildAuthRedirect(platform, baseOrigin, new URLSearchParams({ auth_error: msg })));
 
-      if (!isAuthentikConfigured(cfg)) {
+      const { authentik } = await getAuthMethods();
+      if (!authentik.login) {
         return failRedirect("Authentik OIDC is not enabled on this server.");
       }
 
@@ -245,7 +263,10 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
           codeVerifier,
           redirectUri: statePayload.redirect_uri,
         });
-        const user = await provisionOrLinkAuthentikUser(getDb(), profile, cfg);
+        const user = await provisionOrLinkAuthentikUser(getDb(), profile, {
+          ...cfg,
+          AUTHENTIK_AUTO_REGISTER: authentik.register,
+        });
         const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
 
         if (platform === "web") {
@@ -277,7 +298,8 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request, reply) => {
       const cfg = getConfig();
-      if (!cfg.AUTHENTIK_TRUST_PROXY_HEADERS) {
+      const { authentikProxy } = await getAuthMethods();
+      if (!authentikProxy.login) {
         return reply.code(404).send({
           error: "proxy_auth_disabled",
           message: "Authentik forward-auth header login is disabled.",
@@ -301,7 +323,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         const user = await provisionOrLinkAuthentikUser(
           getDb(),
           { sub, email: email.toLowerCase(), displayName: displayName || "Athlete", groups },
-          cfg
+          { ...cfg, AUTHENTIK_AUTO_REGISTER: authentikProxy.register }
         );
         const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
         reply.setCookie("anvil_token", token, {
@@ -321,6 +343,215 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
     }
   );
 
+  // --- Google -------------------------------------------------------------
+
+  /** Ties a Google login to the browser it was started in. */
+  const OAUTH_COOKIE = "anvil_oauth";
+  const OAUTH_COOKIE_PATH = "/api/v1/auth/google";
+  const PlatformSchema = z.enum(["web", "android"]).default("web");
+
+  /** A signed token made by this server for one purpose; null when it is wrong or too old. */
+  function readTicket<T extends object>(token: string | undefined, kind: string): T | null {
+    try {
+      const payload = app.jwt.verify<T & { kind?: string }>(token ?? "");
+      return payload.kind === kind ? payload : null;
+    } catch {
+      return null;
+    }
+  }
+
+  app.get(
+    "/google/start",
+    {
+      schema: {
+        tags: ["Auth"],
+        summary: "Start signing in with Google, or connecting it to an account when `link` is given",
+        querystring: z.object({ platform: PlatformSchema, link: z.string().max(2000).optional() }),
+      },
+    },
+    async (request, reply) => {
+      const { google } = await getAuthMethods();
+      const baseOrigin = resolvePublicBaseUrl(request);
+      const { platform, link } = request.query;
+      const fail = (message: string) =>
+        reply.redirect(buildAuthRedirect(platform, baseOrigin, new URLSearchParams({ [link ? "link_error" : "auth_error"]: message })));
+      if (!google.login) return fail("Signing in with Google is not turned on for this server.");
+      const linkFor = link ? readTicket<{ uid: string }>(link, "google_link_start") : null;
+      if (link && !linkFor) return fail("That took too long. Please try connecting Google again.");
+
+      let meta;
+      try {
+        meta = await discoverOidcMetadata(GOOGLE_ISSUER, "Google");
+      } catch (err) {
+        request.log.error(err, "google discovery failed");
+        return fail("Google could not be reached. Please try again.");
+      }
+      const redirectUri = `${baseOrigin}${OAUTH_COOKIE_PATH}/callback`;
+      const { codeVerifier, codeChallenge } = generatePkcePair();
+      const nonce = crypto.randomBytes(24).toString("base64url");
+      const state = app.jwt.sign(
+        {
+          kind: "google_state",
+          cv: encryptSecret(codeVerifier),
+          nonce,
+          platform,
+          redirect_uri: redirectUri,
+          base_origin: baseOrigin,
+          ...(linkFor ? { uid: linkFor.uid } : {}),
+        },
+        { expiresIn: "10m" }
+      );
+      reply.setCookie(OAUTH_COOKIE, nonce, {
+        path: OAUTH_COOKIE_PATH,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: baseOrigin.startsWith("https:"),
+        maxAge: 600,
+      });
+      const url = new URL(meta.authorization_endpoint);
+      url.search = new URLSearchParams({
+        response_type: "code",
+        client_id: google.clientId,
+        redirect_uri: redirectUri,
+        scope: "openid email profile",
+        state,
+        code_challenge: codeChallenge,
+        code_challenge_method: "S256",
+        prompt: "select_account",
+      }).toString();
+      return reply.redirect(url.toString());
+    }
+  );
+
+  app.get(
+    "/google/callback",
+    {
+      schema: {
+        tags: ["Auth"],
+        summary: "Google sends people back here",
+        querystring: z.object({ code: z.string().optional(), state: z.string().optional(), error: z.string().optional() }),
+      },
+    },
+    async (request, reply) => {
+      const state = readTicket<{
+        cv: string;
+        nonce: string;
+        platform: "web" | "android";
+        redirect_uri: string;
+        base_origin: string;
+        uid?: string;
+      }>(request.query.state, "google_state");
+      const back = (params: Record<string, string>) =>
+        reply.redirect(
+          buildAuthRedirect(state?.platform ?? "web", state?.base_origin ?? resolvePublicBaseUrl(request), new URLSearchParams(params))
+        );
+      const fail = (message: string) => back({ [state?.uid ? "link_error" : "auth_error"]: message });
+
+      const cookie = request.cookies?.[OAUTH_COOKIE];
+      reply.clearCookie(OAUTH_COOKIE, { path: OAUTH_COOKIE_PATH });
+      if (!state || cookie !== state.nonce) return fail("The Google sign-in expired. Please try again.");
+      if (request.query.error || !request.query.code) return fail("The Google sign-in was cancelled.");
+      const { google } = await getAuthMethods();
+      if (!google.login) return fail("Signing in with Google is not turned on for this server.");
+
+      try {
+        const profile = await googleProfile(google, request.query.code, decryptSecret(state.cv), state.redirect_uri);
+        if (state.uid) {
+          // Not connected yet: the app does that, signed in as the same person who started it
+          return back({
+            link_token: app.jwt.sign({ kind: "google_link", uid: state.uid, google_sub: profile.sub }, { expiresIn: "10m" }),
+          });
+        }
+        const user = await signInWithGoogle(profile, {
+          canRegister: google.register,
+          isAdminEmail: isEmailInAdminList,
+          username: (name, email) => generateUniqueUsername(getDb(), name, email),
+        });
+        const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
+        if (state.platform === "web") {
+          reply.setCookie("anvil_token", token, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
+        }
+        return back({ auth_token: token });
+      } catch (err) {
+        const known = (err as AuthentikError).code && !(err as AuthentikError).code!.startsWith("oidc_");
+        if (!known) request.log.error(err, "google sign-in failed");
+        return fail(known ? (err as Error).message : "Signing in with Google didn't work. Please try again.");
+      }
+    }
+  );
+
+  app.post(
+    "/google/link/start",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Auth"],
+        summary: "Get the address that starts connecting Google to the signed-in account",
+        security: [{ bearerAuth: [] }],
+        body: z.object({ platform: PlatformSchema }),
+      },
+    },
+    async (request) => {
+      const link = app.jwt.sign({ kind: "google_link_start", uid: request.auth.userId }, { expiresIn: "5m" });
+      return { path: `/api/v1/auth/google/start?${new URLSearchParams({ platform: request.body.platform, link })}` };
+    }
+  );
+
+  app.post(
+    "/google/link",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Auth"],
+        summary: "Connect the Google account from a finished Google login to the signed-in account",
+        security: [{ bearerAuth: [] }],
+        body: z.object({ token: z.string().max(2000) }),
+      },
+    },
+    async (request, reply) => {
+      const ticket = readTicket<{ uid: string; google_sub: string }>(request.body.token, "google_link");
+      // Only the person who started it may finish it, or someone could slip their Google account into yours
+      if (!ticket || ticket.uid !== request.auth.userId) {
+        return reply.code(400).send({ error: "invalid_link", message: "Please try connecting Google again." });
+      }
+      const db = getDb();
+      const [owner] = await db.select({ id: users.id }).from(users).where(eq(users.googleSubject, ticket.google_sub)).limit(1);
+      if (owner && owner.id !== ticket.uid) {
+        return reply.code(409).send({ error: "google_in_use", message: "This Google account is connected to another Anvil account." });
+      }
+      const [user] = await db
+        .update(users)
+        .set({ googleSubject: ticket.google_sub, updatedAt: new Date() })
+        .where(eq(users.id, ticket.uid))
+        .returning();
+      return reply.send({ user: serializeUser(user) });
+    }
+  );
+
+  app.delete(
+    "/google/link",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Auth"],
+        summary: "Disconnect Google from the signed-in account",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    async (request, reply) => {
+      const db = getDb();
+      const [user] = await db
+        .update(users)
+        .set({ googleSubject: null, updatedAt: new Date() })
+        .where(and(eq(users.id, request.auth.userId), ne(users.authProvider, "google")))
+        .returning();
+      if (!user) {
+        return reply.code(409).send({ error: "only_way_in", message: "Google is the only way into this account, so it has to stay connected." });
+      }
+      return reply.send({ user: serializeUser(user) });
+    }
+  );
+
   app.post(
     "/register",
     {
@@ -331,7 +562,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       },
     },
     async (request, reply) => {
-      if (!getConfig().ALLOW_REGISTRATION) {
+      if (!(await getAuthMethods()).local.register) {
         return reply.code(403).send({
           error: "registration_disabled",
           message: "New user registration is disabled on this server.",
@@ -359,59 +590,12 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         .from(users);
       const isAdmin = userCount === 0 || isEmailInAdminList(normalizedEmail);
       const username = await generateUniqueUsername(db, request.body.display_name.trim(), normalizedEmail);
-      const user = await db.transaction(async (tx) => {
-        const [created] = await tx
-          .insert(users)
-          .values({
-            email: normalizedEmail,
-            passwordHash,
-            displayName: request.body.display_name.trim(),
-            username,
-            isAdmin,
-          })
-          .returning();
-
-        // Seed default, training, and rest nutrition targets
-        await tx.insert(nutritionGoals).values([
-          {
-            userId: created.id,
-            dayType: "default",
-            caloriesKcal: 2200,
-            proteinG: 165,
-            carbsG: 220,
-            fatG: 73,
-            fiberG: 30,
-            sugarG: 50,
-            sodiumMg: 2300,
-            waterMl: 3000,
-          },
-          {
-            userId: created.id,
-            dayType: "training",
-            caloriesKcal: 2500,
-            proteinG: 175,
-            carbsG: 280,
-            fatG: 75,
-            fiberG: 35,
-            sugarG: 60,
-            sodiumMg: 2500,
-            waterMl: 3500,
-          },
-          {
-            userId: created.id,
-            dayType: "rest",
-            caloriesKcal: 2000,
-            proteinG: 165,
-            carbsG: 170,
-            fatG: 72,
-            fiberG: 30,
-            sugarG: 45,
-            sodiumMg: 2200,
-            waterMl: 2800,
-          },
-        ]);
-
-        return created;
+      const user = await createUser({
+        email: normalizedEmail,
+        passwordHash,
+        displayName: request.body.display_name.trim(),
+        username,
+        isAdmin,
       });
 
       const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "30d" });
@@ -451,6 +635,13 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(401).send({
           error: "invalid_credentials",
           message: "Invalid email or password.",
+        });
+      }
+      // Administrators can always use their password, so nobody can lock themselves out of the server
+      if (!user.isAdmin && !(await getAuthMethods()).local.login) {
+        return reply.code(403).send({
+          error: "password_login_disabled",
+          message: "Signing in with a password is turned off on this server.",
         });
       }
 

@@ -104,6 +104,8 @@ export const users = pgTable(
     passwordHash: text("password_hash").notNull(),
     authProvider: text("auth_provider").notNull().default("local"),
     oidcSubject: text("oidc_subject"),
+    /** Google's id of the connected Google account. */
+    googleSubject: text("google_subject"),
     displayName: text("display_name").notNull(),
     username: text("username"),
     bio: text("bio"),
@@ -153,6 +155,7 @@ export const users = pgTable(
     uniqueIndex("users_provider_subject_uq")
       .on(table.authProvider, table.oidcSubject)
       .where(sql`${table.oidcSubject} IS NOT NULL`),
+    uniqueIndex("users_google_subject_uq").on(table.googleSubject),
     uniqueIndex("users_username_lower_uq")
       .on(sql`lower(${table.username})`)
       .where(sql`${table.username} IS NOT NULL`),

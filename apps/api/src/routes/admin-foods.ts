@@ -7,14 +7,14 @@ import { users } from "../db/schema.js";
 import { getFoodProviderAdminView, updateFoodProviderConfig } from "../services/food-provider-config.js";
 import { BLS_OFFICIAL_URL, getBlsInfo, getBlsStatus, startBlsImport } from "../services/bls-import.js";
 
-async function requireAdmin(request: FastifyRequest, reply: FastifyReply): Promise<boolean> {
+export async function requireAdmin(request: FastifyRequest, reply: FastifyReply, what = "food databases"): Promise<boolean> {
   const [row] = await getDb()
     .select({ isAdmin: users.isAdmin })
     .from(users)
     .where(eq(users.id, request.auth.userId))
     .limit(1);
   if (!row?.isAdmin) {
-    reply.code(403).send({ error: "forbidden", message: "Only server administrators can manage food databases." });
+    reply.code(403).send({ error: "forbidden", message: `Only server administrators can manage ${what}.` });
     return false;
   }
   return true;

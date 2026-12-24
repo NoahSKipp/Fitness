@@ -15,8 +15,11 @@ declare global {
 export interface AuthProvidersInfo {
   local_enabled: boolean;
   registration_enabled: boolean;
+  /** Missing on servers from before 0.51.0 */
+  google?: { enabled: boolean; register: boolean };
   authentik: {
     enabled: boolean;
+    register?: boolean;
     label: string;
     proxy_auth: boolean;
   };
@@ -28,6 +31,9 @@ interface AuthState {
   initialized: boolean;
   loading: boolean;
   externalError: string | null;
+  /** Result of connecting Google, shown as a toast. */
+  linkNotice: { text: string; ok: boolean } | null;
+  completeGoogleLink: (cb: AuthCallback) => Promise<void>;
   clearExternalError: () => void;
   setExternalError: (msg: string | null) => void;
   hydrate: () => Promise<void>;
@@ -51,9 +57,18 @@ function readLocalMode(): User["app_mode"] | undefined {
   }
 }
 
+interface AuthCallback {
+  authToken: string | null;
+  authError: string | null;
+  linkToken: string | null;
+  linkError: string | null;
+}
+const NO_CALLBACK: AuthCallback = { authToken: null, authError: null, linkToken: null, linkError: null };
+const isCallback = (cb: AuthCallback) => Object.values(cb).some(Boolean);
+
 let lastHandledAuthCallbackUrl: string | null = null;
 
-function parseAuthCallbackUrl(rawUrl: string): { authToken: string | null; authError: string | null } {
+function parseAuthCallbackUrl(rawUrl: string): AuthCallback {
   let paramStr = "";
   const hashIdx = rawUrl.indexOf("#");
   if (hashIdx >= 0) {
@@ -64,30 +79,26 @@ function parseAuthCallbackUrl(rawUrl: string): { authToken: string | null; authE
       paramStr = rawUrl.slice(queryIdx + 1);
     }
   }
-  if (!paramStr || (!paramStr.includes("auth_token=") && !paramStr.includes("auth_error="))) {
-    return { authToken: null, authError: null };
-  }
+  if (!/(^|&)(auth|link)_(token|error)=/.test(paramStr)) return NO_CALLBACK;
   const params = new URLSearchParams(paramStr);
   return {
     authToken: params.get("auth_token"),
     authError: params.get("auth_error"),
+    linkToken: params.get("link_token"),
+    linkError: params.get("link_error"),
   };
 }
 
-function consumeAuthHash(): { authToken: string | null; authError: string | null } {
-  if (typeof window === "undefined" || !window.location.hash) {
-    return { authToken: null, authError: null };
-  }
-  const { authToken, authError } = parseAuthCallbackUrl(window.location.hash);
-  if (!authToken && !authError) {
-    return { authToken: null, authError: null };
-  }
+function consumeAuthHash(): AuthCallback {
+  if (typeof window === "undefined" || !window.location.hash) return NO_CALLBACK;
+  const callback = parseAuthCallbackUrl(window.location.hash);
+  if (!isCallback(callback)) return NO_CALLBACK;
   try {
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
   } catch {
     window.location.hash = "";
   }
-  return { authToken, authError };
+  return callback;
 }
 
 async function drainPendingNativeAuthUrl(): Promise<string | null> {
@@ -113,19 +124,36 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialized: false,
   loading: false,
   externalError: null,
+  linkNotice: null,
+
+  completeGoogleLink: async ({ linkToken, linkError }) => {
+    if (linkError || !linkToken) {
+      set({ linkNotice: { text: linkError ?? "Could not connect Google", ok: false } });
+      return;
+    }
+    try {
+      const data = await apiPost<{ user: User }>("/api/v1/auth/google/link", { token: linkToken });
+      set({ user: data.user, linkNotice: { text: "Google is connected", ok: true } });
+    } catch (err) {
+      set({ linkNotice: { text: err instanceof Error ? err.message : "Could not connect Google", ok: false } });
+    }
+  },
 
   clearExternalError: () => set({ externalError: null }),
   setExternalError: (msg) => set({ externalError: msg }),
 
   handleAuthCallbackUrl: async (rawUrl) => {
     if (!rawUrl || rawUrl === lastHandledAuthCallbackUrl) return false;
-    const { authToken, authError } = parseAuthCallbackUrl(rawUrl);
-    if (!authToken && !authError) return false;
+    const callback = parseAuthCallbackUrl(rawUrl);
+    if (!isCallback(callback)) return false;
+    const { authToken, authError } = callback;
     lastHandledAuthCallbackUrl = rawUrl;
     if (typeof window !== "undefined") {
       delete window.__pendingAnvilAuthUrl;
     }
-    if (authError) {
+    if (callback.linkToken || callback.linkError) {
+      await get().completeGoogleLink(callback);
+    } else if (authError) {
       set({ externalError: authError, initialized: true });
     } else if (authToken) {
       await get().completeExternalLogin(authToken);
@@ -146,24 +174,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         token: null,
         loading: false,
         initialized: true,
-        externalError: err instanceof Error ? err.message : "Failed to complete Authentik login.",
+        externalError: err instanceof Error ? err.message : "Signing in didn't work. Please try again.",
       });
     }
   },
 
   hydrate: async () => {
-    let { authToken, authError } = consumeAuthHash();
-    if (!authToken && !authError) {
+    let callback = consumeAuthHash();
+    if (!isCallback(callback)) {
       const pendingUrl = await drainPendingNativeAuthUrl();
       if (pendingUrl) {
         const parsed = parseAuthCallbackUrl(pendingUrl);
-        if (parsed.authToken || parsed.authError) {
+        if (isCallback(parsed)) {
           lastHandledAuthCallbackUrl = pendingUrl;
-          authToken = parsed.authToken;
-          authError = parsed.authError;
+          callback = parsed;
         }
       }
     }
+    const { authToken, authError } = callback;
 
     if (authError) {
       set({ user: null, token: null, initialized: true, externalError: authError });
@@ -179,6 +207,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       try {
         const data = await apiGet<{ user: User }>("/api/v1/auth/me");
         set({ user: data.user, token, initialized: true, externalError: null });
+        if (callback.linkToken || callback.linkError) void get().completeGoogleLink(callback);
         return;
       } catch {
         setStoredToken(null);

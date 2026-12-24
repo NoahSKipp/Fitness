@@ -48,6 +48,8 @@ export interface User {
     training_day_kcal_delta: number;
   } | null;
   auth_provider?: string;
+  /** Missing on servers from before 0.51.0 */
+  google_connected?: boolean;
   weight_unit: WeightUnit;
   measurement_unit: MeasurementUnit;
   water_unit: WaterUnit;

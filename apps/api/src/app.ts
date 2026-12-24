@@ -36,6 +36,7 @@ import { notificationRoutes } from "./routes/notifications.js";
 import { challengeRoutes } from "./routes/challenges.js";
 import { progressPhotoRoutes } from "./routes/progress-photos.js";
 import { rankRoutes } from "./routes/ranks.js";
+import { adminAuthRoutes } from "./routes/admin-auth.js";
 import { adminFoodsRoutes } from "./routes/admin-foods.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -151,6 +152,7 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
   await app.register(challengeRoutes, { prefix: "/api/v1/challenges" });
   await app.register(progressPhotoRoutes, { prefix: "/api/v1/progress-photos" });
   await app.register(rankRoutes, { prefix: "/api/v1/ranks" });
+  await app.register(adminAuthRoutes, { prefix: "/api/v1/admin/auth" });
   await app.register(adminFoodsRoutes, { prefix: "/api/v1/admin/food-databases" });
 
   // Serve built frontend PWA if present

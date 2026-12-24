@@ -58,7 +58,7 @@ const queryClient = new QueryClient({
 });
 
 function AnvilApp() {
-  const { user, initialized, hydrate, handleAuthCallbackUrl } = useAuthStore();
+  const { user, initialized, hydrate, handleAuthCallbackUrl, linkNotice } = useAuthStore();
   const {
     workout: activeWorkout,
     startWorkout,
@@ -67,6 +67,11 @@ function AnvilApp() {
   } = useActiveWorkoutStore();
   const qc = useQueryClient();
   const { toast } = useToast();
+  useEffect(() => {
+    if (!linkNotice) return;
+    toast(linkNotice.text, linkNotice.ok ? "success" : "error");
+    useAuthStore.setState({ linkNotice: null });
+  }, [linkNotice, toast]);
 
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const modeFlagsNow = useModeFlags();
