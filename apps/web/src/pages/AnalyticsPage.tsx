@@ -416,7 +416,7 @@ export function AnalyticsPage() {
           ) : (
             <div className="h-60">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={muscleData} layout="vertical" margin={{ left: 20 }}>
+                <BarChart data={muscleData} layout="vertical" margin={{ left: 0, right: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                   <XAxis type="number" stroke="var(--color-ink-faint)" fontSize={11} />
                   <YAxis type="category" dataKey="muscle" stroke="var(--color-ink-muted)" fontSize={11} width={85} />
@@ -498,7 +498,7 @@ export function AnalyticsPage() {
                 <LineChart data={oneRmData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                   <XAxis dataKey="date" stroke="var(--color-ink-faint)" fontSize={11} />
-                  <YAxis stroke="var(--color-ink-faint)" fontSize={11} domain={["auto", "auto"]} />
+                  <YAxis stroke="var(--color-ink-faint)" fontSize={11} width={36} domain={["auto", "auto"]} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Line type="monotone" dataKey="epley" name={`Epley 1RM (${unit})`} stroke="var(--color-accent)" strokeWidth={2} />
                   <Line type="monotone" dataKey="brzycki" name={`Brzycki 1RM (${unit})`} stroke="var(--color-water)" strokeWidth={2} strokeDasharray="4 4" />
@@ -528,7 +528,7 @@ export function AnalyticsPage() {
                 <AreaChart data={volumeChart}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                   <XAxis dataKey="date" stroke="var(--color-ink-faint)" fontSize={11} />
-                  <YAxis stroke="var(--color-ink-faint)" fontSize={11} />
+                  <YAxis stroke="var(--color-ink-faint)" fontSize={11} width={50} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Area type="monotone" dataKey="volume" name={`Volume (${unit})`} stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.18} />
                 </AreaChart>
@@ -582,8 +582,8 @@ export function AnalyticsPage() {
             <ComposedChart data={unifiedData}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
               <XAxis dataKey="date" stroke="var(--color-ink-faint)" fontSize={11} />
-              <YAxis yAxisId="cal" stroke="var(--color-warning)" fontSize={11} orientation="left" />
-              <YAxis yAxisId="wt" stroke="var(--color-success)" fontSize={11} orientation="right" domain={["auto", "auto"]} />
+              <YAxis yAxisId="cal" stroke="var(--color-warning)" fontSize={11} width={40} orientation="left" />
+              <YAxis yAxisId="wt" stroke="var(--color-success)" fontSize={11} width={36} orientation="right" domain={["auto", "auto"]} />
               <Tooltip contentStyle={tooltipStyle} />
               <Bar yAxisId="cal" dataKey="calories" name="Calories (kcal)" fill="var(--color-warning)" fillOpacity={0.35} radius={[3, 3, 0, 0]} />
               <Line yAxisId="wt" type="monotone" dataKey="weight" name={`Body Weight (${unit})`} stroke="var(--color-success)" strokeWidth={2} connectNulls dot={false} />

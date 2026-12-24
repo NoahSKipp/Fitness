@@ -54,16 +54,18 @@ const NEUTRAL_BODY_PARTS: Slug[] = [
 ];
 const HIDDEN_PARTS: Slug[] = ["hair"];
 
-function buildBodyData({
+export function buildBodyData({
   primaryMuscle,
   secondaryMuscles = [],
   activeMuscles,
   shades,
+  neutral = "var(--color-raised-hover)",
 }: {
   primaryMuscle?: MuscleGroup;
   secondaryMuscles?: MuscleGroup[];
   activeMuscles?: Partial<Record<MuscleGroup, number>>;
   shades: { accent: string; mid: string; dark: string; deep: string };
+  neutral?: string;
 }): ExtendedBodyPart[] {
   const HEATMAP_TIERS = [shades.deep, shades.mid, shades.mid] as const;
   const bySlug = new Map<Slug, ExtendedBodyPart>();
@@ -71,7 +73,7 @@ function buildBodyData({
   for (const slug of NEUTRAL_BODY_PARTS) {
     bySlug.set(slug, {
       slug,
-      styles: { fill: "var(--color-raised-hover)" },
+      styles: { fill: neutral },
     });
   }
 

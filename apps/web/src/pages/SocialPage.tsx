@@ -1122,21 +1122,21 @@ export function SocialPage() {
           </Card>
 
           <div className="grid grid-cols-3 gap-3">
-            <Card className="p-3.5 text-center">
+            <Card className="flex flex-col justify-between px-2 py-3.5 text-center">
               <div className="text-xs text-ink-faint">Workouts (8w)</div>
-              <div className="font-mono text-xl font-bold text-ink tabular-nums mt-1">
+              <div className="font-stat text-2xl font-bold text-ink tabular-nums mt-1">
                 {myAnalytics?.total_workouts ?? 0}
               </div>
             </Card>
-            <Card className="p-3.5 text-center">
+            <Card className="flex flex-col justify-between px-2 py-3.5 text-center">
               <div className="text-xs text-ink-faint">Volume (8w)</div>
-              <div className="font-mono text-xl font-bold text-ink-soft tabular-nums mt-1">
+              <div className="font-stat text-2xl font-bold text-ink tabular-nums mt-1">
                 {Math.round(formatWeight(myAnalytics?.total_volume_kg ?? 0, weightUnit)).toLocaleString()}
               </div>
             </Card>
-            <Card className="p-3.5 text-center">
+            <Card className="flex flex-col justify-between px-2 py-3.5 text-center">
               <div className="text-xs text-ink-faint">Followers · Following</div>
-              <div className="font-mono text-xl font-bold text-success tabular-nums mt-1">
+              <div className="font-stat text-2xl font-bold text-ink tabular-nums mt-1">
                 {friendsData?.followers?.length ?? 0} · {friendsData?.following?.length ?? 0}
               </div>
             </Card>
@@ -1149,10 +1149,11 @@ export function SocialPage() {
               </div>
               <div className="h-36">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={weeklyBuckets}>
+                  <BarChart data={weeklyBuckets} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
                     <XAxis dataKey="week" stroke="var(--color-ink-faint)" fontSize={11} />
-                    <YAxis stroke="var(--color-ink-faint)" fontSize={11} allowDecimals={false} />
+                    <YAxis stroke="var(--color-ink-faint)" fontSize={11} allowDecimals={false} width={24} axisLine={false} tickLine={false} />
                     <Tooltip
+                      cursor={{ fill: "color-mix(in srgb, var(--color-ink) 6%, transparent)" }}
                       contentStyle={{
                         backgroundColor: "var(--color-surface)",
                         border: "1px solid rgba(255,255,255,0.12)",
