@@ -24,7 +24,6 @@ import {
   AlarmClock,
   ArrowLeft,
   ArrowLeftRight,
-  Award,
   BarChart2,
   Calculator,
   Check,
@@ -2130,9 +2129,9 @@ export function ActiveWorkoutSheet({
             />
 
             {finishSummary.new_prs.length > 0 && (
-              <div className="rounded-xl bg-success/10 border border-success/25 p-3.5 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-success ">
-                  <Award className="w-4 h-4" />
+              <div className="rounded-xl bg-warning/10 border border-warning/25 p-3.5 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-warning">
+                  <Trophy className="w-4 h-4" />
                   {finishSummary.new_prs.length} New Personal Record{finishSummary.new_prs.length > 1 ? "s" : ""}!
                 </div>
                 <div className="space-y-1.5">
@@ -2144,7 +2143,7 @@ export function ActiveWorkoutSheet({
                           ({pr.record_type.replace(/_/g, " ")})
                         </span>
                       </span>
-                      <Badge tone="emerald">
+                      <Badge tone="amber">
                         {formatWeight(pr.value, unit)} {unit}
                       </Badge>
                     </div>

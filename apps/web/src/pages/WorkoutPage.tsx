@@ -28,7 +28,6 @@ import {
   Archive,
   ArrowDown,
   ArrowUp,
-  Award,
   BookmarkPlus,
   ChevronDown,
   ChevronRight,
@@ -49,6 +48,7 @@ import {
   Search,
   Share2,
   Trash2,
+  Trophy,
   Upload,
 } from "lucide-react";
 import {
@@ -834,8 +834,8 @@ export function WorkoutPage({
                       </button>
                       <div className="flex items-center gap-1 flex-wrap -ml-1.5">
                         {w.personal_records.length > 0 && (
-                          <Badge tone="emerald">
-                            <Award className="w-3 h-3" /> {w.personal_records.length} PR
+                          <Badge tone="amber" className="ml-1.5">
+                            <Trophy className="w-3 h-3" /> {w.personal_records.length} PR
                           </Badge>
                         )}
                         <Button

@@ -20,7 +20,6 @@ import {
 } from "recharts";
 import {
   ArrowLeft,
-  Award,
   BarChart3,
   CalendarDays,
   ChevronLeft,
@@ -402,7 +401,7 @@ export function AnalyticsPage() {
       bodyActive[m as MuscleGroup] = (bodyActive[m as MuscleGroup] ?? 0) + n;
     }
   }
-  const views: Array<{ id: StatView; title: string; desc: string; icon: typeof Award; node: React.ReactNode }> = [
+  const views: Array<{ id: StatView; title: string; desc: string; icon: typeof Trophy; node: React.ReactNode }> = [
     {
       id: "sets",
       title: "Sets per muscle group",
@@ -618,7 +617,7 @@ export function AnalyticsPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-ink-faint">{new Date(pr.achieved_at).toLocaleDateString()}</span>
-                  <Badge tone="emerald">
+                  <Badge tone="amber">
                     {formatWeight(pr.value, unit)} {unit}
                   </Badge>
                 </div>
@@ -692,9 +691,9 @@ export function AnalyticsPage() {
         </Card>
         <Card className="p-4">
           <div className="flex items-center gap-1.5 text-xs text-ink-muted">
-            <Award className="w-3.5 h-3.5 text-success" /> Personal Records
+            <Trophy className="w-3.5 h-3.5 text-warning" /> Personal Records
           </div>
-          <div className="font-stat text-3xl font-semibold text-success tabular-nums mt-1">
+          <div className="font-stat text-3xl font-semibold text-warning tabular-nums mt-1">
             {(summary?.pr_count ?? summary?.recent_prs?.length ?? 0).toLocaleString()}
           </div>
           <div className="text-xs text-ink-faint mt-0.5">{summary?.total_sets ?? 0} total sets</div>

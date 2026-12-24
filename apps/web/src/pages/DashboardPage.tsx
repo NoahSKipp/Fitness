@@ -11,7 +11,7 @@ import {
   ArrowDown,
   Check,
   ArrowUp,
-  Award,
+  Trophy,
   Columns2,
   ChevronRight,
   Droplets,
@@ -705,8 +705,8 @@ export function DashboardPage({
                       </div>
                     </div>
                     {w.personal_records.length > 0 && (
-                      <Badge tone="emerald">
-                        <Award className="w-3 h-3" /> {w.personal_records.length}
+                      <Badge tone="amber">
+                        <Trophy className="w-3 h-3" /> {w.personal_records.length}
                       </Badge>
                     )}
                   </div>
@@ -826,7 +826,7 @@ export function DashboardPage({
           <Card className="p-5 space-y-3 h-full">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-success" />
+                <Trophy className="w-4 h-4 text-warning" />
                 <h2 className="text-base font-semibold text-ink">Recent PRs</h2>
               </div>
               <Button size="sm" variant="ghost" onClick={() => onNavigate("analytics")}>
@@ -852,7 +852,7 @@ export function DashboardPage({
                         {pr.record_type.replace(/_/g, " ")}
                       </div>
                     </div>
-                    <Badge tone="emerald">
+                    <Badge tone="amber">
                       {formatWeight(pr.value, weightUnit)} {weightUnit}
                     </Badge>
                   </div>
@@ -909,7 +909,7 @@ export function DashboardPage({
                           {weightUnit}
                         </span>
                         {p.workout.pr_count > 0 && (
-                          <Badge tone="emerald">{p.workout.pr_count} PR</Badge>
+                          <Badge tone="amber">{p.workout.pr_count} PR</Badge>
                         )}
                       </div>
                     )}

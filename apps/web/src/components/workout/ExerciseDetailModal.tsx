@@ -14,7 +14,7 @@ import {
   MUSCLE_GROUP_LABELS,
   formatWeight,
 } from "@anvil/shared";
-import { apiGet } from "../../lib/api";
+import { ApiError, apiGet } from "../../lib/api";
 import { resolveExerciseMedia } from "../../lib/exercise-media";
 import type { Exercise } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";
@@ -85,7 +85,7 @@ export function ExerciseDetailModal({
     setTab("summary");
   }, [exerciseId]);
 
-  const { data: detail } = useQuery({
+  const { data: detail, error } = useQuery({
     queryKey: ["exercise-detail", exerciseId],
     queryFn: () =>
       apiGet<{
@@ -157,6 +157,13 @@ export function ExerciseDetailModal({
       maxWidth="max-w-2xl"
       fullScreenMobile
     >
+      {!ex && error && (
+        <p className="py-10 text-center text-sm text-ink-muted">
+          {error instanceof ApiError && error.status === 404
+            ? "This is someone else's custom exercise, so it has no page in your library."
+            : "Could not load this exercise. Check your connection and try again."}
+        </p>
+      )}
       {ex && (
         <div className="space-y-5">
           {/* Plain text tabs with an underline */}

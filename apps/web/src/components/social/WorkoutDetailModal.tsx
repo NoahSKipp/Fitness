@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Flame, Heart, Pencil, Share2, StickyNote, Trophy } from "lucide-react";
+import { ChevronRight, Flame, Heart, Pencil, Share2, StickyNote, Trophy } from "lucide-react";
 import { MUSCLE_GROUP_LABELS, formatDuration, formatWeight, type MuscleGroup } from "@anvil/shared";
 import type { SocialPost, SocialPostExercise } from "../../lib/types";
 import { Modal } from "../ui/primitives";
 import { cardFromPost } from "../../lib/share-card";
 import { ShareCardModal } from "./ShareCardModal";
 import { ExerciseThumbnail } from "../workout/ExerciseMedia";
+import { ExerciseDetailModal } from "../workout/ExerciseDetailModal";
 import { PrLine } from "../workout/PrLine";
 import { SetTypeMark } from "../workout/SetTypeMark";
 import { HeartRateTimelineChart } from "../workout/HeartRateTimelineChart";
@@ -47,6 +48,7 @@ export function WorkoutDetailModal({
   onEdit?: () => void;
 }) {
   const [allMuscles, setAllMuscles] = useState(false);
+  const [exerciseId, setExerciseId] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const shareData = useMemo(() => cardFromPost(title, workout, unit), [title, workout, unit]);
 
@@ -93,6 +95,7 @@ export function WorkoutDetailModal({
             <Share2 className="w-3.5 h-3.5" /> Share card
           </button>
         </div>
+        <ExerciseDetailModal exerciseId={exerciseId} onClose={() => setExerciseId(null)} />
         <ShareCardModal open={shareOpen} onOpenChange={setShareOpen} data={shareData} />
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
           <Stat label="Time">{formatDuration(workout.duration_seconds)}</Stat>
@@ -175,13 +178,18 @@ export function WorkoutDetailModal({
           const numbers = setNumbers(ex.sets ?? []);
           return (
             <div key={`${ex.exercise_id}-${i}`} className="border-t border-ink/[0.06] first:border-t-0 pt-4">
-              <div className="flex items-center gap-3 px-4">
+              <button
+                type="button"
+                onClick={() => setExerciseId(ex.exercise_id)}
+                className="flex w-full items-center gap-3 px-4 text-left cursor-pointer active:opacity-70"
+              >
                 <ExerciseThumbnail name={ex.name} imageUrls={ex.image_urls} className="w-10 h-10 rounded-full" />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="text-base font-semibold text-ink-soft">{ex.name}</div>
                   <PrLine prs={ex.prs} unit={unit} className="mt-0.5" />
                 </div>
-              </div>
+                <ChevronRight className="w-4 h-4 shrink-0 text-ink-faint" />
+              </button>
               {ex.notes && (
                 <div className="flex gap-2 px-4 mt-2 text-sm text-ink-muted">
                   <StickyNote className="w-4 h-4 shrink-0 mt-0.5" />
