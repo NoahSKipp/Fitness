@@ -47,7 +47,11 @@ const MUSCLE_TO_SLUGS: Record<MuscleGroup, Slug[]> = {
   cardio: ["quadriceps", "hamstring", "gluteal", "calves"],
 };
 
-const NEUTRAL_BODY_PARTS: Slug[] = ["head", "neck", "hands", "feet", "knees", "ankles"];
+// The library paints every part its own dark grey, so each one needs our neutral colour explicitly
+const NEUTRAL_BODY_PARTS: Slug[] = [
+  "head", "neck", "hands", "feet", "knees", "ankles", "tibialis",
+  ...new Set(Object.values(MUSCLE_TO_SLUGS).flat()),
+];
 const HIDDEN_PARTS: Slug[] = ["hair"];
 
 function buildBodyData({
@@ -61,13 +65,13 @@ function buildBodyData({
   activeMuscles?: Partial<Record<MuscleGroup, number>>;
   shades: { accent: string; mid: string; dark: string; deep: string };
 }): ExtendedBodyPart[] {
-  const HEATMAP_TIERS = [shades.deep, shades.mid, shades.accent] as const;
+  const HEATMAP_TIERS = [shades.deep, shades.mid, shades.mid] as const;
   const bySlug = new Map<Slug, ExtendedBodyPart>();
 
   for (const slug of NEUTRAL_BODY_PARTS) {
     bySlug.set(slug, {
       slug,
-      styles: { fill: "var(--color-raised)" },
+      styles: { fill: "var(--color-raised-hover)" },
     });
   }
 
@@ -135,7 +139,7 @@ export function MiniMuscleSilhouette({
   className?: string;
 }) {
   const shades = useAccentShades();
-  const data = useMemo(() => buildBodyData({ activeMuscles, shades }), [activeMuscles, shades.accent]);
+  const data = useMemo(() => buildBodyData({ activeMuscles, shades }), [activeMuscles, shades.mid]);
 
   return (
     <div
@@ -180,7 +184,7 @@ export function MuscleMap({
   const data = useMemo(
     () => buildBodyData({ primaryMuscle, secondaryMuscles, activeMuscles, shades }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [primaryMuscle, secondaryMuscles, activeMuscles, shades.accent]
+    [primaryMuscle, secondaryMuscles, activeMuscles, shades.mid]
   );
 
   const visibleSecondary = secondaryMuscles.filter(
@@ -217,7 +221,7 @@ export function MuscleMap({
             side="front"
             gender="male"
             scale={0.65}
-            border="var(--color-raised-hover)"
+            border="var(--color-ink-faint)"
             defaultFill="var(--color-raised)"
             hiddenParts={HIDDEN_PARTS}
           />
@@ -239,7 +243,7 @@ export function MuscleMap({
             side="back"
             gender="male"
             scale={0.65}
-            border="var(--color-raised-hover)"
+            border="var(--color-ink-faint)"
             defaultFill="var(--color-raised)"
             hiddenParts={HIDDEN_PARTS}
           />

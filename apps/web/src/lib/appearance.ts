@@ -132,17 +132,19 @@ export function initAppearance(): void {
   });
 }
 
-/** The resolved accent plus darker shades, as hex strings, for places that need real colors (SVG libs, charts). */
+/** The resolved accent plus weaker shades, as hex strings, for places that need real colors (SVG libs, charts). */
 export function accentShades(a: Appearance): { accent: string; mid: string; dark: string; deep: string } {
   const base = rgb(a.accent);
   const black: [number, number, number] = [0, 0, 0];
   const light = resolveMode(a.mode) === "light";
   const accent = light && luminance(base) > 0.35 ? mix(base, black, 0.28) : base;
+  // Weaker shades fade towards the background, so less always looks like less
+  const fade: [number, number, number] = light ? [255, 255, 255] : black;
   return {
     accent: toHex(accent),
-    mid: toHex(mix(accent, black, 0.38)),
-    dark: toHex(mix(accent, black, 0.55)),
-    deep: toHex(mix(accent, black, 0.68)),
+    mid: toHex(mix(accent, fade, 0.38)),
+    dark: toHex(mix(accent, fade, 0.55)),
+    deep: toHex(mix(accent, fade, 0.68)),
   };
 }
 
