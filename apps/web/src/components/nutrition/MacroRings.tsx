@@ -115,17 +115,20 @@ export function MacroRings({
           <div className="relative mx-auto h-40 w-40">
             <svg className="h-full w-full -rotate-90" viewBox="0 0 140 140" aria-hidden="true">
               <circle cx="70" cy="70" r={RING_R} fill="none" stroke="var(--color-well)" strokeWidth="13" />
-              <circle
-                cx="70"
-                cy="70"
-                r={RING_R}
-                fill="none"
-                stroke={status.fill}
-                strokeWidth="13"
-                strokeDasharray={RING_C}
-                strokeDashoffset={RING_C * (1 - filled)}
-                className="transition-[stroke-dashoffset] duration-300"
-              />
+              {/* A zero-length dash still paints a hairline, so draw nothing until something is eaten */}
+              {filled > 0 && (
+                <circle
+                  cx="70"
+                  cy="70"
+                  r={RING_R}
+                  fill="none"
+                  stroke={status.fill}
+                  strokeWidth="13"
+                  strokeDasharray={RING_C}
+                  strokeDashoffset={RING_C * (1 - filled)}
+                  className="transition-[stroke-dashoffset] duration-300"
+                />
+              )}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className={cn("font-stat text-4xl font-bold leading-none", status.text)}>

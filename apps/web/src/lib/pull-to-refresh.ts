@@ -42,6 +42,13 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>, enabled = tr
     };
     const onMove = (e: TouchEvent) => {
       if (!s.armed) return;
+      // A card is being carried around: this finger is not pulling to refresh
+      if (document.documentElement.dataset.dragging) {
+        s.armed = false;
+        s.pulling = false;
+        setPull(0);
+        return;
+      }
       const dy = e.touches[0].clientY - s.startY;
       const dx = e.touches[0].clientX - s.startX;
       if (!s.pulling) {

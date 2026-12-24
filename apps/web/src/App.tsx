@@ -97,6 +97,14 @@ function AnvilApp() {
   const [openRoutineBuilderSignal, setOpenRoutineBuilderSignal] = useState(0);
   const [openRecipesSignal, setOpenRecipesSignal] = useState(0);
   const [nutritionCustomizeSignal, setNutritionCustomizeSignal] = useState(0);
+  const clearNutritionSignals = useCallback(() => {
+    setOpenRecipesSignal(0);
+    setNutritionCustomizeSignal(0);
+  }, []);
+  // Leaving the dashboard ends its edit mode
+  useEffect(() => {
+    if (activeTab !== "dashboard") setDashboardCustomizing(false);
+  }, [activeTab]);
   const [settingsInitialSection, setSettingsInitialSection] = useState<SettingsSectionId | null>(null);
 
   const navigateTab = useCallback((next: NavTab) => {
@@ -577,6 +585,7 @@ function AnvilApp() {
             onOpenSettings={() => openSettingsSection("nutrition")}
             openRecipesSignal={openRecipesSignal}
             customizeSignal={nutritionCustomizeSignal}
+            onSignalConsumed={clearNutritionSignals}
           />
         )}
         {activeTab === "workout" && (

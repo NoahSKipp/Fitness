@@ -96,10 +96,13 @@ export function NutritionPage({
   onOpenSettings,
   openRecipesSignal = 0,
   customizeSignal = 0,
+  onSignalConsumed,
 }: {
   onOpenSettings: () => void;
   openRecipesSignal?: number;
   customizeSignal?: number;
+  /** Clears the signal, so coming back to this tab does not open the same window again. */
+  onSignalConsumed?: () => void;
 }) {
   const user = useAuthStore((s) => s.user);
   const weightUnit = user?.weight_unit ?? "kg";
@@ -126,11 +129,15 @@ export function NutritionPage({
   const [photosOpen, setPhotosOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   useEffect(() => {
-    if (openRecipesSignal) setRecipeModalOpen(true);
-  }, [openRecipesSignal]);
+    if (!openRecipesSignal) return;
+    setRecipeModalOpen(true);
+    onSignalConsumed?.();
+  }, [openRecipesSignal, onSignalConsumed]);
   useEffect(() => {
-    if (customizeSignal) setCustomizeOpen(true);
-  }, [customizeSignal]);
+    if (!customizeSignal) return;
+    setCustomizeOpen(true);
+    onSignalConsumed?.();
+  }, [customizeSignal, onSignalConsumed]);
   const [layout, setLayoutState] = useState<NutritionSection[]>(loadNutritionLayout);
   const setLayout = (next: NutritionSection[]) => {
     setLayoutState(next);

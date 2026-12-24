@@ -6,7 +6,9 @@ import { WatchWorkoutPrompt } from "../components/dashboard/WatchWorkoutPrompt";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   DndContext,
+  MouseSensor,
   PointerSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -60,6 +62,7 @@ import {
   type MuscleGroup,
 } from "@anvil/shared";
 import { apiGet, apiPost, apiPut } from "../lib/api";
+import { haptic } from "../lib/haptics";
 import { useBackHandler } from "../lib/back-navigation";
 import { maybeAutoWriteHydration } from "../lib/health-connect";
 import type {
@@ -108,6 +111,8 @@ interface DashboardAnalytics {
   }>;
 }
 
+const isTextField = (t: EventTarget) => t instanceof Element && t.closest("input, textarea, select") !== null;
+
 function SortableWidgetShell({
   config,
   index,
@@ -131,10 +136,17 @@ function SortableWidgetShell({
 }) {
   const meta = WIDGET_META_MAP[config.id];
   const isFull = config.size === "full";
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: config.id,
-    disabled: !customizing,
-  });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: config.id });
+
+  // Edit mode drags by the handle; otherwise holding the card anywhere picks it up
+  const holdListeners = {
+    onMouseDown: (e: React.MouseEvent) => {
+      if (!isTextField(e.target)) listeners?.onMouseDown?.(e);
+    },
+    onTouchStart: (e: React.TouchEvent) => {
+      if (!isTextField(e.target)) listeners?.onTouchStart?.(e);
+    },
+  };
 
   const style = {
     transform: CSS.Translate.toString(transform),
@@ -145,9 +157,12 @@ function SortableWidgetShell({
     <div
       ref={setNodeRef}
       style={style}
+      data-widget={config.id}
+      {...(customizing ? {} : holdListeners)}
       className={cn(
         isFull ? "lg:col-span-2" : "lg:col-span-1",
-        isDragging && "z-30 opacity-85"
+        !customizing && "select-none [-webkit-touch-callout:none]",
+        isDragging && "relative z-30 rounded-2xl opacity-95 shadow-2xl shadow-black/50 ring-2 ring-ink/50"
       )}
     >
       {customizing ? (
@@ -159,7 +174,8 @@ function SortableWidgetShell({
                 aria-label={`Drag ${meta?.title ?? config.id}`}
                 className="p-1 text-ink-soft hover:text-ink cursor-grab active:cursor-grabbing touch-none shrink-0"
                 {...attributes}
-                {...listeners}
+                onPointerDown={listeners?.onPointerDown as React.PointerEventHandler | undefined}
+                onKeyDown={listeners?.onKeyDown as React.KeyboardEventHandler | undefined}
               >
                 <GripVertical className="w-4 h-4" />
               </button>
@@ -258,7 +274,17 @@ export function DashboardPage({
     return true;
   });
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { delay: 400, tolerance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 400, tolerance: 8 } })
+  );
+
+  const setDragging = (on: boolean) => {
+    if (on) document.documentElement.dataset.dragging = "1";
+    else delete document.documentElement.dataset.dragging;
+  };
+  useEffect(() => () => setDragging(false), []);
 
   const persistLayout = async (next: DashboardWidgetConfig[]) => {
     setLayout(next);
@@ -372,6 +398,7 @@ export function DashboardPage({
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
+    setDragging(false);
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const oldVisIdx = visibleWidgets.findIndex((w) => w.id === active.id);
@@ -1020,7 +1047,16 @@ export function DashboardPage({
         </Card>
       ) : (
         <>
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={() => {
+              setDragging(true);
+              haptic("tap");
+            }}
+            onDragCancel={() => setDragging(false)}
+            onDragEnd={handleDragEnd}
+          >
             <SortableContext items={visibleWidgets.map((w) => w.id)} strategy={rectSortingStrategy}>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
                 {visibleWidgets.map((cfg, idx) => (
@@ -1043,7 +1079,8 @@ export function DashboardPage({
           </DndContext>
 
           {!customizing && (
-            <div className="flex justify-center pt-1">
+            <div className="flex flex-col items-center gap-1 pt-1">
+              <p className="text-xs text-ink-faint">Hold a card to move it</p>
               <Button
                 size="sm"
                 variant="ghost"
