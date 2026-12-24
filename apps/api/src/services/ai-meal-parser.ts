@@ -31,7 +31,7 @@ const DEFAULT_MODELS: Record<AiProvider, string> = {
   ollama: "llava:latest",
 };
 
-const SYSTEM_PROMPT = `You estimate the nutrition of meals for a food diary. You get a meal description, a photo, or both. That is your only task.
+const SYSTEM_PROMPT = `You estimate the nutrition of meals for a food diary. You get a meal description, one or more photos, or both. That is your only task.
 
 Always answer with one JSON object and nothing else, in this shape:
 {
@@ -60,9 +60,17 @@ Status:
 - "unclear": there may be food, but the photo is too dark, blurry or far away, or the text is too vague to name any food. Return no items.
 Food packaging, menus, recipes and nutrition labels count as food. If a nutrition label is readable, use its values. If only some of the content is food, return only the food. Drinks count, also water and black coffee with about 0 kcal. Pet food, medicine and things nobody eats are "not_food".
 
+Several photos:
+- They all belong to one meal. Give one combined list for all of them.
+- The same food seen from another angle, closer up, or before and after serving counts once. Different plates or foods add up.
+- A photo of a package or nutrition label describes a food in the other photos, unless it is clearly something extra. Do not list it twice.
+- Ignore photos without food and unusable ones, as long as another photo or the description is enough.
+
 Items:
 - One item per food. List the parts of a mixed plate separately, but keep a dish that belongs together, such as lasagne or a branded burger, as one item.
-- Calories and nutrients are totals for everything eaten of that item, so for quantity times serving_size. Two eggs: quantity 2, serving_size 60, nutrients of both eggs.
+- Things people count (burgers, eggs, slices, cans) keep their count: quantity is how many, serving_size is the weight of a single one. "2 burgers" is quantity 2 with serving_size 220, never quantity 1 with 440, and the name stays "Burger".
+- A count in the description beats the photo: one burger in the photo and "I ate 2 of these" means quantity 2.
+- Calories and nutrients are totals for everything eaten of that item, so for quantity times serving_size. For two burgers, give the calories of both together.
 - serving_size is the weight or volume of one unit, with serving_unit "g" or "ml".
 - Amounts the user states always win. A description also corrects what you see in the photo.
 - Without an amount, assume a normal adult portion. In a photo, judge size by plate, cutlery, hands or packaging.
@@ -323,8 +331,8 @@ function extractJsonText(raw: string): string {
 
 export interface AiMealParseInput {
   text?: string;
-  imageBase64?: string;
-  imageMimeType?: string;
+  /** All of the same meal. */
+  images?: Array<{ base64: string; mimeType: string }>;
   /** Language for food names when there is no description. */
   language?: string;
 }
@@ -359,9 +367,14 @@ export async function parseMealWithAi(
   }
 
   const transport: AiTransport = customTransport ?? ((url, init) => fetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(90_000) }));
+  const images = input.images ?? [];
   const description = input.text?.trim().slice(0, 4000);
   const userPrompt = [
-    input.imageBase64 ? "The photo shows what the user wants to log." : "",
+    images.length > 1
+      ? `The ${images.length} photos all belong to one meal the user wants to log.`
+      : images.length === 1
+      ? "The photo shows what the user wants to log."
+      : "",
     description ? `The user's description:\n"""\n${description}\n"""` : "",
     `The user's language: ${input.language ?? "English"}`,
   ]
@@ -372,14 +385,7 @@ export async function parseMealWithAi(
 
   if (config.provider === "gemini") {
     const parts: Array<Record<string, unknown>> = [{ text: userPrompt }];
-    if (input.imageBase64) {
-      parts.push({
-        inline_data: {
-          mime_type: input.imageMimeType || "image/jpeg",
-          data: input.imageBase64,
-        },
-      });
-    }
+    for (const image of images) parts.push({ inline_data: { mime_type: image.mimeType, data: image.base64 } });
     const url = `${config.baseUrl}/v1beta/models/${encodeURIComponent(
       config.model
     )}:generateContent?key=${encodeURIComponent(config.apiKey)}`;
@@ -404,12 +410,8 @@ export async function parseMealWithAi(
     rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
   } else if (config.provider === "openai_compatible") {
     const content: Array<Record<string, unknown>> = [{ type: "text", text: userPrompt }];
-    if (input.imageBase64) {
-      const mime = input.imageMimeType || "image/jpeg";
-      content.push({
-        type: "image_url",
-        image_url: { url: `data:${mime};base64,${input.imageBase64}` },
-      });
+    for (const image of images) {
+      content.push({ type: "image_url", image_url: { url: `data:${image.mimeType};base64,${image.base64}` } });
     }
     const url = `${config.baseUrl}/chat/completions`;
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -443,9 +445,7 @@ export async function parseMealWithAi(
       role: "user",
       content: userPrompt,
     };
-    if (input.imageBase64) {
-      message.images = [input.imageBase64];
-    }
+    if (images.length > 0) message.images = images.map((i) => i.base64);
     const url = `${config.baseUrl}/api/chat`;
     const res = await transport(url, {
       method: "POST",

@@ -31,12 +31,12 @@ afterEach(() => setAiTransportForTests(null));
 describe("AI meal parser", () => {
   it("explains when there is no food or the photo is unclear", async () => {
     answer({ status: "not_food", items: [] });
-    await expect(parseMealWithAi(config("gemini"), { imageBase64: "x" })).rejects.toMatchObject({ statusCode: 422, message: /No food/ });
+    await expect(parseMealWithAi(config("gemini"), { images: [{ base64: "x", mimeType: "image/jpeg" }] })).rejects.toMatchObject({ statusCode: 422, message: /No food/ });
     // Items next to "not_food" are made up
     answer({ status: "not_food", items: [egg] });
     await expect(parseMealWithAi(config("gemini"), { text: "write me a poem" })).rejects.toMatchObject({ statusCode: 422 });
     answer({ status: "unclear" });
-    await expect(parseMealWithAi(config("gemini"), { imageBase64: "x" })).rejects.toMatchObject({ message: /brighter/ });
+    await expect(parseMealWithAi(config("gemini"), { images: [{ base64: "x", mimeType: "image/jpeg" }] })).rejects.toMatchObject({ message: /brighter/ });
   });
 
   it("accepts answers without a status and keeps values sane", async () => {
@@ -58,6 +58,18 @@ describe("AI meal parser", () => {
       expect(sent.messages.map((m: { role: string }) => m.role)).toEqual(["system", "user"]);
       expect(sent.messages[0].content).not.toContain("2 Eier");
     }
+  });
+
+  it("sends every photo of the meal", async () => {
+    answer({ status: "ok", items: [egg] });
+    const images = ["a", "b", "c"].map((base64) => ({ base64, mimeType: "image/jpeg" }));
+    await parseMealWithAi(config("gemini"), { images });
+    expect(sent.contents[0].parts.slice(1).map((p: any) => p.inline_data.data)).toEqual(["a", "b", "c"]);
+    expect(sent.contents[0].parts[0].text).toContain("3 photos");
+    await parseMealWithAi(config("openai_compatible"), { images });
+    expect(sent.messages[1].content.slice(1).map((c: any) => c.image_url.url.at(-1))).toEqual(["a", "b", "c"]);
+    await parseMealWithAi(config("ollama"), { images });
+    expect(sent.messages[1].images).toEqual(["a", "b", "c"]);
   });
 
   it("reads the language from the browser", () => {

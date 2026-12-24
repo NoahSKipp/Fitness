@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Mic, MicOff, Sparkles, Trash2 } from "lucide-react";
-import type { AiParsedItem, MealSlot } from "@anvil/shared";
+import { Camera, Images, Mic, MicOff, Minus, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { MAX_MEAL_PHOTOS, type AiParsedItem, type MealSlot } from "@anvil/shared";
 import { apiGet, apiPost } from "../../lib/api";
 import { maybeAutoWriteNutrition } from "../../lib/health-connect";
 import type { AiSettings } from "../../lib/types";
+import { resizeImageToDataUrl } from "../social/AvatarUploader";
 import { Badge, Button, Input, Label, Modal, SelectNative, Textarea, cn, useToast } from "../ui/primitives";
 
 interface EditableItem extends AiParsedItem {
@@ -26,13 +27,15 @@ export function AiMealParserModal({
 }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const fileRef = useRef<HTMLInputElement | null>(null);
+  const cameraRef = useRef<HTMLInputElement | null>(null);
+  const galleryRef = useRef<HTMLInputElement | null>(null);
 
   const [mode, setMode] = useState<"text" | "image">("text");
   const [slot, setSlot] = useState<MealSlot>(mealSlot);
   const [text, setText] = useState("");
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  /** Data URLs, already made smaller. */
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [loadingPhotos, setLoadingPhotos] = useState(false);
   const [listening, setListening] = useState(false);
 
   const [parsing, setParsing] = useState(false);
@@ -84,19 +87,45 @@ export function AiMealParserModal({
     start: () => void;
   }
 
+  const addPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    // So that the same photo can be picked again after removing it
+    e.target.value = "";
+    if (files.length === 0) return;
+    const free = MAX_MEAL_PHOTOS - photos.length;
+    if (files.length > free) toast(`You can add up to ${MAX_MEAL_PHOTOS} photos`, "info");
+    setErrorMsg(null);
+    setLoadingPhotos(true);
+    try {
+      // One after the other: several full-size camera photos at once can use up a phone's memory
+      for (const file of files.slice(0, free)) {
+        const photo = await resizeImageToDataUrl(file, 1280, 0.82);
+        setPhotos((prev) => [...prev, photo].slice(0, MAX_MEAL_PHOTOS));
+      }
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not read the photo", "error");
+    } finally {
+      setLoadingPhotos(false);
+    }
+  };
+
   const handleParse = async () => {
     setErrorMsg(null);
     setParsing(true);
     try {
       let res: { provider: string; model: string; items: AiParsedItem[] };
-      if (mode === "image" && imageFile) {
-        const fd = new FormData();
-        fd.append("image", imageFile);
-        if (text.trim()) fd.append("text", text.trim());
-        fd.append("meal_slot", slot);
-        fd.append("logged_date", loggedDate);
-        fd.append("auto_log", "false");
-        res = await apiPost("/api/v1/nutrition/ai-parse", fd);
+      if (mode === "image" && photos.length > 0) {
+        const data = photos.map((p) => p.slice(p.indexOf(",") + 1));
+        res = await apiPost("/api/v1/nutrition/ai-parse", {
+          // Servers from before 0.52.0 know only one photo
+          ...(data.length === 1
+            ? { image_base64: data[0], image_mime_type: "image/jpeg" }
+            : { images: data.map((base64) => ({ base64, mime_type: "image/jpeg" })) }),
+          text: text.trim() || undefined,
+          meal_slot: slot,
+          logged_date: loggedDate,
+          auto_log: false,
+        });
       } else {
         if (!text.trim()) {
           setErrorMsg("Describe your meal or upload a photo first.");
@@ -159,8 +188,7 @@ export function AiMealParserModal({
       toast(`Logged ${selected.length} AI meal item${selected.length > 1 ? "s" : ""}`, "success");
       setItems(null);
       setText("");
-      setImageFile(null);
-      setImagePreview(null);
+      setPhotos([]);
       onOpenChange(false);
     } catch (err) {
       toast(err instanceof Error ? err.message : "Failed to save entries", "error");
@@ -171,6 +199,21 @@ export function AiMealParserModal({
 
   const updateItem = (idx: number, patch: Partial<EditableItem>) => {
     setItems((prev) => (prev ? prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)) : null));
+  };
+
+  /** Eating one more changes the total, so everything grows with the count. */
+  const setQuantity = (idx: number, item: EditableItem, quantity: number) => {
+    const scale = (n: number) => Math.round(((n * quantity) / item.quantity) * 10) / 10;
+    updateItem(idx, {
+      quantity,
+      calories_kcal: scale(item.calories_kcal),
+      protein_g: scale(item.protein_g),
+      carbs_g: scale(item.carbs_g),
+      fat_g: scale(item.fat_g),
+      fiber_g: scale(item.fiber_g),
+      sugar_g: scale(item.sugar_g),
+      sodium_mg: scale(item.sodium_mg),
+    });
   };
 
   return (
@@ -184,7 +227,7 @@ export function AiMealParserModal({
         }
       }}
       title="AI Meal Logger"
-      description="Estimate calories & macros from natural language or a meal photo. Review and tweak before saving."
+      description="Estimate calories & macros from a description or photos. Review and tweak before saving."
       maxWidth="max-w-2xl"
       fullScreenMobile
     >
@@ -238,7 +281,7 @@ export function AiMealParserModal({
                     : "bg-well border-ink/[0.08] text-ink-muted hover:text-ink"
                 )}
               >
-                <Camera className="w-3.5 h-3.5" /> Snap / Upload Photo
+                <Camera className="w-3.5 h-3.5" /> Photos
               </button>
             </div>
 
@@ -253,56 +296,53 @@ export function AiMealParserModal({
             </div>
 
             {mode === "image" && (
-              <div>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    setImageFile(file);
-                    setImagePreview(URL.createObjectURL(file));
-                  }}
-                />
-                {imagePreview ? (
-                  <div className="relative rounded-xl overflow-hidden border border-ink/10">
-                    <img
-                      src={imagePreview}
-                      alt="Meal preview"
-                      className="w-full max-h-56 object-cover"
-                    />
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="absolute top-2 right-2"
-                      onClick={() => fileRef.current?.click()}
-                    >
-                      Retake
+              <div className="space-y-2">
+                <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void addPhotos(e)} />
+                <input ref={galleryRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void addPhotos(e)} />
+                {photos.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {photos.map((photo, i) => (
+                      <div key={i} className="relative aspect-square overflow-hidden rounded-xl border border-ink/10">
+                        <img src={photo} alt={`Meal photo ${i + 1}`} className="h-full w-full object-cover" />
+                        <button
+                          type="button"
+                          aria-label={`Remove photo ${i + 1}`}
+                          disabled={parsing}
+                          onClick={() => setPhotos((prev) => prev.filter((_, j) => j !== i))}
+                          className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end p-1.5 cursor-pointer"
+                        >
+                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
+                            <X className="h-4 w-4" />
+                          </span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {photos.length < MAX_MEAL_PHOTOS && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button type="button" variant="secondary" disabled={parsing || loadingPhotos} onClick={() => cameraRef.current?.click()}>
+                      <Camera className="w-4 h-4" /> Take photo
+                    </Button>
+                    <Button type="button" variant="secondary" disabled={parsing || loadingPhotos} onClick={() => galleryRef.current?.click()}>
+                      <Images className="w-4 h-4" /> Choose photos
                     </Button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    className="w-full rounded-xl border-2 border-dashed border-ink/15 bg-well py-10 flex flex-col items-center gap-2 text-ink-muted hover:text-ink hover:border-ink/40 cursor-pointer transition-colors"
-                  >
-                    <Camera className="w-8 h-8 text-ink-soft" />
-                    <span className="text-sm font-medium">Tap to take photo or choose image</span>
-                    <span className="text-xs text-ink-faint">
-                      Supports Gemini Vision, OpenAI Vision & local Ollama LLaVA
-                    </span>
-                  </button>
                 )}
+                <p className="text-xs text-ink-faint">
+                  {loadingPhotos
+                    ? "Adding photos..."
+                    : photos.length > 0
+                    ? `${photos.length} of ${MAX_MEAL_PHOTOS} photos. They count as one meal.`
+                    : `Up to ${MAX_MEAL_PHOTOS} photos of one meal, for example the plate, a drink and a nutrition label.`}
+                </p>
               </div>
             )}
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <Label className="mb-0">
-                  {mode === "image" ? "Optional portion hint" : "Describe your meal"}
+                  {mode === "image" ? "Anything the photos don't show? (optional)" : "Describe your meal"}
                 </Label>
                 <button
                   type="button"
@@ -342,7 +382,7 @@ export function AiMealParserModal({
               </div>
             )}
 
-            <Button className="w-full" onClick={handleParse} disabled={parsing}>
+            <Button className="w-full" onClick={handleParse} disabled={parsing || loadingPhotos}>
               <Sparkles className="w-4 h-4" />
               {parsing ? "Analyzing meal..." : "Analyze Macros"}
             </Button>
@@ -388,9 +428,33 @@ export function AiMealParserModal({
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`One ${item.name} less`}
+                      disabled={item.quantity <= 1}
+                      onClick={() => setQuantity(idx, item, Math.max(1, item.quantity - 1))}
+                      className="flex h-11 w-11 items-center justify-center rounded-lg bg-raised text-ink cursor-pointer disabled:opacity-40"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <span className="min-w-12 text-center text-base font-semibold tabular-nums text-ink">{item.quantity}×</span>
+                    <button
+                      type="button"
+                      aria-label={`One more ${item.name}`}
+                      onClick={() => setQuantity(idx, item, item.quantity + 1)}
+                      className="flex h-11 w-11 items-center justify-center rounded-lg bg-raised text-ink cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                    <span className="ml-2 text-xs text-ink-muted tabular-nums">
+                      {item.serving_size} {item.serving_unit} each
+                      {item.quantity !== 1 && <>, {Math.round(item.calories_kcal / item.quantity)} kcal each</>}
+                    </span>
+                  </div>
                   <div className="grid grid-cols-5 gap-2">
                     <div>
-                      <Label className="text-xs mb-1">Serving ({item.serving_unit})</Label>
+                      <Label className="text-xs mb-1">1× ({item.serving_unit})</Label>
                       <Input
                         type="number"
                         step="any"
@@ -402,7 +466,7 @@ export function AiMealParserModal({
                       />
                     </div>
                     <div>
-                      <Label className="text-xs mb-1">kcal</Label>
+                      <Label className="text-xs mb-1">{item.quantity !== 1 ? "kcal all" : "kcal"}</Label>
                       <Input
                         type="number"
                         step="any"

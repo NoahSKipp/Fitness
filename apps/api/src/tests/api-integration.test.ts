@@ -275,6 +275,28 @@ describe("Anvil API Integration", () => {
     expect(aiRes.json().auto_logged).toBe(true);
     expect(aiRes.json().saved_entries).toHaveLength(1);
 
+    // Several photos at once, as JSON and as a form; more than six are refused
+    const photo = { base64: "AAAA", mime_type: "image/jpeg" };
+    const parse = (count: number) =>
+      app.inject({
+        method: "POST",
+        url: "/api/v1/nutrition/ai-parse",
+        headers: { Authorization: `Bearer ${fullKey}` },
+        payload: { images: Array(count).fill(photo) },
+      });
+    expect((await parse(3)).statusCode).toBe(200);
+    expect((await parse(7)).statusCode).toBe(400);
+    const file = '--x\r\nContent-Disposition: form-data; name="image"; filename="a.jpg"\r\nContent-Type: image/jpeg\r\n\r\nabc\r\n';
+    const form = (count: number) =>
+      app.inject({
+        method: "POST",
+        url: "/api/v1/nutrition/ai-parse",
+        headers: { Authorization: `Bearer ${fullKey}`, "content-type": "multipart/form-data; boundary=x" },
+        payload: `${file.repeat(count)}--x--\r\n`,
+      });
+    expect((await form(6)).statusCode).toBe(200);
+    expect((await form(7)).statusCode).toBe(413);
+
     // Summary check
     const sumRes = await app.inject({
       method: "GET",

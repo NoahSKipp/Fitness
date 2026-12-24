@@ -150,10 +150,15 @@ export const LogWaterSchema = z.object({
   amount_ml: z.number().int().min(1).max(10000),
 });
 
+/** Photos of one meal that can be analyzed together. */
+export const MAX_MEAL_PHOTOS = 6;
+const ImageTypeSchema = z.string().regex(/^image\/[a-z0-9.+-]+$/i).max(64);
+
 export const AiParseTextSchema = z.object({
   text: z.string().min(1).max(4000).optional(),
   image_base64: z.string().optional(),
   image_mime_type: z.string().max(64).optional(),
+  images: z.array(z.object({ base64: z.string().min(1), mime_type: ImageTypeSchema })).max(MAX_MEAL_PHOTOS).optional(),
   meal_slot: MealSlotSchema.default("lunch"),
   logged_date: IsoDateSchema.optional(),
   auto_log: z.boolean().default(false),

@@ -7,6 +7,7 @@ import {
   CreateNutritionLogsSchema,
   IsoDateSchema,
   LogWaterSchema,
+  MAX_MEAL_PHOTOS,
   MealSlotSchema,
   SetDayTypeSchema,
   UpdateNutritionLogSchema,
@@ -921,25 +922,28 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
         tags: ["Nutrition", "AI"],
         summary: "Parse meal text or photo into structured editable macro entries",
         description:
-          "Supports JSON ({ text, image_base64, image_mime_type, meal_slot, logged_date, auto_log }) or multipart/form-data with an 'image' file field. Uses user's configured Gemini, OpenAI-compatible, or Ollama provider.",
+          "Supports JSON ({ text, images: [{ base64, mime_type }], meal_slot, logged_date, auto_log }) or multipart/form-data with up to 6 'image' files, all of one meal. Uses user's configured Gemini, OpenAI-compatible, or Ollama provider.",
         security: [{ bearerAuth: [] }],
       },
     },
     async (request, reply) => {
       let text: string | undefined;
-      let imageBase64: string | undefined;
-      let imageMimeType: string | undefined;
+      const images: Array<{ base64: string; mimeType: string }> = [];
       let mealSlot: MealSlot = "lunch";
       let loggedDate = todayIsoDate();
       let autoLog = false;
 
       if (request.isMultipart()) {
-        const parts = request.parts();
+        const parts = request.parts({ limits: { files: MAX_MEAL_PHOTOS } });
+        let size = 0;
         for await (const part of parts) {
           if (part.type === "file") {
             const buf = await part.toBuffer();
-            imageBase64 = buf.toString("base64");
-            imageMimeType = part.mimetype || "image/jpeg";
+            size += buf.length;
+            if (size > 12 * 1024 * 1024) {
+              return reply.code(413).send({ error: "too_large", message: "These photos are too large together. Send fewer or smaller ones." });
+            }
+            images.push({ base64: buf.toString("base64"), mimeType: part.mimetype || "image/jpeg" });
           } else {
             const val = String(part.value ?? "");
             if (part.fieldname === "text" && val.trim()) text = val.trim();
@@ -962,14 +966,16 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
           });
         }
         text = parsed.data.text;
-        imageBase64 = parsed.data.image_base64;
-        imageMimeType = parsed.data.image_mime_type;
+        if (parsed.data.image_base64) {
+          images.push({ base64: parsed.data.image_base64, mimeType: parsed.data.image_mime_type || "image/jpeg" });
+        }
+        for (const i of parsed.data.images ?? []) images.push({ base64: i.base64, mimeType: i.mime_type });
         mealSlot = parsed.data.meal_slot;
         loggedDate = parsed.data.logged_date ?? todayIsoDate();
         autoLog = parsed.data.auto_log;
       }
 
-      if (!text && !imageBase64) {
+      if (!text && images.length === 0) {
         return reply.code(400).send({
           error: "missing_input",
           message: "Provide either a meal description text or an image.",
@@ -987,8 +993,7 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
       }
       const result = await parseMealWithAi(aiConfig, {
         text,
-        imageBase64,
-        imageMimeType,
+        images,
         language: languageName(request.headers["accept-language"]),
       });
 
