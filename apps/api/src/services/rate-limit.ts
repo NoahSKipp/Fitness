@@ -29,6 +29,11 @@ export function isOver(key: string, max: number): number {
   return getConfig().RATE_LIMIT && c && c.until > Date.now() && c.n >= max ? Math.ceil((c.until - Date.now()) / 1000) : 0;
 }
 
+/** Starts counting anew. */
+export function forget(...keys: string[]): void {
+  for (const key of keys) counters.delete(key);
+}
+
 export function tooMany(reply: FastifyReply, seconds: number) {
   const wait = seconds > 90 ? `${Math.ceil(seconds / 60)} minutes` : `${seconds} seconds`;
   return reply

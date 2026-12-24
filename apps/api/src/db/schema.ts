@@ -108,6 +108,9 @@ export const users = pgTable(
     googleSubject: text("google_subject"),
     /** Part of every session token; raising it signs the person out everywhere. */
     sessionVersion: integer("session_version").notNull().default(0),
+    /** Locked by an administrator: can't sign in, and nobody sees them. */
+    suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+    suspendedReason: text("suspended_reason"),
     displayName: text("display_name").notNull(),
     username: text("username"),
     bio: text("bio"),
@@ -869,6 +872,17 @@ export const contentReports = pgTable(
   },
   (table) => [index("content_reports_status_idx").on(table.status, table.createdAt)]
 );
+
+/** Codes sent by email. A new account is only created once its code was entered. */
+export const emailCodes = pgTable("email_codes", {
+  id: uuid("id").primaryKey(),
+  kind: text("kind").notNull().$type<"sign_up" | "password_reset">(),
+  email: text("email").notNull(),
+  codeHash: text("code_hash").notNull(),
+  payload: jsonb("payload").$type<Record<string, string> | null>(),
+  attempts: integer("attempts").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
 
 export const progressPhotos = pgTable(
   "progress_photos",

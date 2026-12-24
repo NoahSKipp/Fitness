@@ -103,7 +103,10 @@ Set these before strangers can sign up:
 3. Your own `POSTGRES_PASSWORD`, also inside `DATABASE_URL`, and a database that can't be reached from the internet.
 4. `PUBLIC_BASE_URL=https://your-address`. Put a reverse proxy with a certificate in front, and let nobody reach the app's own port directly.
 5. `ADMIN_EMAILS=your@address`, then create that account first, before you announce the server.
-6. Back up the database regularly.
+6. An email service, in the app under Settings, Server Admin, Email. Any SMTP service works. New accounts then have to confirm their address with a code, and people can reset a forgotten password.
+7. Back up the database regularly.
+
+Look at Settings, Server Admin, Reports & Accounts now and then: there you remove reported posts and suspend accounts.
 
 If your proxy or CDN has a public address, add its ranges to `TRUST_PROXY`. Otherwise all visitors look like one and share the login limits.
 

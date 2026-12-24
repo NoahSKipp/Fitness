@@ -38,6 +38,8 @@ import { challengeRoutes } from "./routes/challenges.js";
 import { progressPhotoRoutes } from "./routes/progress-photos.js";
 import { rankRoutes } from "./routes/ranks.js";
 import { adminAuthRoutes } from "./routes/admin-auth.js";
+import { adminMailRoutes } from "./routes/admin-mail.js";
+import { adminModerationRoutes } from "./routes/admin-moderation.js";
 import { adminFoodsRoutes } from "./routes/admin-foods.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -176,6 +178,8 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
   await app.register(progressPhotoRoutes, { prefix: "/api/v1/progress-photos" });
   await app.register(rankRoutes, { prefix: "/api/v1/ranks" });
   await app.register(adminAuthRoutes, { prefix: "/api/v1/admin/auth" });
+  await app.register(adminMailRoutes, { prefix: "/api/v1/admin/mail" });
+  await app.register(adminModerationRoutes, { prefix: "/api/v1/admin/moderation" });
   await app.register(adminFoodsRoutes, { prefix: "/api/v1/admin/food-databases" });
 
   if (webDist) {

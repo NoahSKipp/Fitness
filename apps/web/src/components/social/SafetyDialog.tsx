@@ -3,6 +3,8 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { Ban, Flag } from "lucide-react";
 import { apiDelete, apiGet, apiPost } from "../../lib/api";
 import type { SocialUser } from "../../lib/types";
+import { useAuthStore } from "../../stores/auth-store";
+import { SuspendModal, useModeration } from "../settings/ModerationCard";
 import { Button, Modal, Textarea, cn, useToast } from "../ui/primitives";
 
 export type ReportTarget = {
@@ -44,6 +46,9 @@ export function SafetyDialog({
   const [reason, setReason] = useState<(typeof REASONS)[number]["id"]>("inappropriate");
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
+  const isAdmin = useAuthStore((s) => Boolean(s.user?.is_admin));
+  const moderation = useModeration();
+  const [suspending, setSuspending] = useState<{ id: string; name: string } | null>(null);
 
   const done = () => {
     setDetails("");
@@ -86,7 +91,14 @@ export function SafetyDialog({
     }
   };
 
+  const remove = async () => {
+    if (!target || !(await moderation.remove(target.type, target.id))) return;
+    done();
+    if (target.type !== "comment") onBlocked?.();
+  };
+
   return (
+    <>
     <Modal
       open={Boolean(target)}
       onOpenChange={(o) => !o && done()}
@@ -135,8 +147,28 @@ export function SafetyDialog({
           Blocking removes them as a friend and hides you and your posts from each other. You can
           unblock anyone from My Profile.
         </p>
+        {isAdmin && target && (
+          <div className="space-y-2 border-t border-ink/[0.08] pt-4">
+            <p className="text-sm font-semibold text-ink">As administrator</p>
+            <Button className="w-full" variant="danger" disabled={moderation.busy} onClick={() => void remove()}>
+              {target.type === "user" ? "Remove photo and bio" : `Remove ${target.type}`}
+            </Button>
+            <Button
+              className="w-full"
+              variant="outline"
+              onClick={() => {
+                setSuspending({ id: target.authorId, name: target.authorName });
+                done();
+              }}
+            >
+              Suspend {target.authorName}
+            </Button>
+          </div>
+        )}
       </div>
     </Modal>
+    <SuspendModal account={suspending} onClose={() => setSuspending(null)} />
+    </>
   );
 }
 

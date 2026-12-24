@@ -1,4 +1,5 @@
 import fp from "fastify-plugin";
+import { MailError } from "../services/mail.js";
 import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } from "fastify-type-provider-zod";
 
 export const errorHandlerPlugin = fp(async (app) => {
@@ -37,6 +38,10 @@ export const errorHandlerPlugin = fp(async (app) => {
         error: "reference_error",
         message: "Referenced resource does not exist or is still in use.",
       });
+    }
+
+    if (error instanceof MailError) {
+      return reply.code(error.statusCode).send({ error: "mail_failed", message: error.message });
     }
 
     const statusCode = error.statusCode && error.statusCode >= 400 && error.statusCode < 600

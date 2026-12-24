@@ -49,6 +49,11 @@ services:
       # Authentik SSO (manage group access policies directly in Authentik)
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       HOSTED_SERVICE: ${HOSTED_SERVICE:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       TRUST_PROXY: ${TRUST_PROXY:-loopback,linklocal,uniquelocal}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-100}
       ALLOW_USER_AI_URLS: ${ALLOW_USER_AI_URLS:-false}

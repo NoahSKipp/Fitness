@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { PhoneNotificationsRow } from "../components/notifications/PhoneNotificationsRow";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Mail,
+  Flag,
   ArrowLeft,
   ArrowUpDown,
   Calculator,
@@ -70,6 +72,8 @@ import { AppearanceCard } from "../components/settings/AppearanceCard";
 import { useAppearance } from "../lib/appearance";
 import { AccountSecurityRow } from "../components/settings/AccountSecurityRow";
 import { GoogleAccountRow } from "../components/settings/GoogleAccountRow";
+import { EmailCard } from "../components/settings/EmailCard";
+import { ModerationCard } from "../components/settings/ModerationCard";
 import { SignInMethodsCard } from "../components/settings/SignInMethodsCard";
 import { FoodDatabasesCard, FoodProvidersCard } from "../components/settings/FoodDatabasesCard";
 import { AvatarUploader } from "../components/social/AvatarUploader";
@@ -92,7 +96,9 @@ export type SettingsSectionId =
   | "api"
   | "updates"
   | "legal"
-  | "signin";
+  | "signin"
+  | "mail"
+  | "moderation";
 
 interface MenuItem {
   id: SettingsSectionId;
@@ -124,6 +130,8 @@ const SECTION_TITLES: Record<SettingsSectionId, string> = {
   updates: FEATURES.inAppApkUpdater ? "App Updates & Server" : "Server & About",
   legal: "Privacy & Legal",
   signin: "Sign-in & Registration",
+  mail: "Email",
+  moderation: "Reports & Accounts",
 };
 
 const REST_PRESETS = [60, 90, 120, 180];
@@ -185,6 +193,13 @@ export function SettingsPage({
       setDefaultRest(String(user.default_rest_seconds));
     }
   }, [user?.default_rest_seconds]);
+
+  const { data: reportData } = useQuery({
+    queryKey: ["admin-moderation", "reports"],
+    queryFn: () => apiGet<{ items: unknown[] }>("/api/v1/admin/moderation/reports"),
+    enabled: Boolean(user?.is_admin),
+  });
+  const openReports = reportData?.items.length ?? 0;
 
   // Subtle Wear OS status hint on menu row
   const [wearSummary, setWearSummary] = useState<string | undefined>(undefined);
@@ -520,10 +535,14 @@ export function SettingsPage({
         ],
       },
       ...(user?.is_admin
-        ? [{ title: "Server Admin", items: [{ id: "signin" as const, label: "Sign-in & Registration", icon: KeyRound }] }]
+        ? [{ title: "Server Admin", items: [
+            { id: "moderation" as const, label: "Reports & Accounts", icon: Flag, hint: openReports > 0 ? `${openReports} open` : undefined },
+            { id: "signin" as const, label: "Sign-in & Registration", icon: KeyRound },
+            { id: "mail" as const, label: "Email", icon: Mail },
+          ] }]
         : []),
     ],
-    [user, targetMode, aiData, wearSummary, activeKeyCount]
+    [user, targetMode, aiData, wearSummary, activeKeyCount, openReports]
   );
 
   const modeFlags = useModeFlags();
@@ -614,6 +633,12 @@ export function SettingsPage({
     switch (section) {
       case "signin":
         return user?.is_admin ? <SignInMethodsCard /> : null;
+
+      case "mail":
+        return user?.is_admin ? <EmailCard /> : null;
+
+      case "moderation":
+        return user?.is_admin ? <ModerationCard /> : null;
 
       case "profile":
         return (

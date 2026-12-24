@@ -91,8 +91,10 @@ export const authPlugin = fp(async (app) => {
               scopes: apiKeys.scopes,
             })
             .from(apiKeys)
+            .innerJoin(users, eq(users.id, apiKeys.userId))
             .where(
               and(
+                isNull(users.suspendedAt),
                 eq(apiKeys.keyHash, hash),
                 isNull(apiKeys.revokedAt),
                 or(isNull(apiKeys.expiresAt), gt(apiKeys.expiresAt, now))
@@ -150,27 +152,26 @@ export const authPlugin = fp(async (app) => {
             message: "Invalid or expired JWT token.",
           });
         }
-          if (!decoded?.sub) {
-            return reply.code(401).send({
-              error: "invalid_token",
-              message: "JWT token payload missing subject.",
-            });
-          }
-          // Other signed tickets (one-time login codes) carry no subject and are not sessions
-          if (!decoded.sub) return reply.code(401).send({ error: "invalid_token", message: "Invalid or expired JWT token." });
-          const [user] = await getDb()
-            .select({ sessionVersion: users.sessionVersion })
-            .from(users)
-            .where(eq(users.id, decoded.sub))
-            .limit(1);
-          if (!user || user.sessionVersion !== (decoded.sv ?? 0)) {
-            return reply.code(401).send({ error: "session_ended", message: "Please sign in again." });
-          }
-          request.auth = {
-            userId: decoded.sub,
-            authType: "jwt",
-            scopes: [...API_KEY_SCOPES],
-          };
+        // Also catches other signed tickets, like one-time login codes: they carry no subject
+        if (!decoded?.sub) {
+          return reply.code(401).send({
+            error: "invalid_token",
+            message: "JWT token payload missing subject.",
+          });
+        }
+        const [user] = await getDb()
+          .select({ sessionVersion: users.sessionVersion, suspendedAt: users.suspendedAt })
+          .from(users)
+          .where(eq(users.id, decoded.sub))
+          .limit(1);
+        if (!user || user.suspendedAt || user.sessionVersion !== (decoded.sv ?? 0)) {
+          return reply.code(401).send({ error: "session_ended", message: "Please sign in again." });
+        }
+        request.auth = {
+          userId: decoded.sub,
+          authType: "jwt",
+          scopes: [...API_KEY_SCOPES],
+        };
       };
     }
   );

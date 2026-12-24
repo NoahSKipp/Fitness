@@ -1,12 +1,12 @@
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { getDb } from "../db/client.js";
-import { friendships, userBlocks } from "../db/schema.js";
+import { friendships, userBlocks, users } from "../db/schema.js";
 
 /**
  * Everyone the viewer must not see, or who must not see the viewer:
  * people they blocked plus people who blocked them. Blocking is symmetric in
  * effect (neither side sees the other's posts, comments or profile) but only
- * the blocker can lift it.
+ * the blocker can lift it. Accounts suspended by an administrator are hidden the same way.
  */
 export async function getBlockedPeerIds(userId: string): Promise<string[]> {
   const rows = await getDb()
@@ -15,6 +15,11 @@ export async function getBlockedPeerIds(userId: string): Promise<string[]> {
     .where(or(eq(userBlocks.blockerId, userId), eq(userBlocks.blockedId, userId)));
   const ids = new Set<string>();
   for (const r of rows) ids.add(r.blockerId === userId ? r.blockedId : r.blockerId);
+  const suspended = await getDb()
+    .select({ id: users.id })
+    .from(users)
+    .where(and(isNotNull(users.suspendedAt), ne(users.id, userId)));
+  for (const u of suspended) ids.add(u.id);
   return Array.from(ids);
 }
 
@@ -29,7 +34,13 @@ export async function isBlockedEitherWay(a: string, b: string): Promise<boolean>
       )
     )
     .limit(1);
-  return rows.length > 0;
+  if (rows.length > 0) return true;
+  const suspended = await getDb()
+    .select({ id: users.id })
+    .from(users)
+    .where(and(inArray(users.id, [a, b]), isNotNull(users.suspendedAt)))
+    .limit(1);
+  return suspended.length > 0;
 }
 
 /** Removing a friendship in both directions is part of blocking someone. */

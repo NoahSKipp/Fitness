@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Server, ShieldCheck } from "lucide-react";
-import { useAuthStore, type AuthProvidersInfo } from "../stores/auth-store";
+import { useAuthStore, type AuthProvidersInfo, type EmailConfirmation } from "../stores/auth-store";
 import { apiGet } from "../lib/api";
 import {
   getServerUrl,
@@ -10,6 +10,7 @@ import {
   testServerConnection,
 } from "../lib/platform";
 import { startExternalLogin } from "../lib/external-auth";
+import { ConfirmEmailForm, ForgotPasswordForm } from "../components/auth/EmailCodeForm";
 import { GoogleIcon } from "../components/ui/GoogleIcon";
 import { Button, Card, Input, Label, useToast } from "../components/ui/primitives";
 import { BrandLogo, BrandWordmark } from "../components/ui/BrandMark";
@@ -31,6 +32,8 @@ export function AuthPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [serverLatency, setServerLatency] = useState<number | null>(null);
 
+  const [confirm, setConfirm] = useState<EmailConfirmation | null>(null);
+  const [forgot, setForgot] = useState(false);
   const [adminLogin, setAdminLogin] = useState(false);
   const [providers, setProviders] = useState<AuthProvidersInfo | null>(null);
 
@@ -94,8 +97,9 @@ export function AuthPage() {
         await login(email.trim(), password);
         toast("Welcome back!", "success");
       } else {
-        await register(email.trim(), password, displayName.trim());
-        toast("Account created!", "success");
+        const pending = await register(email.trim(), password, displayName.trim());
+        if (pending) setConfirm(pending);
+        else toast("Account created!", "success");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
@@ -168,132 +172,156 @@ export function AuthPage() {
         )}
 
         <Card className="p-6 space-y-5 bg-well border-ink/10">
-          {canRegister && (
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-canvas p-1 border border-ink/[0.08]">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("login");
-                  setError(null);
-                  clearExternalError();
-                }}
-                className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                  view === "login" ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("register");
-                  setError(null);
-                  clearExternalError();
-                }}
-                className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                  view === "register" ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                Create Account
-              </button>
-            </div>
-          )}
-
-          {(showGoogle || showAuthentik) && (
-            <div className="space-y-2.5">
-              {showGoogle && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => void startExternal(`/api/v1/auth/google/start?platform=${platform}`)}
-                >
-                  <GoogleIcon className="h-4.5 w-4.5" /> Continue with Google
-                </Button>
-              )}
-              {showAuthentik && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => void startExternal(`/api/v1/auth/authentik/start?platform=${platform}${view === "register" ? "&mode=register" : ""}`)}
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  {view === "register" ? "Sign up with Authentik" : authentik?.label || "Sign in with Authentik"}
-                </Button>
-              )}
-              {showForm && (
-                <div className="flex items-center gap-3 pt-1 text-xs text-ink-muted">
-                  <span className="h-px flex-1 bg-ink/[0.12]" />
-                  <span>or with email</span>
-                  <span className="h-px flex-1 bg-ink/[0.12]" />
+          {confirm ? (
+            <ConfirmEmailForm {...confirm} onBack={() => setConfirm(null)} />
+          ) : forgot ? (
+            <ForgotPasswordForm
+              initialEmail={email.trim()}
+              onDone={(changedFor) => {
+                setForgot(false);
+                setError(null);
+                if (changedFor) {
+                  setEmail(changedFor);
+                  setPassword("");
+                }
+              }}
+            />
+          ) : (
+            <>
+              {canRegister && (
+                <div className="grid grid-cols-2 gap-1 rounded-xl bg-canvas p-1 border border-ink/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("login");
+                      setError(null);
+                      clearExternalError();
+                    }}
+                    className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
+                      view === "login" ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("register");
+                      setError(null);
+                      clearExternalError();
+                    }}
+                    className={`py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
+                      view === "register" ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    Create Account
+                  </button>
                 </div>
               )}
-            </div>
-          )}
 
-          {!showForm && displayedError && (
-            <div className="rounded-lg bg-danger/10 border border-danger/30 px-3 py-2 text-xs text-danger">{displayedError}</div>
-          )}
+              {(showGoogle || showAuthentik) && (
+                <div className="space-y-2.5">
+                  {showGoogle && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="w-full"
+                      onClick={() => void startExternal(`/api/v1/auth/google/start?platform=${platform}`)}
+                    >
+                      <GoogleIcon className="h-4.5 w-4.5" /> Continue with Google
+                    </Button>
+                  )}
+                  {showAuthentik && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="w-full"
+                      onClick={() => void startExternal(`/api/v1/auth/authentik/start?platform=${platform}${view === "register" ? "&mode=register" : ""}`)}
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      {view === "register" ? "Sign up with Authentik" : authentik?.label || "Sign in with Authentik"}
+                    </Button>
+                  )}
+                  {showForm && (
+                    <div className="flex items-center gap-3 pt-1 text-xs text-ink-muted">
+                      <span className="h-px flex-1 bg-ink/[0.12]" />
+                      <span>or with email</span>
+                      <span className="h-px flex-1 bg-ink/[0.12]" />
+                    </div>
+                  )}
+                </div>
+              )}
 
-          {showForm && <form onSubmit={handleSubmit} className="space-y-3.5">
-            {view === "register" && (
-              <div>
-                <Label>Display Name</Label>
-                <Input
-                  required
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Alex Rivera"
-                  className="bg-canvas"
-                />
-              </div>
-            )}
-            <div>
-              <Label>Email</Label>
-              <Input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-                className="bg-canvas"
-              />
-            </div>
-            <div>
-              <Label>Password</Label>
-              <Input
-                type="password"
-                required
-                minLength={view === "register" ? 8 : 1}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={view === "register" ? "Min 8 characters" : "••••••••"}
-                autoComplete={view === "login" ? "current-password" : "new-password"}
-                className="bg-canvas"
-              />
-            </div>
+              {!showForm && displayedError && (
+                <div className="rounded-lg bg-danger/10 border border-danger/30 px-3 py-2 text-xs text-danger">{displayedError}</div>
+              )}
 
-            {displayedError && (
-              <div className="rounded-lg bg-danger/10 border border-danger/30 px-3 py-2 text-xs text-danger">
-                {displayedError}
-              </div>
-            )}
+              {showForm && <form onSubmit={handleSubmit} className="space-y-3.5">
+                {view === "register" && (
+                  <div>
+                    <Label>Display Name</Label>
+                    <Input
+                      required
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder="Alex Rivera"
+                      className="bg-canvas"
+                    />
+                  </div>
+                )}
+                <div>
+                  <Label>Email</Label>
+                  <Input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    className="bg-canvas"
+                  />
+                </div>
+                <div>
+                  <Label>Password</Label>
+                  <Input
+                    type="password"
+                    required
+                    minLength={view === "register" ? 8 : 1}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={view === "register" ? "Min 8 characters" : "••••••••"}
+                    autoComplete={view === "login" ? "current-password" : "new-password"}
+                    className="bg-canvas"
+                  />
+                </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading
-                ? "Please wait..."
-                : view === "login"
-                ? "Sign In"
-                : "Create Account"}
-            </Button>
-          </form>}
+                {displayedError && (
+                  <div className="rounded-lg bg-danger/10 border border-danger/30 px-3 py-2 text-xs text-danger">
+                    {displayedError}
+                  </div>
+                )}
 
-          {!showForm && view === "login" && (
-            <button type="button" onClick={() => setAdminLogin(true)} className="w-full py-2 text-center text-xs text-ink-muted underline cursor-pointer">
-              Administrator sign-in
-            </button>
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading
+                    ? "Please wait..."
+                    : view === "login"
+                    ? "Sign In"
+                    : "Create Account"}
+                </Button>
+              </form>}
+
+              {showForm && view === "login" && providers?.password_reset && (
+                <button type="button" onClick={() => setForgot(true)} className="w-full py-2 text-center text-xs text-ink-muted underline cursor-pointer">
+                  Forgot password?
+                </button>
+              )}
+
+              {!showForm && view === "login" && (
+                <button type="button" onClick={() => setAdminLogin(true)} className="w-full py-2 text-center text-xs text-ink-muted underline cursor-pointer">
+                  Administrator sign-in
+                </button>
+              )}
+            </>
           )}
         </Card>
       </div>

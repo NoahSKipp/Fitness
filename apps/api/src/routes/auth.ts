@@ -1,11 +1,11 @@
 import crypto from "node:crypto";
-import type { FastifyPluginAsync, FastifyRequest } from "fastify";
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { LoginSchema, RegisterSchema, UpdateProfileSchema } from "@anvil/shared";
 import { getDb, type Database } from "../db/client.js";
-import { exercises, routines, users, workouts } from "../db/schema.js";
+import { apiKeys, exercises, routines, users, workouts } from "../db/schema.js";
 import { getConfig } from "../config.js";
 import { decryptSecret, encryptSecret, hashPassword, verifyLogin, verifyPassword } from "../services/crypto.js";
 import {
@@ -16,11 +16,13 @@ import {
   provisionOrLinkAuthentikUser,
   type AuthentikError,
 } from "../services/authentik.js";
+import { CODE_MINUTES, createCode, redeemCode } from "../services/email-codes.js";
+import { MailError, getMailSettings, sendMail, type Message } from "../services/mail.js";
 import { getAuthMethods } from "../services/auth-methods.js";
 import { GOOGLE_ISSUER, googleProfile, signInWithGoogle } from "../services/google-auth.js";
 import { newAccountIsAdmin } from "../services/admin-rights.js";
 import { createUser } from "../services/new-user.js";
-import { clientKey, hit, isOver, limit, tooMany } from "../services/rate-limit.js";
+import { clientKey, forget, hit, isOver, limit, tooMany } from "../services/rate-limit.js";
 import { endAllSessions, startSession } from "../services/session.js";
 
 export async function generateUniqueUsername(
@@ -120,6 +122,28 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
   /** Sign-in pages take only small forms. */
   const SMALL = 16 * 1024;
 
+  const CodeSchema = z.object({ ticket: z.uuid(), code: z.string().trim().regex(/^\d{6}$/, "The code has 6 digits.") });
+  const wrongCode = (reply: FastifyReply) =>
+    reply.code(400).send({ error: "invalid_code", message: "This code is wrong or no longer valid." });
+
+  const deliver = async (request: FastifyRequest, message: Message) => {
+    try {
+      await sendMail(message);
+    } catch (err) {
+      request.log.error({ err }, "Email could not be sent");
+      throw new MailError("The email could not be sent. Please try again later.");
+    }
+  };
+
+  const createLocalUser = async (email: string, passwordHash: string, displayName: string, confirmed: boolean) =>
+    createUser({
+      email,
+      passwordHash,
+      displayName,
+      username: await generateUniqueUsername(getDb(), displayName, email),
+      isAdmin: await newAccountIsAdmin(email, confirmed),
+    });
+
   app.get(
     "/providers",
     {
@@ -134,6 +158,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       return {
         local_enabled: m.local.login,
         registration_enabled: m.local.register,
+        password_reset: (await getMailSettings()).configured,
         google: { enabled: m.google.login, register: m.google.register },
         authentik: {
           enabled: m.authentik.login,
@@ -636,30 +661,135 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         .where(eq(users.email, normalizedEmail))
         .limit(1);
 
+      const passwordHash = await hashPassword(request.body.password);
+      const displayName = request.body.display_name.trim();
+
+      if ((await getMailSettings()).confirmSignUps) {
+        const wait = hit(`mail:${normalizedEmail}`, 5, 60);
+        if (wait) return tooMany(reply, wait);
+        // Same answer either way, so nobody can find out who has an account here
+        const { ticket, code } = await createCode("sign_up", normalizedEmail, { passwordHash, displayName });
+        await deliver(
+          request,
+          existing.length > 0
+            ? {
+                to: normalizedEmail,
+                subject: "You already have an Anvil account",
+                text: "Someone, probably you, tried to create an Anvil account with this address, but there already is one. Sign in instead, or use \"Forgot password?\" on the sign-in page.\n\nIf this wasn't you, you can ignore this email.",
+              }
+            : {
+                to: normalizedEmail,
+                subject: `${code} is your Anvil code`,
+                text: `Your code to finish creating your Anvil account:\n\n${code}\n\nIt works for ${CODE_MINUTES} minutes. If you didn't ask for this, ignore this email. Never give the code to anyone.`,
+              }
+        );
+        return reply.code(202).send({ confirm: { ticket, email: normalizedEmail } });
+      }
+
       if (existing.length > 0) {
         return reply.code(409).send({
           error: "email_taken",
           message: "An account with this email already exists.",
         });
       }
+      const user = await createLocalUser(normalizedEmail, passwordHash, displayName, false);
+      return reply.code(201).send({ token: startSession(app, reply, user), user: serializeUser(user) });
+    }
+  );
 
-      const passwordHash = await hashPassword(request.body.password);
-      const isAdmin = await newAccountIsAdmin(normalizedEmail, false);
-      const username = await generateUniqueUsername(db, request.body.display_name.trim(), normalizedEmail);
-      const user = await createUser({
-        email: normalizedEmail,
-        passwordHash,
-        displayName: request.body.display_name.trim(),
-        username,
-        isAdmin,
-      });
+  app.post(
+    "/register/confirm",
+    {
+      bodyLimit: SMALL,
+      preHandler: [limit("code", 30, 15)],
+      schema: {
+        tags: ["Auth"],
+        summary: "Create the account after entering the code from the email",
+        body: CodeSchema,
+      },
+    },
+    async (request, reply) => {
+      if (!(await getAuthMethods()).local.register) {
+        return reply.code(403).send({
+          error: "registration_disabled",
+          message: "New user registration is disabled on this server.",
+        });
+      }
+      const row = await redeemCode("sign_up", request.body.ticket, request.body.code);
+      if (!row?.payload) return wrongCode(reply);
+      const [taken] = await getDb().select({ id: users.id }).from(users).where(eq(users.email, row.email)).limit(1);
+      if (taken) return wrongCode(reply);
+      const user = await createLocalUser(row.email, row.payload.passwordHash, row.payload.displayName, true);
+      return reply.code(201).send({ token: startSession(app, reply, user), user: serializeUser(user) });
+    }
+  );
 
-      const token = startSession(app, reply, user);
+  app.post(
+    "/password/forgot",
+    {
+      bodyLimit: SMALL,
+      preHandler: [limit("forgot", 10, 60)],
+      schema: {
+        tags: ["Auth"],
+        summary: "Send a code to choose a new password. The answer never says whether the account exists.",
+        body: z.object({ email: LoginSchema.shape.email }),
+      },
+    },
+    async (request, reply) => {
+      if (!(await getMailSettings()).configured) {
+        return reply.code(503).send({
+          error: "mail_not_configured",
+          message: "This server can't send emails. Please ask its administrator for help.",
+        });
+      }
+      const email = request.body.email.trim().toLowerCase();
+      const wait = hit(`mail:${email}`, 5, 60);
+      if (wait) return tooMany(reply, wait);
+      const { ticket, code } = await createCode("password_reset", email);
+      const [user] = await getDb().select().from(users).where(eq(users.email, email)).limit(1);
+      if (user) {
+        const provider = user.authProvider === "google" ? "Google" : "Authentik";
+        // Not awaited: the time an email takes would give away that the account exists
+        void deliver(
+          request,
+          user.passwordHash.startsWith("$2")
+            ? {
+                to: email,
+                subject: `${code} is your Anvil code`,
+                text: `Your code to choose a new Anvil password:\n\n${code}\n\nIt works for ${CODE_MINUTES} minutes. If you didn't ask for this, ignore this email and your password stays the same. Never give the code to anyone.`,
+              }
+            : {
+                to: email,
+                subject: "How you sign in to Anvil",
+                text: `You asked for a new password, but your Anvil account has none: you sign in with ${provider}. Choose that on the sign-in page.\n\nIf this wasn't you, you can ignore this email.`,
+              }
+        ).catch(() => {});
+      }
+      return reply.code(202).send({ ticket });
+    }
+  );
 
-      return reply.code(201).send({
-        token,
-        user: serializeUser(user),
-      });
+  app.post(
+    "/password/reset",
+    {
+      bodyLimit: SMALL,
+      preHandler: [limit("code", 30, 15)],
+      schema: {
+        tags: ["Auth"],
+        summary: "Choose a new password with the code from the email. Ends every session and API key.",
+        body: CodeSchema.extend({ new_password: RegisterSchema.shape.password }),
+      },
+    },
+    async (request, reply) => {
+      const row = await redeemCode("password_reset", request.body.ticket, request.body.code);
+      if (!row) return wrongCode(reply);
+      const db = getDb();
+      const [user] = await db.select().from(users).where(eq(users.email, row.email)).limit(1);
+      if (!user?.passwordHash.startsWith("$2")) return wrongCode(reply);
+      await endAllSessions(user.id, { passwordHash: await hashPassword(request.body.new_password) });
+      await db.update(apiKeys).set({ revokedAt: new Date() }).where(and(eq(apiKeys.userId, user.id), isNull(apiKeys.revokedAt)));
+      forget(`login-failed:${clientKey(request)}:${row.email}`, `login-failed:${row.email}`);
+      return reply.send({ ok: true });
     }
   );
 

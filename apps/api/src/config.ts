@@ -35,6 +35,12 @@ const EnvSchema = z.object({
   PUBLIC_BASE_URL: z.string().default(""),
   // true when Anvil is run as a service for others: leaves out Authentik, which is meant for self-hosting
   HOSTED_SERVICE: boolEnv("false"),
+  // Email service for sign-up and password reset codes; can also be entered in the app
+  SMTP_HOST: z.string().default(""),
+  SMTP_PORT: z.coerce.number().int().default(587),
+  SMTP_USER: z.string().default(""),
+  SMTP_PASSWORD: z.string().default(""),
+  MAIL_FROM: z.string().default(""),
   // Reverse proxies allowed to tell us the visitor's address: private networks by default,
   // else a comma-separated list of addresses or ranges, or "none"
   TRUST_PROXY: z.string().default("loopback,linklocal,uniquelocal"),

@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { randomBytes } from "node:crypto";
-import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { challengeMembers, challenges, users, workouts } from "../db/schema.js";
 import { limit } from "../services/rate-limit.js";
@@ -22,7 +22,7 @@ async function standings(challenge: typeof challenges.$inferSelect) {
     .select({ userId: challengeMembers.userId, displayName: users.displayName, username: users.username, avatarUrl: users.avatarUrl })
     .from(challengeMembers)
     .innerJoin(users, eq(users.id, challengeMembers.userId))
-    .where(eq(challengeMembers.challengeId, challenge.id));
+    .where(and(eq(challengeMembers.challengeId, challenge.id), isNull(users.suspendedAt)));
   const ids = members.map((m) => m.userId);
   const from = new Date(`${challenge.startDate}T00:00:00Z`);
   const to = new Date(`${addDays(challenge.endDate, 1)}T00:00:00Z`);

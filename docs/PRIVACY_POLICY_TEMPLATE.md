@@ -8,6 +8,7 @@ Host a filled-in copy at a public HTTPS URL, set it in the Play Console, and set
 Account (email, display name, optional username, bio, avatar), workouts, routines, body metrics, nutrition logs, and optional posts and comments. Data lives on the server you connect to (<your server operator>); there is no analytics or advertising SDK in the app.
 
 ## Optional features and what leaves your device
+- **Email service:** we send sign-up and password codes to your email address through <email provider>.
 - **Google sign-in (optional):** if you use it, we receive your name, email address and Google account ID from Google. We do not get access to anything else in your Google account.
 - **Social:** posts you publish, comments and your profile are visible to other users according to your privacy settings. You can report content and block users.
 - **AI meal logging:** text or photos you submit are sent to the AI provider configured on the server (<provider>).

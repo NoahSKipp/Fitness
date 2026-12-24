@@ -16,6 +16,8 @@ declare global {
 export interface AuthProvidersInfo {
   local_enabled: boolean;
   registration_enabled: boolean;
+  /** Whether the server can send codes by email. */
+  password_reset?: boolean;
   /** Missing on servers from before 0.51.0 */
   google?: { enabled: boolean; register: boolean };
   authentik: {
@@ -24,6 +26,11 @@ export interface AuthProvidersInfo {
     label: string;
     proxy_auth: boolean;
   };
+}
+
+export interface EmailConfirmation {
+  ticket: string;
+  email: string;
 }
 
 interface AuthState {
@@ -43,7 +50,8 @@ interface AuthState {
   /** Takes over the new session after a password change or "sign out everywhere". */
   adoptSession: (session: { token: string; user: User }) => void;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName: string) => Promise<void>;
+  /** Returns what is needed to enter the emailed code, or null when the account is ready. */
+  register: (email: string, password: string, displayName: string) => Promise<EmailConfirmation | null>;
   logout: () => Promise<void>;
   updatePreferences: (patch: Partial<User>) => Promise<User>;
 }
@@ -282,13 +290,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   register: async (email, password, displayName) => {
     set({ loading: true, externalError: null });
     try {
-      const data = await apiPost<{ token: string; user: User }>("/api/v1/auth/register", {
+      const data = await apiPost<{ token: string; user: User; confirm?: EmailConfirmation }>("/api/v1/auth/register", {
         email,
         password,
         display_name: displayName,
       });
+      if (data.confirm) {
+        set({ loading: false });
+        return data.confirm;
+      }
       setStoredToken(data.token);
       set({ user: data.user, token: data.token, loading: false, initialized: true });
+      return null;
     } catch (err) {
       set({ loading: false });
       throw err;
