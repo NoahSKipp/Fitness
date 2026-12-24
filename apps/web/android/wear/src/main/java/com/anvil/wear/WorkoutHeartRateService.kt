@@ -130,7 +130,7 @@ class WorkoutHeartRateService : Service(), SensorEventListener {
         return builder
             .setContentTitle("Anvil Workout")
             .setContentText(text)
-            .setSmallIcon(R.drawable.ic_anvil_wear)
+            .setSmallIcon(R.drawable.ic_stat_anvil)
             .setOngoing(true)
             .build()
     }

@@ -67,7 +67,7 @@ function buildBodyData({
   for (const slug of NEUTRAL_BODY_PARTS) {
     bySlug.set(slug, {
       slug,
-      styles: { fill: "#3d3834" },
+      styles: { fill: "var(--color-raised)" },
     });
   }
 
@@ -151,7 +151,7 @@ export function MiniMuscleSilhouette({
         gender="male"
         scale={0.12}
         border="none"
-        defaultFill="#2e2a26"
+        defaultFill="var(--color-raised)"
         hiddenParts={HIDDEN_PARTS}
       />
       <Body
@@ -160,7 +160,7 @@ export function MiniMuscleSilhouette({
         gender="male"
         scale={0.12}
         border="none"
-        defaultFill="#2e2a26"
+        defaultFill="var(--color-raised)"
         hiddenParts={HIDDEN_PARTS}
       />
     </div>
@@ -217,8 +217,8 @@ export function MuscleMap({
             side="front"
             gender="male"
             scale={0.65}
-            border="#48484A"
-            defaultFill="#2e2a26"
+            border="var(--color-raised-hover)"
+            defaultFill="var(--color-raised)"
             hiddenParts={HIDDEN_PARTS}
           />
           {!hideLegend && (
@@ -239,8 +239,8 @@ export function MuscleMap({
             side="back"
             gender="male"
             scale={0.65}
-            border="#48484A"
-            defaultFill="#2e2a26"
+            border="var(--color-raised-hover)"
+            defaultFill="var(--color-raised)"
             hiddenParts={HIDDEN_PARTS}
           />
           {!hideLegend && (

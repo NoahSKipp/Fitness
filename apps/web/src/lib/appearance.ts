@@ -1,10 +1,16 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { useSyncExternalStore } from "react";
 
+const SystemBars = registerPlugin<{ setTheme(opts: { light: boolean }): Promise<void> }>("AnvilSystemBars");
+
 export type ThemeMode = "dark" | "light" | "system";
+
+export type CalorieDisplay = "bar" | "ring";
 
 export interface Appearance {
   mode: ThemeMode;
   accent: string; // #rrggbb
+  calories: CalorieDisplay;
 }
 
 export const DEFAULT_ACCENT = "#ff6a3d";
@@ -39,9 +45,10 @@ function load(): Appearance {
     return {
       mode: raw?.mode === "light" || raw?.mode === "system" ? raw.mode : "dark",
       accent: raw?.accent && HEX.test(raw.accent) ? raw.accent.toLowerCase() : DEFAULT_ACCENT,
+      calories: raw?.calories === "ring" ? "ring" : "bar",
     };
   } catch {
-    return { mode: "dark", accent: DEFAULT_ACCENT };
+    return { mode: "dark", accent: DEFAULT_ACCENT, calories: "bar" };
   }
 }
 
@@ -93,9 +100,10 @@ export function applyAppearance(a: Appearance): void {
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", light ? "#eef0ec" : "#1b2023");
+  if (Capacitor.getPlatform() === "android") void SystemBars.setTheme({ light }).catch(() => {});
 }
 
-let state: Appearance = typeof localStorage !== "undefined" ? load() : { mode: "dark", accent: DEFAULT_ACCENT };
+let state: Appearance = typeof localStorage !== "undefined" ? load() : { mode: "dark", accent: DEFAULT_ACCENT, calories: "bar" };
 const listeners = new Set<() => void>();
 
 export function getAppearance(): Appearance {

@@ -53,7 +53,7 @@ object WearWorkoutLauncher {
             context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val b = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_anvil_wear)
+            .setSmallIcon(R.drawable.ic_stat_anvil)
             .setContentTitle(title)
             .setContentText("Workout running · tap to open")
             .setOngoing(true)

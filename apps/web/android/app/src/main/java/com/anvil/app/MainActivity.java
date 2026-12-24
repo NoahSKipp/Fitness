@@ -83,6 +83,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WearInstallerPlugin.class);
         registerPlugin(WidgetsPlugin.class);
         registerPlugin(ImageSharePlugin.class);
+        registerPlugin(SystemBarsPlugin.class);
         super.onCreate(savedInstanceState);
 
         configureEdgeToEdgeInsets();
@@ -91,25 +92,35 @@ public class MainActivity extends BridgeActivity {
         captureWidgetActionIfPresent(getIntent());
     }
 
+    private static final String PREFS_UI = "anvil_ui";
+
+    /** Paints the strips behind the system bars in the app background, and remembers it for the next start. */
     @SuppressWarnings("deprecation")
-    private void configureEdgeToEdgeInsets() {
-        int bgTop = Color.parseColor("#121214");
-        int bgBottom = Color.parseColor("#121214");
+    public void applySystemBars(boolean light) {
+        getSharedPreferences(PREFS_UI, MODE_PRIVATE).edit().putBoolean("light", light).apply();
+        int bg = Color.parseColor(light ? "#EEF0EC" : "#1B2023");
         Window window = getWindow();
         if (window != null) {
-            window.setStatusBarColor(bgTop);
-            window.setNavigationBarColor(bgBottom);
+            window.setStatusBarColor(bg);
+            window.setNavigationBarColor(bg);
             View decor = window.getDecorView();
-            decor.setBackgroundColor(bgTop);
+            decor.setBackgroundColor(bg);
             WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decor);
             if (controller != null) {
-                controller.setAppearanceLightStatusBars(false);
-                controller.setAppearanceLightNavigationBars(false);
+                controller.setAppearanceLightStatusBars(light);
+                controller.setAppearanceLightNavigationBars(light);
             }
         }
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
-            contentView.setBackgroundColor(bgTop);
+            contentView.setBackgroundColor(bg);
+        }
+    }
+
+    private void configureEdgeToEdgeInsets() {
+        applySystemBars(getSharedPreferences(PREFS_UI, MODE_PRIVATE).getBoolean("light", false));
+        View contentView = findViewById(android.R.id.content);
+        if (contentView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, insets) -> {
                 Insets bars = insets.getInsets(
                         WindowInsetsCompat.Type.systemBars()
