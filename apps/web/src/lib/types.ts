@@ -379,6 +379,8 @@ export interface ApiKeyItem {
 
 export interface AiSettings {
   is_admin?: boolean;
+  /** Missing on older servers, where everyone may use an own key */
+  personal_allowed?: boolean;
   has_personal_override?: boolean;
   provider: AiProvider;
   base_url: string | null;

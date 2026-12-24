@@ -375,6 +375,17 @@ export function SettingsPage({
     onError: (err: Error) => toast(err.message, "error"),
   });
 
+  // Administrators always, others unless it was switched off
+  const personalAi = Boolean(user?.is_admin) || aiData?.personal_allowed !== false;
+  const personalAiMutation = useMutation({
+    mutationFn: (allowed: boolean) => apiPut<AiSettings>("/api/v1/settings/server/ai/personal", { allowed }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["settings", "ai"], data);
+      toast(data.personal_allowed ? "Users can use their own AI key" : "Everyone uses the server's AI now", "success");
+    },
+    onError: (err: Error) => toast(err.message, "error"),
+  });
+
   const saveAiMutation = useMutation({
     mutationFn: (opts?: { reset?: boolean }) =>
       apiPut(
@@ -1241,6 +1252,24 @@ export function SettingsPage({
               </div>
             )}
 
+            {aiData?.is_admin && aiData.personal_allowed !== undefined && (
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-ink">Personal AI keys</div>
+                  <p className="text-xs text-ink-muted leading-relaxed">
+                    Users can enter their own key and model for themselves. When off, everyone uses the server's AI.
+                    Administrators can always use their own key.
+                  </p>
+                </div>
+                <Toggle
+                  checked={aiData.personal_allowed}
+                  disabled={personalAiMutation.isPending}
+                  onChange={(allowed) => personalAiMutation.mutate(allowed)}
+                  ariaLabel="Allow personal AI keys"
+                />
+              </div>
+            )}
+
             {aiData?.is_admin && (
               <div className="space-y-2 pt-1">
                 <div className="flex items-center gap-2">
@@ -1262,7 +1291,7 @@ export function SettingsPage({
                         AI meal logging uses <span className="text-ink font-mono">{aiData.server_provider}</span> ({aiData.server_model}) automatically — no personal API key required.
                       </div>
                     </div>
-                    {aiData.has_personal_override && (
+                    {personalAi && aiData.has_personal_override && (
                       <Button
                         size="sm"
                         variant="secondary"
@@ -1274,13 +1303,15 @@ export function SettingsPage({
                   </div>
                 ) : (
                   <div className="text-ink-muted">
-                    No server-wide AI provider is configured yet. Ask your server admin to enable one, or configure your own personal key below.
+                    {personalAi
+                      ? "No server-wide AI provider is configured yet. Ask your server admin to enable one, or configure your own personal key below."
+                      : "No AI is set up on this server yet. Ask your administrator to add one."}
                   </div>
                 )}
               </div>
             )}
 
-            <div className="border-t border-ink/[0.06] pt-3">
+            {personalAi && <div className="border-t border-ink/[0.06] pt-3">
               <button
                 type="button"
                 onClick={() => setShowPersonalOverride((v) => !v)}
@@ -1302,7 +1333,7 @@ export function SettingsPage({
                       <SelectNative value={aiProvider} onChange={(e) => setAiProvider(e.target.value as AiProvider)}>
                         <option value="gemini">Google Gemini API</option>
                         <option value="openai_compatible">OpenAI-Compatible (OpenAI / OpenRouter / Groq)</option>
-                        <option value="ollama">Local Ollama (Vision / Text)</option>
+                        {(user?.is_admin || aiProvider === "ollama") && <option value="ollama">Local Ollama (Vision / Text)</option>}
                       </SelectNative>
                     </div>
                     <div>
@@ -1371,7 +1402,7 @@ export function SettingsPage({
                   </div>
                 </div>
               )}
-            </div>
+            </div>}
           </Card>
         );
 

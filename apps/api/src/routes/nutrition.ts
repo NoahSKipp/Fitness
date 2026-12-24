@@ -32,7 +32,7 @@ import {
 import { getConfig } from "../config.js";
 import { hit, limit } from "../services/rate-limit.js";
 import { getBlockedPeerIds } from "../services/moderation.js";
-import { parseMealWithAi, resolveUserAiConfig } from "../services/ai-meal-parser.js";
+import { languageName, parseMealWithAi, resolveUserAiConfig } from "../services/ai-meal-parser.js";
 
 function serializeGoal(g: typeof nutritionGoals.$inferSelect) {
   return {
@@ -989,6 +989,7 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
         text,
         imageBase64,
         imageMimeType,
+        language: languageName(request.headers["accept-language"]),
       });
 
       let savedEntries = null;

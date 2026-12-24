@@ -122,6 +122,29 @@ describe("the server's own network", () => {
     await getDb().update(userAiSettings).set({ provider: "ollama", baseUrl: "http://10.0.0.5:11434" }).where(eq(userAiSettings.userId, stranger.id));
     expect((await resolveUserAiConfig(getDb(), stranger.id)).source).not.toBe("user");
   });
+  it("is not reached by leaving the address empty either", async () => {
+    // Otherwise a made-up key would use the server's own Ollama with any model and without the daily limit
+    expect((await call("PUT", "/settings/ai", stranger, { provider: "ollama", api_key: "made-up-123" })).statusCode).toBe(403);
+    await getDb().update(userAiSettings).set({ provider: "ollama", baseUrl: null }).where(eq(userAiSettings.userId, stranger.id));
+    expect((await resolveUserAiConfig(getDb(), stranger.id)).source).not.toBe("user");
+    env({ OPENAI_BASE_URL: "http://litellm:4000/v1" });
+    expect((await call("PUT", "/settings/ai", stranger, { provider: "openai_compatible", api_key: "made-up-123" })).statusCode).toBe(403);
+    env({ OPENAI_BASE_URL: "https://api.openai.com/v1" });
+    expect((await call("PUT", "/settings/ai", stranger, { provider: "openai_compatible", api_key: "own-key-123" })).statusCode).toBe(200);
+    expect((await resolveUserAiConfig(getDb(), stranger.id)).source).toBe("user");
+  });
+
+  it("lets administrators switch personal AI keys off", async () => {
+    expect((await call("PUT", "/settings/server/ai/personal", stranger, { allowed: false })).statusCode).toBe(403);
+    await getDb().update(users).set({ isAdmin: true }).where(eq(users.id, owner.id));
+    expect((await call("PUT", "/settings/server/ai/personal", owner, { allowed: false })).json().personal_allowed).toBe(false);
+    expect((await resolveUserAiConfig(getDb(), stranger.id)).source).not.toBe("user");
+    expect((await call("PUT", "/settings/ai", stranger, { provider: "gemini", api_key: "own-key-123" })).statusCode).toBe(403);
+    await call("PUT", "/settings/server/ai/personal", owner, { allowed: true });
+    await getDb().update(users).set({ isAdmin: false }).where(eq(users.id, owner.id));
+    expect((await resolveUserAiConfig(getDb(), stranger.id)).source).toBe("user");
+  });
+
   it("takes photos only as data, not as a tracking link", async () => {
     expect((await call("PATCH", "/auth/me", stranger, { avatar_url: "https://evil.test/pixel.gif" })).statusCode).toBe(400);
     expect((await call("PATCH", "/auth/me", stranger, { avatar_url: "data:image/png;base64,iVBORw0KGgo=" })).statusCode).toBe(200);

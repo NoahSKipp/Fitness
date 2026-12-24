@@ -166,6 +166,7 @@ export const UpdateAiSettingsSchema = z.object({
 
 export const AiSettingsResponseSchema = z.object({
   is_admin: z.boolean(),
+  personal_allowed: z.boolean().optional(),
   has_personal_override: z.boolean(),
   provider: AiProviderSchema,
   base_url: z.string().nullable(),

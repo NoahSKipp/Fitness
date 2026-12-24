@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { UpdateAiSettingsSchema } from "@anvil/shared";
+import { requireAdmin } from "./admin-foods.js";
 import { limit } from "../services/rate-limit.js";
 import { getDb } from "../db/client.js";
 import {
@@ -18,9 +19,12 @@ import { decryptSecret, encryptSecret, maskSecret } from "../services/crypto.js"
 import {
   KNOWN_AI_HOSTS,
   getServerAiSetting,
-  mayUseAiUrl,
+  mayUsePersonalAi,
+  personalAiAllowed,
+  personalAiUrl,
   resolveServerAiConfigFromSources,
   resolveUserAiConfig,
+  setPersonalAiAllowed,
   type StoredServerAiConfig,
 } from "../services/ai-meal-parser.js";
 
@@ -58,6 +62,7 @@ async function buildAiSettingsPayload(userId: string) {
 
   return {
     is_admin: isAdmin,
+    personal_allowed: await personalAiAllowed(db),
     has_personal_override: hasPersonalOverride,
     provider: row?.provider ?? serverResolved.provider,
     base_url: row?.baseUrl ?? null,
@@ -212,10 +217,17 @@ export const settingsRoutes: FastifyPluginAsync = async (fastify) => {
         return buildAiSettingsPayload(request.auth.userId);
       }
 
-      if (!(await mayUseAiUrl(db, request.auth.userId, body.base_url))) {
+      const may = await mayUsePersonalAi(db, request.auth.userId, personalAiUrl(body.provider, body.base_url));
+      if (may === "off") {
+        return reply.code(403).send({
+          error: "personal_ai_off",
+          message: "The administrator has turned off personal AI keys on this server.",
+        });
+      }
+      if (may === "address") {
         return reply.code(403).send({
           error: "ai_url_not_allowed",
-          message: `Only administrators can use this address. You can use ${KNOWN_AI_HOSTS.join(", ")} with your own key.`,
+          message: `Only administrators can use this address or their own Ollama. You can use ${KNOWN_AI_HOSTS.join(", ")} with your own key.`,
         });
       }
 
@@ -253,6 +265,24 @@ export const settingsRoutes: FastifyPluginAsync = async (fastify) => {
           },
         });
 
+      return buildAiSettingsPayload(request.auth.userId);
+    }
+  );
+
+  app.put(
+    "/server/ai/personal",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Settings"],
+        summary: "Admin-only: whether users may use their own AI key and model",
+        security: [{ bearerAuth: [] }],
+        body: z.object({ allowed: z.boolean() }),
+      },
+    },
+    async (request, reply) => {
+      if (!(await requireAdmin(request, reply, "AI settings"))) return;
+      await setPersonalAiAllowed(getDb(), request.body.allowed);
       return buildAiSettingsPayload(request.auth.userId);
     }
   );
