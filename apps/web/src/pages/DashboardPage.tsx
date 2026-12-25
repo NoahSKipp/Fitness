@@ -52,6 +52,7 @@ import { apiGet, apiPost, apiPut } from "../lib/api";
 import { HOLD_CLASS, HoldToSort, LIFTED_CLASS, holdListeners } from "../components/layout/HoldToSort";
 import { useBackHandler } from "../lib/back-navigation";
 import { maybeAutoWriteHydration } from "../lib/health-connect";
+import { breakLabel, useMyBreak } from "../lib/breaks";
 import { HEALTH_APP } from "../lib/platform";
 import type {
   BodyMetric,
@@ -208,12 +209,14 @@ function SortableWidgetShell({
 
 export function DashboardPage({
   onNavigate,
+  onOpenBreak,
   onOpenAiMeal,
   onOpenQuickWeight,
   customizing: customizingProp,
   onCustomizingChange,
 }: {
   onNavigate: (tab: NavTab) => void;
+  onOpenBreak: () => void;
   onOpenAiMeal?: () => void;
   onOpenQuickWeight?: () => void;
   customizing?: boolean;
@@ -224,6 +227,7 @@ export function DashboardPage({
   const weightUnit = user?.weight_unit ?? "kg";
   const waterUnit = user?.water_unit ?? "ml";
   const today = todayIsoDate();
+  const myBreak = useMyBreak().data?.break;
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { startWorkout } = useActiveWorkoutStore();
@@ -1002,6 +1006,11 @@ export function DashboardPage({
         <div className="flex items-center justify-between gap-2 min-h-6">
           <p className="text-xs font-medium text-ink-muted truncate">
             {shortDate} · {user?.display_name.split(" ")[0] ?? "Athlete"}
+            {myBreak && (
+              <button type="button" onClick={onOpenBreak} className="ml-1 font-semibold text-ink-soft cursor-pointer hover:text-ink">
+                · {breakLabel(myBreak)}
+              </button>
+            )}
           </p>
           <button
             type="button"

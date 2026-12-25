@@ -3,7 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/client.js";
-import { contentReports, postComments, postPhotos, users, workoutPosts } from "../db/schema.js";
+import { contentReports, postComments, postPhotos, trainingBreaks, users, workoutPosts } from "../db/schema.js";
 import { endAllSessions } from "../services/session.js";
 import { requireAdmin } from "./admin-foods.js";
 
@@ -123,9 +123,16 @@ export const adminModerationRoutes: FastifyPluginAsync = async (fastify) => {
       if (!(await requireAdmin(request, reply, WHAT))) return;
       const db = getDb();
       const { type, id } = request.params;
-      if (type === "post") await db.delete(workoutPosts).where(eq(workoutPosts.id, id));
+      if (type === "post") {
+        const [post] = await db.delete(workoutPosts).where(eq(workoutPosts.id, id)).returning({ breakId: workoutPosts.breakId });
+        // The same words are on the profile
+        if (post?.breakId) await db.update(trainingBreaks).set({ reason: null }).where(eq(trainingBreaks.id, post.breakId));
+      }
       else if (type === "comment") await db.delete(postComments).where(eq(postComments.id, id));
-      else await db.update(users).set({ avatarUrl: null, bio: null, updatedAt: new Date() }).where(eq(users.id, id));
+      else {
+        await db.update(users).set({ avatarUrl: null, bio: null, updatedAt: new Date() }).where(eq(users.id, id));
+        await db.update(trainingBreaks).set({ reason: null }).where(eq(trainingBreaks.userId, id));
+      }
       await close(about(type, id), "resolved");
       request.log.info({ admin: request.auth.userId, type, id }, "content removed by an administrator");
       return { ok: true };

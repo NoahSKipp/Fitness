@@ -601,6 +601,7 @@ function AnvilApp() {
         {activeTab === "dashboard" && (
           <DashboardPage
             onNavigate={navigateTab}
+            onOpenBreak={() => openSettingsSection("break")}
             onOpenAiMeal={() => setAiMealOpen(true)}
             onOpenQuickWeight={() => setWeightModalOpen(true)}
             customizing={dashboardCustomizing}

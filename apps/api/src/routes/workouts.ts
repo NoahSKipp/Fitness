@@ -29,6 +29,7 @@ import {
   workoutSets,
   workouts,
 } from "../db/schema.js";
+import { dayStreaks, listBreaks } from "../services/breaks.js";
 import {
   detectAndSavePersonalRecords,
   calcSetMetrics,
@@ -503,6 +504,8 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         querystring: z.object({
           days: z.coerce.number().int().min(1).max(3650).default(7),
           end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+          /** Adds what every exercise contributed, for the figures of a single muscle */
+          details: z.literal("1").optional(),
         }),
       },
     },
@@ -515,6 +518,10 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
 
       const rows = await db
         .select({
+          workoutId: workouts.id,
+          exerciseId: exercises.id,
+          exerciseName: exercises.name,
+          volumeKg: workoutSets.setVolumeKg,
           startTime: workouts.startTime,
           endTime: workouts.endTime,
           primaryMuscle: exercises.primaryMuscle,
@@ -545,8 +552,49 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         bucket[r.primaryMuscle] = (bucket[r.primaryMuscle] ?? 0) + 1;
         for (const sec of r.secondaryMuscles) bucket[sec] = (bucket[sec] ?? 0) + 0.5;
       }
+      const dayList = Array.from(byDay.entries()).map(([date, muscles]) => ({ date, muscles }));
+      if (!request.query.details) return { days: dayList };
+
+      const records = await db
+        .select({ workoutId: personalRecords.workoutId, exerciseId: personalRecords.exerciseId, n: sql<number>`count(*)::int` })
+        .from(personalRecords)
+        .innerJoin(workouts, eq(personalRecords.workoutId, workouts.id))
+        .where(
+          and(
+            eq(personalRecords.userId, request.auth.userId),
+            gte(workouts.startTime, startTs),
+            lte(workouts.startTime, endTs)
+          )
+        )
+        .groupBy(personalRecords.workoutId, personalRecords.exerciseId);
+      const recordCounts = new Map(records.map((p) => [`${p.workoutId}:${p.exerciseId}`, p.n]));
+
+      const exerciseInfo: Record<string, { name: string; primary: string; secondary: string[] }> = {};
+      const entries = new Map<
+        string,
+        { date: string; workout_id: string; exercise_id: string; sets: number; volume_kg: number; records: number }
+      >();
+      for (const r of rows) {
+        const date = (r.endTime ?? r.startTime).toISOString().slice(0, 10);
+        if (r.setType === "warmup" || !byDay.has(date)) continue;
+        exerciseInfo[r.exerciseId] = { name: r.exerciseName, primary: r.primaryMuscle, secondary: r.secondaryMuscles };
+        const key = `${r.workoutId}:${r.exerciseId}`;
+        const entry = entries.get(key) ?? {
+          date,
+          workout_id: r.workoutId,
+          exercise_id: r.exerciseId,
+          sets: 0,
+          volume_kg: 0,
+          records: recordCounts.get(key) ?? 0,
+        };
+        entry.sets += 1;
+        entry.volume_kg += r.volumeKg ?? 0;
+        entries.set(key, entry);
+      }
       return {
-        days: Array.from(byDay.entries()).map(([date, muscles]) => ({ date, muscles })),
+        days: dayList,
+        exercises: exerciseInfo,
+        entries: [...entries.values()].map((e) => ({ ...e, volume_kg: Math.round(e.volume_kg * 100) / 100 })),
       };
     }
   );
@@ -595,30 +643,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         activeDateSet.add((row.endTime ?? row.startTime).toISOString().slice(0, 10));
       }
 
-      const sortedDates = Array.from(activeDateSet).sort();
-      let longestStreak = 0;
-      let running = 0;
-      for (let i = 0; i < sortedDates.length; i++) {
-        if (i === 0) {
-          running = 1;
-        } else {
-          const prev = new Date(`${sortedDates[i - 1]}T00:00:00.000Z`).getTime();
-          const curr = new Date(`${sortedDates[i]}T00:00:00.000Z`).getTime();
-          const diffDays = Math.round((curr - prev) / 86400000);
-          running = diffDays === 1 ? running + 1 : 1;
-        }
-        if (running > longestStreak) longestStreak = running;
-      }
-
-      let currentStreak = 0;
-      let cursor = endDate;
-      if (!activeDateSet.has(cursor)) {
-        cursor = addDaysIsoDate(endDate, -1);
-      }
-      while (activeDateSet.has(cursor)) {
-        currentStreak++;
-        cursor = addDaysIsoDate(cursor, -1);
-      }
+      const streaks = dayStreaks(activeDateSet, endDate, await listBreaks(request.auth.userId));
 
       const workoutIds = completedWorkouts.map((w) => w.id);
       const muscleSetsMap = new Map<string, number>();
@@ -743,8 +768,8 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
           completedWorkouts.length > 0
             ? Math.round(totalDurationSeconds / completedWorkouts.length)
             : 0,
-        current_streak_days: currentStreak,
-        longest_streak_days: longestStreak,
+        current_streak_days: streaks.current,
+        longest_streak_days: streaks.longest,
         muscle_distribution: muscleDistribution,
         volume_series: completedWorkouts.map((w) => ({
           workout_id: w.id,

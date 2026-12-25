@@ -9,6 +9,7 @@ import {
   Heart,
   Lock,
   MessageCircle,
+  Pause,
   Search,
   Pencil,
   Send,
@@ -36,6 +37,7 @@ import type {
   SocialUser,
   Workout,
 } from "../lib/types";
+import { breakDates, breakLabel, useMyBreak } from "../lib/breaks";
 import { timeAgo } from "../lib/time-ago";
 import { useAuthStore } from "../stores/auth-store";
 import type { RankTier } from "@anvil/shared";
@@ -307,6 +309,11 @@ function WorkoutPostCard({
             <MapPin className="w-3 h-3" /> {post.workout.gym}
           </div>
         )}
+        {post.break && (
+          <div className="flex items-center gap-1.5 text-sm font-medium text-ink-soft">
+            <Pause className="w-3.5 h-3.5 shrink-0 text-accent" /> {breakDates(post.break)}
+          </div>
+        )}
         {descriptionText && (
           <p className="text-sm text-ink-soft whitespace-pre-line leading-relaxed">
             {descriptionText}
@@ -467,7 +474,7 @@ function WorkoutPostCard({
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title="Delete this post?"
-        description={`The post, its likes and its comments are removed for good.${post.review_year ? "" : " The workout stays in your history."}`}
+        description={`The post, its likes and its comments are removed for good.${post.workout ? " The workout stays in your history." : post.break ? " Your break goes on." : ""}`}
         onConfirm={handleDeletePost}
       />
       <EditWorkoutModal
@@ -627,6 +634,8 @@ export function SocialPage({
 
   // Friends search
   const [searchQuery, setSearchQuery] = useState("");
+
+  const myBreak = useMyBreak().data?.break;
 
   // My Profile editor
   const [profName, setProfName] = useState(user?.display_name ?? "");
@@ -1079,6 +1088,15 @@ export function SocialPage({
               onChange={(url) => setProfAvatar(url)}
               size="lg"
             />
+            {myBreak && (
+              <div className="flex items-start gap-1.5 text-xs">
+                <Pause className="w-3.5 h-3.5 mt-px shrink-0 text-accent" />
+                <div className="min-w-0 break-words">
+                  <span className="font-semibold text-ink">{breakLabel(myBreak)}</span>
+                  {myBreak.reason && <span className="text-ink-muted"> · {myBreak.reason}</span>}
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Display Name</Label>
@@ -1282,6 +1300,15 @@ export function SocialPage({
                   )}
                   {viewedProfile.user.bio && (
                     <p className="text-xs text-ink-muted mt-1">{viewedProfile.user.bio}</p>
+                  )}
+                  {viewedProfile.break && (
+                    <div className="mt-2 flex items-start gap-1.5 text-xs">
+                      <Pause className="w-3.5 h-3.5 mt-px shrink-0 text-accent" />
+                      <div className="min-w-0 break-words">
+                        <span className="font-semibold text-ink">{breakLabel(viewedProfile.break)}</span>
+                        {viewedProfile.break.reason && <span className="text-ink-muted"> · {viewedProfile.break.reason}</span>}
+                      </div>
+                    </div>
                   )}
                   {(viewedProfile.badges ?? []).length > 0 && (
                     <div className="flex gap-1.5 mt-2">

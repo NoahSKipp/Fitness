@@ -1,5 +1,5 @@
 import { and, eq, gte, lt, ne } from "drizzle-orm";
-import { epley1RM, round1 } from "@anvil/shared";
+import { addDaysIsoDate, epley1RM, round1 } from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import {
   exercises,
@@ -11,6 +11,7 @@ import {
   workoutSets,
   workouts,
 } from "../db/schema.js";
+import { listBreaks, onBreak } from "./breaks.js";
 
 /** With fewer workouts there is nothing worth looking back on. */
 export const MIN_WORKOUTS = 3;
@@ -70,13 +71,19 @@ const dayNumber = (isoDate: string) => Date.parse(`${isoDate}T00:00:00Z`) / DAY_
 /** 0 = Monday. Day 0 of the epoch was a Thursday. */
 const weekday = (isoDate: string) => (((dayNumber(isoDate) + 3) % 7) + 7) % 7;
 
-/** Longest run of calendar weeks (Monday to Sunday) with at least one workout. */
-export function longestWeekStreak(dates: string[]): number {
+/** Longest run of calendar weeks (Monday to Sunday) with at least one workout. Weeks with time off are skipped. */
+export function longestWeekStreak(dates: string[], breaks: Parameters<typeof onBreak>[0] = []): number {
+  const rested = (week: number) => {
+    const monday = new Date((week * 7 - 3) * DAY_MS).toISOString().slice(0, 10);
+    return Array.from({ length: 7 }, (_, i) => addDaysIsoDate(monday, i)).some((d) => onBreak(breaks, d));
+  };
   const weeks = [...new Set(dates.map((d) => Math.floor((dayNumber(d) + 3) / 7)))].sort((a, b) => a - b);
   let best = 0;
   let run = 0;
   weeks.forEach((w, i) => {
-    run = i > 0 && w === weeks[i - 1] + 1 ? run + 1 : 1;
+    let before = w - 1;
+    while (i > 0 && before > weeks[i - 1] && rested(before)) before--;
+    run = i > 0 && before === weeks[i - 1] ? run + 1 : 1;
     best = Math.max(best, run);
   });
   return best;
@@ -214,7 +221,7 @@ export async function buildYearReview(userId: string, year: number, timeZone: st
     active_kcal: sum((w) => w.kcal ?? 0),
     previous: before.length > 0 ? { workouts: before.length, volume_kg: Math.round(sum((w) => w.volumeKg, before)) } : null,
     active_days: [...new Set(mine.map((w) => w.date))],
-    longest_week_streak: longestWeekStreak(mine.map((w) => w.date)),
+    longest_week_streak: longestWeekStreak(mine.map((w) => w.date), await listBreaks(userId)),
     weekdays,
     hours,
     exercise_count: byExercise.size,

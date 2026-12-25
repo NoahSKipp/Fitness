@@ -35,6 +35,7 @@ import {
 import { MUSCLE_GROUPS, MUSCLE_GROUP_LABELS, formatWeight, type MuscleGroup } from "@anvil/shared";
 import { apiGet } from "../lib/api";
 import { useBackHandler } from "../lib/back-navigation";
+import { MuscleDetails, type MuscleDays } from "../components/workout/MuscleDetails";
 import { MuscleMap } from "../components/workout/MuscleMap";
 import { useAuthStore } from "../stores/auth-store";
 import { YearReviewCard } from "../components/year/YearReview";
@@ -139,8 +140,8 @@ function BodyDistribution() {
   const { data } = useQuery({
     queryKey: ["analytics", "muscle-days", "range", period, endIso],
     queryFn: () =>
-      apiGet<{ days: Array<{ date: string; muscles: Record<string, number> }> }>(
-        `/api/v1/workouts/analytics/muscle-days?days=${period}&end=${endIso}`
+      apiGet<MuscleDays>(
+        `/api/v1/workouts/analytics/muscle-days?details=1&days=${period}&end=${endIso}`
       ),
   });
   useEffect(() => setPicked(null), [endIso, period]);
@@ -223,7 +224,12 @@ function BodyDistribution() {
           );
         })}
       </div>}
-      <MuscleMap activeMuscles={totals} frameless hideLegend />
+      <MuscleMap
+        activeMuscles={totals}
+        frameless
+        hideLegend
+        renderDetails={data?.entries && ((region) => <MuscleDetails region={region} data={data} include={(d) => selected.has(d)} />)}
+      />
       <div className="-mx-4 -mb-4 rounded-b-2xl overflow-hidden">
         <div className="grid grid-cols-[1fr_auto_4rem] gap-2 bg-ink/[0.06] px-4 py-3 text-sm text-ink-muted">
           <span>Muscle</span>
@@ -308,8 +314,8 @@ export function AnalyticsPage() {
   const { data: muscleDays } = useQuery({
     queryKey: ["analytics", "muscle-days", "landing", bodyPeriod],
     queryFn: () =>
-      apiGet<{ days: Array<{ date: string; muscles: Record<string, number> }> }>(
-        `/api/v1/workouts/analytics/muscle-days?days=${bodyPeriod}`
+      apiGet<MuscleDays>(
+        `/api/v1/workouts/analytics/muscle-days?details=1&days=${bodyPeriod}`
       ),
   });
   useEffect(() => setSelectedDays([]), [bodyPeriod]);
@@ -741,7 +747,17 @@ export function AnalyticsPage() {
             );
           })}
         </div>}
-        <MuscleMap activeMuscles={bodyActive} frameless hideLegend />
+        <MuscleMap
+          activeMuscles={bodyActive}
+          frameless
+          hideLegend
+          renderDetails={
+            muscleDays?.entries &&
+            ((region) => (
+              <MuscleDetails region={region} data={muscleDays} include={(d) => bodyPeriod > 14 || selectedSet.has(d)} />
+            ))
+          }
+        />
       </Card>
 
       <div>

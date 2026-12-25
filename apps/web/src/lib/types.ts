@@ -1,3 +1,4 @@
+import type { TrainingBreak } from "./breaks";
 import type {
   AiProvider,
   ApiKeyScope,
@@ -473,6 +474,8 @@ export interface SocialPost {
   /** More than one only for year in review posts, which have no workout. */
   photo_count?: number;
   review_year?: number | null;
+  /** Set for posts that announce a break, which have no workout. */
+  break?: { start_date: string; end_date: string | null } | null;
   visibility: "friends" | "public" | "private";
   created_at: string;
   author: SocialUser;
@@ -542,6 +545,7 @@ export interface PublicProfile {
   badges?: Array<{ lift: string; tier: string }>;
   user: SocialUser;
   profile_locked?: boolean;
+  break?: TrainingBreak | null;
   stats: {
     total_workouts: number;
     total_volume_kg: number;

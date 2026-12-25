@@ -31,7 +31,8 @@ Database migrations and idempotent seeding of **119+ exercises** and staple whol
 - **Collapsible Routine Folders**, drag-and-drop reordering, color-coded **Supersets**, per-exercise **Rest Timers**, duplicate/archive/delete.
 - **Active Workout Logger:** persisted to `localStorage` and synced to Postgres drafts; ghost previous values (1-tap fill & check), set types (`Normal`, `W`, `F`, `D`), `RPE`/`RIR` toggle, auto-rest timer with chime & vibration, exercise swap/reorder, inline **Barbell Plate Calculator**, and finish-time **"Update routine with new values?"** sync prompt.
 - **Auto-PR Engine:** Detects `heaviest_weight`, `best_1rm` (Epley), `best_set_volume`, and `best_session_volume`.
-- **Analytics:** Estimated 1RM progression (Epley & Brzycki), session tonnage, weekly muscle sets bar & balance radar, consistency heatmap/streaks, and unified calorie-vs-body-weight-vs-strength charts.
+- **Analytics:** Estimated 1RM progression (Epley & Brzycki), session tonnage, weekly muscle sets bar & balance radar, consistency heatmap/streaks, and unified calorie-vs-body-weight-vs-strength charts. Hover or tap a muscle on the body map for its own figures.
+- **Breaks:** Set time off with an optional reason and end date. It shows on your profile, can be posted, and keeps your streak.
 
 ## AI-First API & Scoped API Keys
 

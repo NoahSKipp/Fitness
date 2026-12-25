@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import Body, { type ExtendedBodyPart, type Slug } from "react-muscle-highlighter";
 import { MUSCLE_GROUP_LABELS, type MuscleGroup } from "@anvil/shared";
 import { useAccentShades } from "../../lib/appearance";
@@ -12,6 +12,14 @@ interface MuscleMapProps {
   compact?: boolean;
   frameless?: boolean;
   hideLegend?: boolean;
+  /** Content of the box that opens when a muscle is hovered or tapped */
+  renderDetails?: (region: MuscleRegion) => ReactNode;
+}
+
+/** One part of the drawing; a few muscles share one. */
+export interface MuscleRegion {
+  label: string;
+  muscles: MuscleGroup[];
 }
 
 const MUSCLE_TO_SLUGS: Record<MuscleGroup, Slug[]> = {
@@ -52,6 +60,25 @@ const NEUTRAL_BODY_PARTS: Slug[] = [
   "head", "neck", "hands", "feet", "knees", "ankles", "tibialis",
   ...new Set(Object.values(MUSCLE_TO_SLUGS).flat()),
 ];
+const REGION_LABELS: Partial<Record<Slug, string>> = {
+  "upper-back": "Lats & Upper Back",
+  gluteal: "Glutes & Abductors",
+};
+
+function regionOf(slug: Slug): MuscleRegion | null {
+  const muscles = (Object.keys(MUSCLE_TO_SLUGS) as MuscleGroup[]).filter(
+    (m) => m !== "full_body" && m !== "cardio" && MUSCLE_TO_SLUGS[m].includes(slug)
+  );
+  if (muscles.length === 0) return null;
+  return { label: REGION_LABELS[slug] ?? MUSCLE_GROUP_LABELS[muscles[0]], muscles };
+}
+
+/** Exercises for the whole body colour every part, though none of them is named after it. */
+export const worksWholeRegion = (muscle: string, region: MuscleRegion) =>
+  (muscle === "full_body" || muscle === "cardio") &&
+  region.muscles.some((m) => MUSCLE_TO_SLUGS[m].some((s) => MUSCLE_TO_SLUGS[muscle].includes(s)));
+
+const BOX_WIDTH = 256;
 const HIDDEN_PARTS: Slug[] = ["hair"];
 
 export function buildBodyData({
@@ -181,13 +208,71 @@ export function MuscleMap({
   compact = false,
   frameless = false,
   hideLegend = false,
+  renderDetails,
 }: MuscleMapProps) {
   const shades = useAccentShades();
-  const data = useMemo(
+  const root = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState<{ slug: Slug; x: number; y: number; pinned: boolean } | null>(null);
+  const region = picked && regionOf(picked.slug);
+
+  /** The part under the pointer, and where the box should go. The drawing names its shapes by id. */
+  const partAt = (target: EventTarget) => {
+    const path = target instanceof Element ? target.closest("path[id]") : null;
+    if (!path || !root.current || !regionOf(path.id as Slug)) return null;
+    const area = root.current.getBoundingClientRect();
+    const shape = path.getBoundingClientRect();
+    const figure = path.closest("svg")!.getBoundingClientRect();
+    const onLeft = figure.left + figure.width / 2 < area.left + area.width / 2;
+    // Beside the figure where there is room for it, else below the muscle
+    if ((area.width - 400) / 2 > BOX_WIDTH) {
+      return {
+        slug: path.id as Slug,
+        x: onLeft ? figure.left - area.left - BOX_WIDTH / 2 - 12 : figure.right - area.left + BOX_WIDTH / 2 + 12,
+        y: Math.min(shape.top, figure.top + figure.height / 3) - area.top,
+      };
+    }
+    return { slug: path.id as Slug, x: shape.left + shape.width / 2 - area.left, y: shape.bottom - area.top + 8 };
+  };
+  const onHover = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || picked?.pinned) return;
+    const part = partAt(e.target);
+    if (part?.slug !== picked?.slug) setPicked(part && { ...part, pinned: false });
+  };
+  const onTap = (e: MouseEvent) => {
+    // Some parts are thinner than a finger: a near miss counts for the closest one
+    let part = partAt(e.target);
+    for (let r = 5; !part && r <= 15; r += 5) {
+      for (let i = 0; !part && i < 8; i++) {
+        const angle = (i * Math.PI) / 4;
+        const near = document.elementFromPoint(e.clientX + r * Math.cos(angle), e.clientY + r * Math.sin(angle));
+        if (near && e.currentTarget.contains(near)) part = partAt(near);
+      }
+    }
+    setPicked(part && !(picked?.pinned && picked.slug === part.slug) ? { ...part, pinned: true } : null);
+  };
+  const pinned = Boolean(picked?.pinned);
+  useEffect(() => {
+    if (!pinned) return;
+    const close = (e: Event) => {
+      if (!(e.target instanceof Node && root.current?.contains(e.target))) setPicked(null);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPicked(null);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [pinned]);
+
+  const colored = useMemo(
     () => buildBodyData({ primaryMuscle, secondaryMuscles, activeMuscles, shades }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [primaryMuscle, secondaryMuscles, activeMuscles, shades.mid]
   );
+  const data = region
+    ? colored.map((p) => (p.slug === picked?.slug ? { ...p, styles: { ...p.styles, stroke: "var(--color-ink)", strokeWidth: 5 } } : p))
+    : colored;
 
   const visibleSecondary = secondaryMuscles.filter(
     (m) => m !== primaryMuscle && Boolean(MUSCLE_TO_SLUGS[m])
@@ -201,14 +286,29 @@ export function MuscleMap({
 
   return (
     <div
+      ref={root}
       className={cn(
+        "relative",
         !frameless && "rounded-xl bg-well border border-ink/[0.06] p-3.5",
         className
       )}
+      onPointerLeave={() => !picked?.pinned && setPicked(null)}
     >
+      {region && renderDetails && (
+        <div
+          role="status"
+          className="pointer-events-none absolute z-20 max-w-full rounded-xl border border-ink/10 bg-raised p-3.5 shadow-lg shadow-black/30"
+          style={{ top: picked!.y, left: `clamp(0px, ${picked!.x - BOX_WIDTH / 2}px, calc(100% - ${BOX_WIDTH}px))`, width: BOX_WIDTH }}
+        >
+          {renderDetails(region)}
+        </div>
+      )}
       <div
+        onPointerMove={renderDetails && onHover}
+        onClick={renderDetails && onTap}
         className={cn(
-          "grid grid-cols-2 gap-4 items-center pointer-events-none select-none",
+          "grid grid-cols-2 gap-4 items-center select-none",
+          !renderDetails && "pointer-events-none",
           compact ? "max-w-[290px] mx-auto" : "max-w-[380px] mx-auto"
         )}
       >

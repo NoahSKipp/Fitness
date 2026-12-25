@@ -712,6 +712,22 @@ export const friendships = pgTable(
   ]
 );
 
+/** Time off training. Kept after it is over, so that it does not end a streak. No end date: until further notice. */
+export const trainingBreaks = pgTable(
+  "training_breaks",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    endDate: date("end_date", { mode: "string" }),
+    reason: text("reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("training_breaks_user_idx").on(table.userId, table.startDate)]
+);
+
 export const workoutPosts = pgTable(
   "workout_posts",
   {
@@ -725,6 +741,8 @@ export const workoutPosts = pgTable(
     photoUrl: text("photo_url"),
     /** Set for posts with cards from the year in review, which have no workout. */
     reviewYear: integer("review_year"),
+    /** Set for the post that announces a break. It goes when the break is cancelled. */
+    breakId: uuid("break_id").references(() => trainingBreaks.id, { onDelete: "cascade" }),
     visibility: text("visibility").notNull().default("friends"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -733,6 +751,9 @@ export const workoutPosts = pgTable(
     uniqueIndex("workout_posts_workout_uq")
       .on(table.workoutId)
       .where(sql`${table.workoutId} IS NOT NULL`),
+    uniqueIndex("workout_posts_break_uq")
+      .on(table.breakId)
+      .where(sql`${table.breakId} IS NOT NULL`),
   ]
 );
 

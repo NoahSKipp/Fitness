@@ -18,6 +18,7 @@ import {
   Lock,
   LogOut,
   Plus,
+  Pause,
   Palette,
   Ruler,
   RefreshCw,
@@ -64,6 +65,8 @@ import { HevyImportExportCard } from "../components/settings/HevyImportExportCar
 import { HevyCrosspostCard } from "../components/settings/HevyCrosspostCard";
 import { HealthConnectCard } from "../components/settings/HealthConnectCard";
 import { WearOsCard } from "../components/settings/WearOsCard";
+import { BreakCard } from "../components/settings/BreakCard";
+import { breakDay, useMyBreak } from "../lib/breaks";
 import { PrivacyLegalCard } from "../components/settings/PrivacyLegalCard";
 import { FOOD_REGIONS, type FoodRegionId } from "@anvil/shared";
 import { APP_MODES, useModeFlags } from "../lib/app-mode";
@@ -85,6 +88,7 @@ export type SettingsSectionId =
   | "profile"
   | "mode"
   | "privacy"
+  | "break"
   | "workouts"
   | "appearance"
   | "units"
@@ -118,6 +122,7 @@ const SECTION_TITLES: Record<SettingsSectionId, string> = {
   profile: "Profile",
   mode: "What I Track",
   privacy: "Privacy & Social",
+  break: "Take a Break",
   workouts: "Workouts",
   appearance: "Appearance",
   units: "Units",
@@ -151,6 +156,7 @@ export function SettingsPage({
   const { toast } = useToast();
   const appearance = useAppearance();
   const modeNow = useModeFlags().mode;
+  const myBreak = useMyBreak().data?.break ?? undefined;
 
   const [activeSection, setActiveSection] = useState<SettingsSectionId | null>(
     initialSection ?? null
@@ -455,6 +461,12 @@ export function SettingsPage({
             icon: Shield,
             hint: user?.is_private ? "Private" : "Public",
           },
+          {
+            id: "break",
+            label: "Take a Break",
+            icon: Pause,
+            hint: myBreak && (myBreak.status === "upcoming" ? "Planned" : myBreak.end_date ? `Until ${breakDay(myBreak.end_date)}` : "On a break"),
+          },
         ],
       },
       {
@@ -555,7 +567,7 @@ export function SettingsPage({
           ] }]
         : []),
     ],
-    [user, targetMode, aiData, wearSummary, activeKeyCount, openReports]
+    [user, targetMode, aiData, wearSummary, activeKeyCount, openReports, myBreak]
   );
 
   const modeFlags = useModeFlags();
@@ -563,7 +575,7 @@ export function SettingsPage({
     // Wear OS watches pair with Android phones only
     ...(isNativeIos() ? (["wear"] as const) : []),
     ...(modeFlags.nutrition ? [] : (["nutrition", "ai"] as SettingsSectionId[])),
-    ...(modeFlags.workouts ? [] : (["workouts", "wear"] as SettingsSectionId[])),
+    ...(modeFlags.workouts ? [] : (["workouts", "wear", "break"] as SettingsSectionId[])),
   ]);
   const visibleMenuGroups = menuGroups
     .map((g) => ({ ...g, items: g.items.filter((i) => !hiddenByMode.has(i.id)) }))
@@ -738,6 +750,9 @@ export function SettingsPage({
             </div>
           </Card>
         );
+
+      case "break":
+        return <BreakCard />;
 
       case "privacy":
         return (

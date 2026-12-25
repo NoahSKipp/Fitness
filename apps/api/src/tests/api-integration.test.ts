@@ -519,6 +519,22 @@ describe("Anvil API Integration", () => {
     expect(muscleDays).toHaveLength(7);
     expect(muscleDays.some((d) => Object.keys(d.muscles).length > 0)).toBe(true);
 
+    expect(muscleDaysRes.json().entries).toBeUndefined();
+    const detailsRes = await app.inject({
+      method: "GET",
+      url: "/api/v1/workouts/analytics/muscle-days?days=7&details=1",
+      headers: { Authorization: `Bearer ${coachKey}` },
+    });
+    const details = detailsRes.json() as {
+      entries: Array<{ exercise_id: string; sets: number; volume_kg: number; records: number }>;
+      exercises: Record<string, { name: string; primary: string }>;
+    };
+    const bench = details.entries.find((e) => e.exercise_id === benchId)!;
+    expect(details.exercises[benchId].primary).toBe("chest");
+    expect(bench.sets).toBeGreaterThan(0);
+    expect(bench.volume_kg).toBeGreaterThan(0);
+    expect(bench.records).toBeGreaterThan(0);
+
     // "All" in Analytics asks for the whole history, which can be years
     const allTimeRes = await app.inject({
       method: "GET",

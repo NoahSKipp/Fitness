@@ -14,6 +14,7 @@ import {
   routineExercises,
   routines,
   routineSets,
+  trainingBreaks,
   userBlocks,
   users,
   workoutExercises,
@@ -21,9 +22,10 @@ import {
   workouts,
   workoutSets,
 } from "../db/schema.js";
-import { PhotoDataUrlSchema } from "@anvil/shared";
+import { addDaysIsoDate, PhotoDataUrlSchema, todayIsoDate } from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import { limit } from "../services/rate-limit.js";
+import { currentBreak, localToday, serializeBreak } from "../services/breaks.js";
 import { notify } from "../services/notifications.js";
 import { buildExerciseTimeline } from "../services/workout-telemetry.js";
 import { computeRanks } from "../services/ranks.js";
@@ -35,7 +37,7 @@ import {
 } from "../services/moderation.js";
 
 /** A post whose workout was deleted has nothing left to show. */
-const hasContent = or(isNotNull(workoutPosts.workoutId), isNotNull(workoutPosts.reviewYear))!;
+const hasContent = or(isNotNull(workoutPosts.workoutId), isNotNull(workoutPosts.reviewYear), isNotNull(workoutPosts.breakId))!;
 
 function serializePublicUser(u: {
   id: string;
@@ -446,6 +448,11 @@ async function enrichPosts(
     }
   }
 
+  const breakIds = postRows.flatMap((p) => p.breakId ?? []);
+  const breakRows =
+    breakIds.length > 0 ? await db.select().from(trainingBreaks).where(inArray(trainingBreaks.id, breakIds)) : [];
+  const breakMap = new Map(breakRows.map((b) => [b.id, { start_date: b.startDate, end_date: b.endDate }]));
+
   return postRows.map((p) => ({
     id: p.id,
     title: p.title,
@@ -453,6 +460,7 @@ async function enrichPosts(
     photo_url: p.photoUrl,
     photo_count: (p.photoUrl ? 1 : 0) + (morePhotos.get(p.id) ?? 0),
     review_year: p.reviewYear,
+    break: p.breakId ? breakMap.get(p.breakId) ?? null : null,
     visibility: p.visibility,
     created_at: p.createdAt.toISOString(),
     author: authorMap.get(p.userId) ?? {
@@ -1569,6 +1577,9 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
             return enrichPosts(postRows, me);
           })();
 
+      const today = todayIsoDate();
+      const timeOff = profileLocked ? null : await currentBreak(targetId, today);
+
       let badges: Array<{ lift: string; tier: string }> = [];
       let lifts: Array<{ lift: string; best_1rm_kg: number | null; tier: string | null }> = [];
       let weeklyHours: Array<{ week_start: string; hours: number }> = [];
@@ -1586,6 +1597,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         user: serializePublicUser(target),
         badges,
         profile_locked: profileLocked,
+        break: timeOff && serializeBreak(timeOff, today),
         stats: {
           total_workouts: profileLocked ? 0 : totalWorkouts,
           total_volume_kg: profileLocked ? 0 : Math.round(totalVolumeKg),
@@ -1602,6 +1614,109 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
         incoming_request_id: incomingRequestId,
         posts,
       };
+    }
+  );
+
+  const BreakQuery = z.object({ tz: z.string().max(64).default("UTC") });
+  const IsoDate = z.iso.date();
+
+  app.get(
+    "/break",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Social"],
+        summary: "Get the break you are on or have planned",
+        security: [{ bearerAuth: [] }],
+        querystring: BreakQuery,
+      },
+    },
+    async (request) => {
+      const today = localToday(request.query.tz);
+      const row = await currentBreak(request.auth.userId, today);
+      if (!row) return { break: null, posted: false };
+      const [post] = await getDb().select({ id: workoutPosts.id }).from(workoutPosts).where(eq(workoutPosts.breakId, row.id)).limit(1);
+      return { break: serializeBreak(row, today), posted: Boolean(post) };
+    }
+  );
+
+  app.put(
+    "/break",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("break", 30, 60)],
+      schema: {
+        tags: ["Social"],
+        summary: "Take a break from training, or change the current one",
+        security: [{ bearerAuth: [] }],
+        querystring: BreakQuery,
+        body: z.object({
+          start_date: IsoDate,
+          end_date: IsoDate.nullable().default(null),
+          reason: z.string().max(200).nullable().optional(),
+          post: z.boolean().default(false),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const me = request.auth.userId;
+      const { start_date: startDate, end_date: endDate, post } = request.body;
+      const today = localToday(request.query.tz);
+      const refuse = (message: string) => reply.code(400).send({ error: "invalid_dates", message });
+      if (endDate && endDate < startDate) return refuse("The break has to end after it starts.");
+      if (endDate && endDate < today) return refuse("The last day can't be in the past.");
+      if (startDate < addDaysIsoDate(today, -365) || startDate > addDaysIsoDate(today, 365)) {
+        return refuse("Pick a first day within a year from today.");
+      }
+      const values = { startDate, endDate, reason: request.body.reason?.trim() || null };
+
+      const saved = await getDb().transaction(async (tx) => {
+        // Two taps at once must not make two breaks
+        const [user] = await tx.select({ isPrivate: users.isPrivate }).from(users).where(eq(users.id, me)).for("update");
+        const existing = await currentBreak(me, today, tx);
+        const [row] = existing
+          ? await tx.update(trainingBreaks).set(values).where(eq(trainingBreaks.id, existing.id)).returning()
+          : await tx.insert(trainingBreaks).values({ ...values, userId: me }).returning();
+        const ofBreak = eq(workoutPosts.breakId, row.id);
+        if (!post) {
+          await tx.delete(workoutPosts).where(ofBreak);
+          return row;
+        }
+        const updated = await tx.update(workoutPosts).set({ caption: row.reason }).where(ofBreak).returning({ id: workoutPosts.id });
+        if (updated.length === 0) {
+          await tx.insert(workoutPosts).values({
+            userId: me,
+            breakId: row.id,
+            title: "Taking a break",
+            caption: row.reason,
+            visibility: user?.isPrivate ? "friends" : "public",
+          });
+        }
+        return row;
+      });
+      return { break: serializeBreak(saved, today), posted: post };
+    }
+  );
+
+  app.delete(
+    "/break",
+    {
+      preHandler: [app.authenticate([], { jwtOnly: true })],
+      schema: {
+        tags: ["Social"],
+        summary: "End your break: yesterday was its last day. One that has not lasted a day is removed",
+        security: [{ bearerAuth: [] }],
+        querystring: BreakQuery,
+      },
+    },
+    async (request) => {
+      const today = localToday(request.query.tz);
+      const row = await currentBreak(request.auth.userId, today);
+      if (row) {
+        const mine = eq(trainingBreaks.id, row.id);
+        if (row.startDate >= today) await getDb().delete(trainingBreaks).where(mine);
+        else await getDb().update(trainingBreaks).set({ endDate: addDaysIsoDate(today, -1) }).where(mine);
+      }
+      return { ok: true };
     }
   );
 

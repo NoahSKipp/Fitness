@@ -5,7 +5,7 @@ Host a filled-in copy at a public HTTPS URL, set it in the Play Console, and set
 **Operator:** <name / company>, <contact email>. **Effective:** <date>.
 
 ## What Anvil stores
-Account (email, display name, optional username, bio, avatar), workouts, routines, body metrics, nutrition logs, and optional posts and comments. Data lives on the server you connect to (<your server operator>); there is no analytics or advertising SDK in the app.
+Account (email, display name, optional username, bio, avatar), workouts, routines, body metrics, nutrition logs, training breaks with their optional reason, and optional posts and comments. Data lives on the server you connect to (<your server operator>); there is no analytics or advertising SDK in the app.
 
 ## Optional features and what leaves your device
 - **Email service:** we send sign-up and password codes to your email address through <email provider>.
