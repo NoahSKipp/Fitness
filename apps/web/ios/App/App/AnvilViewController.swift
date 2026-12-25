@@ -26,10 +26,25 @@ class AnvilViewController: CAPBridgeViewController, NotificationHandlerProtocol 
         #if DEBUG
         // Lets the test run in the simulator drive the page (ios/scripts/smoke.sh)
         if let js = ProcessInfo.processInfo.environment["ANVIL_TEST_JS"] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { self.webView?.evaluateJavaScript(js) }
+            runTest(js)
         }
         #endif
     }
+
+    #if DEBUG
+    /// Waits for the page: the first start in a fresh simulator is slow.
+    private func runTest(_ js: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            let ready = "!!window.Capacitor && document.readyState === 'complete' && !!document.querySelector('#root > *')"
+            self.webView?.evaluateJavaScript(ready) { result, _ in
+                guard result as? Bool == true else { return self.runTest(js) }
+                self.webView?.evaluateJavaScript(js + "; 0") { _, error in
+                    if let error { print("Test script: \(error)") }
+                }
+            }
+        }
+    }
+    #endif
 
     @objc private func swipedBack(_ gesture: UIScreenEdgePanGestureRecognizer) {
         guard gesture.state == .ended, gesture.translation(in: view).x > 60 else { return }

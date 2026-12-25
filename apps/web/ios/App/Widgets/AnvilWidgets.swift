@@ -191,7 +191,10 @@ struct CalendarWidget: Widget {
 }
 
 struct CalendarView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var placedFamily
+    /// Set when the view is drawn outside a widget
+    var drawnFamily: WidgetFamily?
+    private var family: WidgetFamily { drawnFamily ?? placedFamily }
     let entry: AnvilEntry
 
     var body: some View {
@@ -290,7 +293,10 @@ struct NutritionWidget: Widget {
 }
 
 struct NutritionView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var placedFamily
+    /// Set when the view is drawn outside a widget
+    var drawnFamily: WidgetFamily?
+    private var family: WidgetFamily { drawnFamily ?? placedFamily }
     let entry: AnvilEntry
 
     var body: some View {
