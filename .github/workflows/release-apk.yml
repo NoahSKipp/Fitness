@@ -39,6 +39,7 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
+          cache: "gradle"
 
       - name: Ensure Android SDK 36 & build-tools
         run: |
@@ -95,7 +96,12 @@ jobs:
           APP_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleSelfhostRelease :wear:assembleRelease --no-daemon
+          # The library servers sometimes refuse a request; what was loaded so far is kept
+          for wait in 60 180 0; do
+            ./gradlew :app:assembleSelfhostRelease :wear:assembleRelease --no-daemon && exit 0
+            sleep "$wait"
+          done
+          exit 1
 
       - name: Verify APK signatures and generate SHA-256 checksums
         id: pkg
@@ -136,7 +142,7 @@ jobs:
             ${{ steps.pkg.outputs.wear_sha_file }}
 
   build-ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - name: Checkout repository
@@ -154,7 +160,7 @@ jobs:
           cache: "pnpm"
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
