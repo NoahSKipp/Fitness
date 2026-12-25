@@ -932,6 +932,10 @@ export function NutritionPage({
         mealSlot={detailFood?.slot ?? "lunch"}
         loggedDate={date}
         onClose={() => setDetailFood(null)}
+        onLogged={() => {
+          setSearchModal((p) => ({ ...p, open: false }));
+          setBarcodeModal((p) => ({ ...p, open: false }));
+        }}
       />
 
       <NutritionTargetCalculatorModal

@@ -693,6 +693,10 @@ function AnvilApp() {
         mealSlot={quickSlot}
         loggedDate={today}
         onClose={() => setDetailFood(null)}
+        onLogged={() => {
+          setFoodSearchOpen(false);
+          setBarcodeOpen(false);
+        }}
       />
 
       <Modal

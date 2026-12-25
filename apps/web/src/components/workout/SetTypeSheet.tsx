@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import { Check, Trash2 } from "lucide-react";
 import type { SetType } from "@anvil/shared";
 import { useBackHandler } from "../../lib/back-navigation";
+import { useScrollLock } from "../../lib/scroll-lock";
 import { cn } from "../ui/primitives";
 import { SetTypeMark, setTypeCls } from "./SetTypeMark";
 
@@ -34,6 +35,7 @@ export function SetTypeSheet({
     onClose();
     return true;
   });
+  useScrollLock(open);
   if (!open) return null;
 
   return createPortal(
@@ -49,7 +51,7 @@ export function SetTypeSheet({
         role="dialog"
         aria-modal="true"
         aria-label="Set type"
-        className="qa-sheet relative w-full max-w-md rounded-t-[28px] bg-surface border-t border-x border-ink/[0.10] shadow-2xl shadow-black/80 px-4 pt-2.5 pb-4 safe-pb"
+        className="qa-sheet relative w-full max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[28px] bg-surface border-t border-x border-ink/[0.10] shadow-2xl shadow-black/80 px-4 pt-2.5 pb-4 safe-pb"
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink/20" />
         <h2 className="px-1 mb-3 text-xl font-bold tracking-tight text-ink">Set type</h2>

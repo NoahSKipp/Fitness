@@ -19,6 +19,7 @@ export function FoodDetailModal({
   foodId,
   initialFood,
   onClose,
+  onLogged,
   mealSlot = "lunch",
   loggedDate,
   mode = "log",
@@ -27,6 +28,8 @@ export function FoodDetailModal({
   foodId: string | null;
   initialFood?: FoodItem | null;
   onClose: () => void;
+  /** After the food was logged from here, to close the search or scanner underneath too. */
+  onLogged?: () => void;
   mealSlot?: MealSlot;
   loggedDate?: string;
   mode?: "log" | "pick";
@@ -196,6 +199,7 @@ export function FoodDetailModal({
       queryClient.invalidateQueries({ queryKey: ["food-detail", food.id] });
       toast(`Logged ${food.name} to ${slot}`, "success");
       onClose();
+      onLogged?.();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Failed to log food", "error");
     } finally {

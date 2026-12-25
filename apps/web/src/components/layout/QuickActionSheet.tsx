@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { mlToOz } from "@anvil/shared";
 import { useBackHandler } from "../../lib/back-navigation";
+import { useScrollLock } from "../../lib/scroll-lock";
 import { useActiveWorkoutStore } from "../../stores/active-workout-store";
 import { useAuthStore } from "../../stores/auth-store";
 import { cn } from "../ui/primitives";
@@ -50,6 +51,8 @@ export function QuickActionSheet({
     onOpenChange(false);
     return true;
   });
+
+  useScrollLock(open);
 
   if (!open) return null;
 
@@ -144,7 +147,7 @@ export function QuickActionSheet({
         role="dialog"
         aria-modal="true"
         aria-label="Quick Actions"
-        className="qa-sheet relative w-full max-w-md rounded-t-[28px] bg-surface border-t border-x border-ink/[0.10] shadow-2xl shadow-black/80 px-4 pt-2.5 pb-4 safe-pb font-nutrition"
+        className="qa-sheet relative w-full max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[28px] bg-surface border-t border-x border-ink/[0.10] shadow-2xl shadow-black/80 px-4 pt-2.5 pb-4 safe-pb font-nutrition"
       >
         {/* Drag Handle */}
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink/20" />

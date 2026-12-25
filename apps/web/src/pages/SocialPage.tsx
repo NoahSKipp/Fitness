@@ -782,7 +782,10 @@ export function SocialPage({
           { id: "profile", label: "My Profile" },
         ]}
         value={tab}
-        onChange={setTab}
+        onChange={(next) => {
+          setTab(next);
+          setSearchQuery("");
+        }}
       />
 
       {tab === "challenges" && <ChallengesPanel />}

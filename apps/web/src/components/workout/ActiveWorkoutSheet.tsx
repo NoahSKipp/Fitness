@@ -67,6 +67,7 @@ import { haptic } from "../../lib/haptics";
 import { isNativeAndroid } from "../../lib/platform";
 import { detectLivePr } from "../../lib/personal-bests";
 import { useBackHandler } from "../../lib/back-navigation";
+import { useScrollLock } from "../../lib/scroll-lock";
 import { maybeAutoWriteWorkout } from "../../lib/health-connect";
 import type { Exercise, Routine, WorkoutExercise } from "../../lib/types";
 import {
@@ -1050,6 +1051,7 @@ export function ActiveWorkoutSheet({
     };
   }, [workout, sheetOpen, prefs.keepAwake]);
 
+  useScrollLock(Boolean(workout) && sheetOpen);
   useBackHandler(
     Boolean(
       workout &&

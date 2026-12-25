@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, ScanBarcode, Search, Trash2, Utensils } from "lucide-react";
 import { apiGet, apiPost } from "../../lib/api";
@@ -31,6 +31,10 @@ export function RecipeBuilderModal({
   const [scannerOpen, setScannerOpen] = useState(false);
   const [detailFood, setDetailFood] = useState<FoodItem | null>(null);
 
+  useEffect(() => {
+    if (open) setSearch("");
+  }, [open]);
+
   const { data: foodsData } = useQuery({
     queryKey: ["foods-recipe-search", search],
     queryFn: () => {
@@ -54,6 +58,7 @@ export function RecipeBuilderModal({
   );
 
   const addIngredient = (food: FoodItem, servingsCount = 1) => {
+    setSearch("");
     setIngredients((prev) => {
       const idx = prev.findIndex((row) => row.food.id === food.id);
       if (idx >= 0) {
@@ -307,7 +312,10 @@ export function RecipeBuilderModal({
         foodId={detailFood?.id ?? null}
         initialFood={detailFood}
         mode="pick"
-        onPickFood={(food, servs) => addIngredient(food, servs)}
+        onPickFood={(food, servs) => {
+          addIngredient(food, servs);
+          setScannerOpen(false);
+        }}
         onClose={() => setDetailFood(null)}
       />
     </>

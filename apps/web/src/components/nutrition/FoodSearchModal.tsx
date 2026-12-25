@@ -83,6 +83,8 @@ export function FoodSearchModal({
 
   useEffect(() => {
     if (open) {
+      setQuery("");
+      setDebouncedQuery("");
       setSelectedFood(null);
       setQty("1");
       setMeasureMode("servings");
@@ -125,6 +127,11 @@ export function FoodSearchModal({
       queryClient.invalidateQueries({ queryKey: ["nutrition"] });
       toast(`Logged to ${mealSlot}`, "success");
       setSelectedFood(null);
+      setQaName("");
+      setQaCal("");
+      setQaPro("");
+      setQaCarb("");
+      setQaFat("");
       onLogged();
       onOpenChange(false);
     },
@@ -737,6 +744,7 @@ export function FoodSearchModal({
           mealSlot={mealSlot}
           loggedDate={loggedDate}
           onClose={() => setLocalDetailFood(null)}
+          onLogged={() => onOpenChange(false)}
         />
       )}
     </Modal>

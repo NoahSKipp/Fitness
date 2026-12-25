@@ -456,7 +456,11 @@ export function WorkoutPage({
           { id: "history", label: "History" },
         ]}
         value={section}
-        onChange={setSection}
+        onChange={(next) => {
+          setSection(next);
+          setExSearch("");
+          setHistSearch("");
+        }}
       />
 
       {/* Full-width Start Empty Workout bar */}

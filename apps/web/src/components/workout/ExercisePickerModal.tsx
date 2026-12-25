@@ -76,6 +76,9 @@ export function ExercisePickerModal({
 
   useEffect(() => {
     if (open) {
+      setSearch("");
+      setMuscle("");
+      setEquipment("");
       setSelectedMap(new Map());
       setRecentIds(readRecentIds());
       setCreating(false);
