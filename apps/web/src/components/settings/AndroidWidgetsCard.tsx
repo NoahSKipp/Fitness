@@ -101,7 +101,7 @@ export function AndroidWidgetsCard() {
     <Card className="p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <LayoutGrid className="w-4 h-4 text-ink" />
+          <LayoutGrid className="w-4 h-4 shrink-0 text-ink" />
           <div>
             <h2 className="text-base font-semibold text-ink">Home Screen Widgets</h2>
             <p className="text-xs text-ink-muted">
@@ -130,9 +130,11 @@ export function AndroidWidgetsCard() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-ink truncate">{item.title}</span>
-                    <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-raised text-ink-muted">
-                      {item.size}
-                    </span>
+                    {!isNativeIos() && (
+                      <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-raised text-ink-muted">
+                        {item.size}
+                      </span>
+                    )}
                     {count > 0 && (
                       <span className="text-xs font-medium text-success">
                         {count} pinned

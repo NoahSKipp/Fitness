@@ -160,7 +160,7 @@ export function AppUpdateCard() {
     <Card className="p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Smartphone className="w-4 h-4 text-ink-soft" />
+          <Smartphone className="w-4 h-4 shrink-0 text-ink-soft" />
           <div>
             <h2 className="text-lg font-bold text-ink">{FEATURES.inAppApkUpdater ? "App Updates" : "Server & About"}</h2>
             <p className="text-xs text-ink-muted">
@@ -193,7 +193,7 @@ export function AppUpdateCard() {
               value={serverInput}
               onChange={(e) => setServerInput(e.target.value)}
               placeholder="https://fitness.yourdomain.com or http://192.168.1.50:3000"
-              className="flex-1 font-code text-xs"
+              className="sm:flex-1 font-code text-xs"
             />
             <Button type="submit" size="sm" variant="secondary" disabled={testingServer}>
               {testingServer ? "Testing..." : "Test & Save"}

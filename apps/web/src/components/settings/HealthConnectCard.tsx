@@ -92,7 +92,7 @@ export function HealthConnectCard() {
     <Card className="p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <HeartPulse className="w-4 h-4 text-success" />
+          <HeartPulse className="w-4 h-4 shrink-0 text-success" />
           <div>
             <h2 className="text-base font-semibold text-ink">{native ? HEALTH_APP : "Health Connect & Apple Health"}</h2>
             <p className="text-xs text-ink-muted">
@@ -129,14 +129,13 @@ export function HealthConnectCard() {
             )}
           </div>
         </div>
+      ) : availability === "not_signed" ? (
+        <p className="rounded-xl bg-warning/10 border border-warning/30 p-3 text-xs text-ink-soft">
+          This copy of Anvil was signed without access to Apple Health. Sideload stores leave it out with many free Apple
+          accounts. Everything else in the app works.
+        </p>
       ) : (
         <div className="space-y-3">
-          {availability === "not_signed" && (
-            <p className="rounded-xl bg-warning/10 border border-warning/30 p-3 text-xs text-ink-soft">
-              This copy of Anvil was signed without access to Apple Health. Sideload stores leave it out with many free
-              Apple accounts. Everything else in the app works.
-            </p>
-          )}
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => void handleRequestPermissions()}>
               <ShieldCheck className="w-3.5 h-3.5" />
