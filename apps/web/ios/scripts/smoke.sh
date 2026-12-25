@@ -11,6 +11,7 @@ print(found[-1])')
 xcrun simctl boot "$DEVICE"
 xcrun simctl bootstatus "$DEVICE" -b >/dev/null
 xcrun simctl install "$DEVICE" "$APP"
+HERE="$(cd "$(dirname "$0")" && pwd)"
 shot() { xcrun simctl io "$DEVICE" screenshot "$OUT/$1.png" >/dev/null 2>&1; }
 running() { xcrun simctl spawn "$DEVICE" launchctl list | grep "UIKitApplication:$ID" >/dev/null || { echo "::error::The app is not running ($1)"; exit 1; }; }
 
@@ -38,12 +39,33 @@ read -r -d '' JS <<'EOF' || true
   await call("ImageShare", "share", { base64: btoa(out.join("\n")), filename: "smoke.txt" });
 })();
 EOF
-SIMCTL_CHILD_ANVIL_TEST_JS="$JS" xcrun simctl launch "$DEVICE" "$ID"
+# Small copies go into the log, for whoever can't open the artifact
+preview() {
+  for f in "$OUT"/*.png; do
+    sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "$RUNNER_TEMP/p.jpg" >/dev/null
+    echo "PREVIEW $(basename "$f" .png) $(base64 < "$RUNNER_TEMP/p.jpg" | tr -d '\n')"
+  done
+}
+trap preview EXIT
+
+SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+xcrun --sdk iphonesimulator swiftc -parse-as-library -D WIDGET_PREVIEW -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
+  "$HERE"/preview.swift "$HERE"/../App/Shared/*.swift "$HERE"/../App/Widgets/*.swift -o "$RUNNER_TEMP/preview"
+xcrun simctl spawn "$DEVICE" "$RUNNER_TEMP/preview" "$OUT" || echo "::warning::The widgets could not be drawn"
+
+SIMCTL_CHILD_ANVIL_TEST_JS="$JS" xcrun simctl launch --stdout="$OUT/app.log" --stderr="$OUT/app-errors.log" "$DEVICE" "$ID"
 sleep 7; shot 1-start; running "after start"
-sleep 18; shot 2-share-sheet
 CONTAINER=$(xcrun simctl get_app_container "$DEVICE" "$ID" data)
-RESULT=$(find "$CONTAINER/tmp" -name smoke.txt | head -1)
-[ -n "$RESULT" ] || { echo "::error::The page never answered"; exit 1; }
+RESULT=""
+for _ in $(seq 1 60); do
+  RESULT=$(find "$CONTAINER/tmp" -name smoke.txt | head -1)
+  [ -n "$RESULT" ] && break
+  sleep 3
+done
+sleep 3; shot 2-share-sheet
+if [ -z "$RESULT" ]; then
+  echo "::error::The page never answered"; tail -c 6000 "$OUT/app.log" "$OUT/app-errors.log" || true; exit 1
+fi
 cat "$RESULT"; echo
 cp "$RESULT" "$OUT/results.txt"
 running "after the calls"

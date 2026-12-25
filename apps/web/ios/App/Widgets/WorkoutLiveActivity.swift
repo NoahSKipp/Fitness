@@ -5,7 +5,7 @@ import WidgetKit
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutAttributes.self) { context in
-            LockScreenView(context: context)
+            LockScreenView(workout: context.attributes, state: context.state, resting: context.isResting)
                 .activityBackgroundTint(Color.slate)
                 .activitySystemActionForegroundColor(Color.chalk)
                 .widgetURL(DeepLink.url("open_workout"))
@@ -16,7 +16,7 @@ struct WorkoutLiveActivity: Widget {
                         .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Clock(context: context).font(.title2.bold()).frame(width: 76, alignment: .trailing)
+                    Clock(workout: context.attributes, state: context.state, resting: context.isResting).font(.title2.bold()).frame(width: 76, alignment: .trailing)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Text(context.state.exercise).font(.headline).foregroundStyle(Color.chalk).lineLimit(1)
@@ -30,7 +30,7 @@ struct WorkoutLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: context.isResting ? "timer" : "dumbbell.fill").foregroundStyle(Color.ember)
             } compactTrailing: {
-                Clock(context: context).font(.caption.bold()).frame(width: 46)
+                Clock(workout: context.attributes, state: context.state, resting: context.isResting).font(.caption.bold()).frame(width: 46)
             } minimal: {
                 Image(systemName: context.isResting ? "timer" : "dumbbell.fill").foregroundStyle(Color.ember)
             }
@@ -48,36 +48,40 @@ extension ActivityViewContext where Attributes == WorkoutAttributes {
 
 /// The rest counting down, otherwise how long the workout has been running.
 struct Clock: View {
-    let context: ActivityViewContext<WorkoutAttributes>
+    let workout: WorkoutAttributes
+    let state: WorkoutAttributes.ContentState
+    let resting: Bool
 
     var body: some View {
-        if context.isResting, let end = context.state.restEndsAt {
+        if resting, let end = state.restEndsAt {
             Text(timerInterval: Date()...end, countsDown: true)
                 .monospacedDigit().multilineTextAlignment(.trailing).foregroundStyle(Color.ember)
         } else {
-            Text(context.attributes.startedAt, style: .timer)
+            Text(workout.startedAt, style: .timer)
                 .monospacedDigit().multilineTextAlignment(.trailing).foregroundStyle(Color.chalk)
         }
     }
 }
 
 struct LockScreenView: View {
-    let context: ActivityViewContext<WorkoutAttributes>
+    let workout: WorkoutAttributes
+    let state: WorkoutAttributes.ContentState
+    let resting: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(context.isResting ? "Rest · next up" : context.attributes.title)
-                        .font(.caption.weight(.medium)).foregroundStyle(context.isResting ? Color.ember : Color.chalkMuted).lineLimit(1)
-                    Text(context.state.exercise).font(.headline).foregroundStyle(Color.chalk).lineLimit(1)
-                    Text(context.state.detail).font(.subheadline).foregroundStyle(Color.chalkMuted).lineLimit(1)
+                    Text(resting ? "Rest · next up" : workout.title)
+                        .font(.caption.weight(.medium)).foregroundStyle(resting ? Color.ember : Color.chalkMuted).lineLimit(1)
+                    Text(state.exercise).font(.headline).foregroundStyle(Color.chalk).lineLimit(1)
+                    Text(state.detail).font(.subheadline).foregroundStyle(Color.chalkMuted).lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                Clock(context: context).font(.system(size: 34, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: 124, alignment: .trailing)
+                Clock(workout: workout, state: state, resting: resting).font(.system(size: 34, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: 124, alignment: .trailing)
             }
-            if context.isResting, let end = context.state.restEndsAt {
-                ProgressView(timerInterval: end.addingTimeInterval(-Double(max(context.state.restTotalSeconds, 1)))...end, countsDown: true) {
+            if resting, let end = state.restEndsAt {
+                ProgressView(timerInterval: end.addingTimeInterval(-Double(max(state.restTotalSeconds, 1)))...end, countsDown: true) {
                     EmptyView()
                 } currentValueLabel: {
                     EmptyView()

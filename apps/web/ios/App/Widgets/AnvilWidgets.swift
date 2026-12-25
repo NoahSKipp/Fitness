@@ -1,6 +1,7 @@
 import SwiftUI
 import WidgetKit
 
+#if !WIDGET_PREVIEW
 @main
 struct AnvilWidgetBundle: WidgetBundle {
     var body: some Widget {
@@ -10,6 +11,7 @@ struct AnvilWidgetBundle: WidgetBundle {
         WorkoutLiveActivity()
     }
 }
+#endif
 
 // MARK: Look
 
