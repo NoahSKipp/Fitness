@@ -268,6 +268,34 @@ input[type="number"] {
   border-radius: 0.75rem;
 }
 
+/* Like: the heart springs up, a ring and sparks fly out, the number rolls */
+@keyframes like-pop {
+  0% { transform: scale(0.4); }
+  35% { transform: scale(1.45) rotate(-8deg); }
+  60% { transform: scale(0.88) rotate(3deg); }
+  80% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes like-drop {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.72); }
+  100% { transform: scale(1); }
+}
+@keyframes like-ring {
+  0% { opacity: 0.9; transform: scale(0.2); }
+  100% { opacity: 0; transform: scale(1.15); }
+}
+@keyframes like-roll {
+  from { opacity: 0; transform: translateY(var(--from)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.like-pop { animation: like-pop 480ms ease-out both; }
+.like-drop { animation: like-drop 220ms ease-out both; }
+.like-ring { animation: like-ring 420ms ease-out both; }
+.like-spark { animation: spark 560ms ease-out both; }
+.like-up { --from: 90%; animation: like-roll 220ms ease-out both; }
+.like-down { --from: -90%; animation: like-roll 220ms ease-out both; }
+
 /* Completed set row flash */
 .set-flash {
   animation: set-flash 700ms ease-out both;

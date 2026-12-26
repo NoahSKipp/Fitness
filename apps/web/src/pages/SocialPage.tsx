@@ -67,6 +67,7 @@ import { WorkoutDetailModal } from "../components/social/WorkoutDetailModal";
 import { EditWorkoutModal } from "../components/workout/EditWorkoutModal";
 import { FriendsNutritionSection } from "../components/social/FriendNutrition";
 import { CompareModal, ProfileMediaStrip, ProfileStatsPanel } from "../components/social/ProfileStats";
+import { LikeButton } from "../components/social/LikeButton";
 import { PostPhotos } from "../components/social/PostPhotos";
 import { AvatarUploader } from "../components/social/AvatarUploader";
 import { ChallengesPanel } from "../components/social/ChallengesPanel";
@@ -97,7 +98,6 @@ function WorkoutPostCard({
   const queryClient = useQueryClient();
   const [commentsOpen, setCommentsOpen] = useState(startWithComments);
   const [commentText, setCommentText] = useState("");
-  const [liking, setLiking] = useState(false);
   const [copying, setCopying] = useState(false);
   const [togglingVis, setTogglingVis] = useState(false);
 
@@ -118,18 +118,6 @@ function WorkoutPostCard({
       toast(err instanceof Error ? err.message : "Failed to update visibility", "error");
     } finally {
       setTogglingVis(false);
-    }
-  };
-
-  const handleLike = async () => {
-    setLiking(true);
-    try {
-      await apiPost(`/api/v1/social/posts/${post.id}/like`);
-      onRefresh();
-    } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to update like", "error");
-    } finally {
-      setLiking(false);
     }
   };
 
@@ -488,20 +476,7 @@ function WorkoutPostCard({
       {/* Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-ink/[0.06]">
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            disabled={liking}
-            onClick={() => handleLike()}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
-              post.liked_by_me
-                ? "bg-danger/15 text-danger"
-                : "text-ink-muted hover:text-ink hover:bg-ink/[0.06]"
-            )}
-          >
-            <Heart className={cn("w-4 h-4", post.liked_by_me && "fill-danger")} />
-            <span className="tabular-nums">{post.like_count}</span>
-          </button>
+          <LikeButton post={post} />
 
           <button
             type="button"
