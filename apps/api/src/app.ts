@@ -104,7 +104,7 @@ export async function buildApp(options?: { logger?: boolean }): Promise<FastifyI
       openapi: "3.1.0",
       info: {
         title: "Anvil Unified Fitness & Nutrition API",
-        version: "0.54.1",
+        version: "0.54.2",
         description:
           "AI-first REST API for strength tracking, routines, personal records, nutrition and AI meal logging. Authenticate using a Web Session JWT or a scoped API key (`Authorization: Bearer anv_...`).",
       },
