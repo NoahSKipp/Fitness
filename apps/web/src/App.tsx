@@ -663,7 +663,7 @@ function AnvilApp() {
       <NotificationsModal
         open={notificationsOpen}
         onOpenChange={setNotificationsOpen}
-        onOpenPost={(postId) => openSocialTarget({ postId })}
+        onOpenPost={(postId, comments) => openSocialTarget({ postId, comments })}
         onOpenProfile={(profileId) => openSocialTarget({ profileId })}
         onOpenChallenge={(challengeId) => openSocialTarget({ challengeId })}
         onOpenYear={(year) => {

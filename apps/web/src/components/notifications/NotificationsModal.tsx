@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarCheck, Flag, Heart, MessageCircle, Trophy, UserCheck, UserPlus } from "lucide-react";
+import { Bell, CalendarCheck, Flag, Heart, MessageCircle, Reply, Trophy, UserCheck, UserPlus } from "lucide-react";
 import { apiDelete, apiGet, apiPost } from "../../lib/api";
 import { clearShownNotifications } from "../../lib/social-notifications";
 import { ordinal } from "../../lib/challenges";
@@ -27,6 +27,8 @@ export function useUnreadNotifications(enabled: boolean): number {
 const ABOUT: Record<AppNotification["type"], { text: string; icon: React.ReactNode }> = {
   like: { text: "liked your workout", icon: <Heart className="h-3 w-3 fill-current" /> },
   comment: { text: "commented on", icon: <MessageCircle className="h-3 w-3" /> },
+  comment_like: { text: "liked your comment on", icon: <Heart className="h-3 w-3 fill-current" /> },
+  comment_reply: { text: "answered you on", icon: <Reply className="h-3 w-3" /> },
   follow: { text: "follows you", icon: <UserPlus className="h-3 w-3" /> },
   follow_request: { text: "wants to follow you", icon: <UserPlus className="h-3 w-3" /> },
   follow_accepted: { text: "accepted your follow request", icon: <UserCheck className="h-3 w-3" /> },
@@ -97,7 +99,7 @@ function Row({ n, onOpen, onChanged }: { n: AppNotification; onOpen: () => void;
 }
 
 interface Handlers {
-  onOpenPost: (id: string) => void;
+  onOpenPost: (id: string, comments?: { focus: string | null }) => void;
   onOpenProfile: (id: string) => void;
   onOpenYear: (year: number) => void;
   onOpenChallenge: (id: string) => void;
@@ -155,7 +157,7 @@ function NotificationList({ onOpenPost, onOpenProfile, onOpenYear, onOpenChallen
         <Row
           key={n.id}
           n={n}
-          onOpen={() => (n.year ? onOpenYear(n.year) : n.challenge ? onOpenChallenge(n.challenge.id) : n.post ? onOpenPost(n.post.id) : onOpenProfile(n.actor.id))}
+          onOpen={() => (n.year ? onOpenYear(n.year) : n.challenge ? onOpenChallenge(n.challenge.id) : n.post ? onOpenPost(n.post.id, n.comment !== null ? { focus: n.comment_id ?? null } : undefined) : onOpenProfile(n.actor.id))}
           onChanged={() => {
             void refetch();
             void qc.invalidateQueries({ queryKey: ["social-friends"] });

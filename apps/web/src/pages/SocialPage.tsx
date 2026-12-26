@@ -12,7 +12,6 @@ import {
   Pause,
   Search,
   Pencil,
-  Send,
   Trash2,
   UserCheck,
   UserMinus,
@@ -32,7 +31,6 @@ import { apiDelete, apiGet, apiPatch, apiPost } from "../lib/api";
 import type {
   FriendsResponse,
   PublicProfile,
-  SocialComment,
   SocialPost,
   SocialUser,
   Workout,
@@ -67,6 +65,7 @@ import { WorkoutDetailModal } from "../components/social/WorkoutDetailModal";
 import { EditWorkoutModal } from "../components/workout/EditWorkoutModal";
 import { FriendsNutritionSection } from "../components/social/FriendNutrition";
 import { CompareModal, ProfileMediaStrip, ProfileStatsPanel } from "../components/social/ProfileStats";
+import { CommentsModal } from "../components/social/CommentsModal";
 import { LikeButton } from "../components/social/LikeButton";
 import { PostPhotos } from "../components/social/PostPhotos";
 import { AvatarUploader } from "../components/social/AvatarUploader";
@@ -84,10 +83,11 @@ function WorkoutPostCard({
   onOpenProfile,
   onRefresh,
   onReport,
-  startWithComments = false,
+  comments = null,
 }: {
   post: SocialPost;
-  startWithComments?: boolean;
+  /** Opens the comments right away, at this one if it names one. */
+  comments?: { focus: string | null } | null;
   currentUserId: string;
   weightUnit: "kg" | "lb";
   onOpenProfile: (userId: string) => void;
@@ -96,16 +96,9 @@ function WorkoutPostCard({
 }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [commentsOpen, setCommentsOpen] = useState(startWithComments);
-  const [commentText, setCommentText] = useState("");
+  const [commentsOpen, setCommentsOpen] = useState(comments !== null);
   const [copying, setCopying] = useState(false);
   const [togglingVis, setTogglingVis] = useState(false);
-
-  const { data: commentsData, refetch: refetchComments } = useQuery({
-    queryKey: ["social-comments", post.id],
-    queryFn: () => apiGet<{ comments: SocialComment[] }>(`/api/v1/social/posts/${post.id}/comments`),
-    enabled: commentsOpen,
-  });
 
   const handleToggleVisibility = async () => {
     const nextVis = post.visibility === "private" ? "public" : "private";
@@ -118,31 +111,6 @@ function WorkoutPostCard({
       toast(err instanceof Error ? err.message : "Failed to update visibility", "error");
     } finally {
       setTogglingVis(false);
-    }
-  };
-
-  const handleAddComment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!commentText.trim()) return;
-    try {
-      await apiPost(`/api/v1/social/posts/${post.id}/comments`, {
-        content: commentText.trim(),
-      });
-      setCommentText("");
-      await refetchComments();
-      onRefresh();
-    } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to post comment", "error");
-    }
-  };
-
-  const handleDeleteComment = async (id: string) => {
-    try {
-      await apiDelete(`/api/v1/social/comments/${id}`);
-      await refetchComments();
-      onRefresh();
-    } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to delete comment", "error");
     }
   };
 
@@ -169,10 +137,6 @@ function WorkoutPostCard({
       toast(err instanceof Error ? err.message : "Failed to delete post", "error");
     }
   };
-
-  const displayedComments = commentsOpen
-    ? commentsData?.comments ?? post.recent_comments
-    : post.recent_comments.slice(-2);
 
   const descriptionText = post.caption || post.workout?.description || null;
   const [showAllEx, setShowAllEx] = useState(false);
@@ -480,7 +444,8 @@ function WorkoutPostCard({
 
           <button
             type="button"
-            onClick={() => setCommentsOpen((o) => !o)}
+            onClick={() => setCommentsOpen(true)}
+            aria-label={`Comments, ${post.comment_count}`}
             className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink hover:bg-ink/[0.06] cursor-pointer"
           >
             <MessageCircle className="w-4 h-4" />
@@ -501,77 +466,43 @@ function WorkoutPostCard({
         )}
       </div>
 
-      {/* Inline Comments */}
-      {(commentsOpen || displayedComments.length > 0) && (
-        <div className="space-y-2 pt-1">
-          {displayedComments.map((c) => (
-            <div
-              key={c.id}
-              className="flex items-start justify-between gap-2 rounded-lg bg-well px-3 py-2 text-xs"
-            >
-              <div className="flex items-start gap-2 min-w-0">
-                <UserAvatar
-                  name={c.author.display_name}
-                  avatarUrl={c.author.avatar_url}
-                  size="xs"
-                />
-                <div className="min-w-0">
-                  <span className="font-semibold text-ink mr-1.5">{c.author.display_name}</span>
-                  <span className="text-ink-soft">{c.content}</span>
-                  <div className="text-xs text-ink-faint mt-0.5">{timeAgo(c.created_at)}</div>
-                </div>
-              </div>
-              {c.author.id !== currentUserId && onReport && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onReport({
-                      type: "comment",
-                      id: c.id,
-                      authorId: c.author.id,
-                      authorName: c.author.display_name,
-                    })
-                  }
-                  className="text-ink-faint hover:text-ink p-1 cursor-pointer shrink-0"
-                  aria-label="Report comment"
-                >
-                  <Flag className="w-3.5 h-3.5" />
-                </button>
-              )}
-              {c.author.id === currentUserId && (
-                <button
-                  type="button"
-                  onClick={() => void handleDeleteComment(c.id)}
-                  className="text-ink-faint hover:text-danger p-1 cursor-pointer shrink-0"
-                  aria-label="Delete comment"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
+      {post.recent_comments.length > 0 && (
+        <button type="button" onClick={() => setCommentsOpen(true)} className="block w-full cursor-pointer space-y-1.5 pt-1 text-left">
+          {post.recent_comments.slice(-2).map((c) => (
+            <span key={c.id} className="flex items-start gap-2 text-sm">
+              <UserAvatar name={c.author.display_name} avatarUrl={c.author.avatar_url} size="xs" />
+              <span className="line-clamp-2 min-w-0 self-center text-ink-soft">
+                <span className="mr-1.5 font-semibold text-ink">{c.author.display_name}</span>
+                {c.content}
+              </span>
+            </span>
           ))}
-
-          {commentsOpen && (
-            <form onSubmit={handleAddComment} className="flex gap-2">
-              <Input
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder="Write a comment..."
-                className="h-9 text-xs"
-              />
-              <Button type="submit" size="sm" disabled={!commentText.trim()}>
-                <Send className="w-3.5 h-3.5" />
-              </Button>
-            </form>
+          {post.comment_count > Math.min(2, post.recent_comments.length) && (
+            <span className="block text-sm font-medium text-ink-muted">View all {post.comment_count} comments</span>
           )}
-        </div>
+        </button>
       )}
+
+      <CommentsModal
+        post={post}
+        open={commentsOpen}
+        focus={comments?.focus ?? null}
+        currentUserId={currentUserId}
+        onClose={() => setCommentsOpen(false)}
+        onOpenProfile={(id) => {
+          setCommentsOpen(false);
+          onOpenProfile(id);
+        }}
+        onOpenWorkout={post.workout ? () => setDetailOpen(true) : undefined}
+        onChanged={onRefresh}
+        onReport={onReport}
+      />
     </Card>
   );
 }
 
 /** What a tapped notification leads to. */
-export type SocialTarget = { postId: string } | { profileId: string } | { challengeId: string };
+export type SocialTarget = { postId: string; comments?: { focus: string | null } } | { profileId: string } | { challengeId: string };
 
 export function SocialPage({
   target = null,
@@ -592,12 +523,15 @@ export function SocialPage({
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [openPostId, setOpenPostId] = useState<string | null>(null);
+  const [openComments, setOpenComments] = useState<{ focus: string | null } | null>(null);
   const [openChallengeId, setOpenChallengeId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!target) return;
-    if ("postId" in target) setOpenPostId(target.postId);
-    else if ("challengeId" in target) {
+    if ("postId" in target) {
+      setOpenPostId(target.postId);
+      setOpenComments(target.comments ?? null);
+    } else if ("challengeId" in target) {
       setTab("challenges");
       setOpenChallengeId(target.challengeId);
     } else setSelectedProfileId(target.profileId);
@@ -1236,7 +1170,7 @@ export function SocialPage({
             post={openPost.post}
             currentUserId={user?.id ?? ""}
             weightUnit={weightUnit}
-            startWithComments
+            comments={openComments}
             onOpenProfile={(id) => {
               setOpenPostId(null);
               setSelectedProfileId(id);

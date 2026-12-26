@@ -443,6 +443,12 @@ export interface SocialComment {
   id: string;
   content: string;
   created_at: string;
+  /** The comment this answers. The fields up to liked_by_me are missing in previews and before server 0.56. */
+  parent_id?: string | null;
+  /** Who is answered, when that is another reply. */
+  reply_to?: string | null;
+  like_count?: number;
+  liked_by_me?: boolean;
   author: Pick<SocialUser, "id" | "display_name" | "username" | "avatar_url">;
 }
 
@@ -512,12 +518,13 @@ export interface SocialPost {
 
 export interface AppNotification {
   id: string;
-  type: "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "year_review" | "challenge_invite" | "challenge_result";
+  type: "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "comment_like" | "comment_reply" | "year_review" | "challenge_invite" | "challenge_result";
   created_at: string;
   read: boolean;
   friendship_id: string | null;
   post: { id: string; title: string } | null;
   comment: string | null;
+  comment_id?: string | null;
   /** Only for year_review. */
   year?: number | null;
   challenge?: { id: string; title: string } | null;

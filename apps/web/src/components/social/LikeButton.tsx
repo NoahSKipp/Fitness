@@ -13,30 +13,25 @@ const SPARKS = Array.from({ length: 8 }, (_, i) => {
   return { "--dx": `${Math.cos(angle) * far}px`, "--dy": `${Math.sin(angle) * far}px` } as CSSProperties;
 });
 
-export function LikeButton({ post }: { post: SocialPost }) {
-  const qc = useQueryClient();
-  const { toast } = useToast();
+/** A heart that springs up when tapped. Small: number below, for comments. */
+export function HeartButton({ liked, count, label, small = false, onTap }: { liked: boolean; count: number; label: string; small?: boolean; onTap: () => void }) {
   // Counts the taps, so that the animation runs anew each time and never on loading
   const [taps, setTaps] = useState(0);
-  const liked = post.liked_by_me;
-
-  const tap = () => {
-    setTaps((n) => n + 1);
-    if (!liked) haptic("tap");
-    toggleLike(qc, post, (reaction) => apiPost<LikeResult>(`/api/v1/social/posts/${post.id}/like`, reaction ? { reaction } : undefined)).catch(
-      (err: unknown) => toast(err instanceof Error ? err.message : "Your like could not be saved", "error")
-    );
-  };
-
   return (
     <button
       type="button"
       aria-pressed={liked}
-      aria-label={`Like, ${post.like_count}`}
-      onClick={tap}
+      aria-label={`${label}, ${count}`}
+      onClick={() => {
+        setTaps((n) => n + 1);
+        if (!liked) haptic("tap");
+        onTap();
+      }}
       className={cn(
-        "press inline-flex cursor-pointer touch-manipulation select-none items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-        liked ? "bg-danger/15 text-danger" : "text-ink-muted hover:bg-ink/[0.06] hover:text-ink"
+        "press inline-flex cursor-pointer touch-manipulation select-none items-center text-xs font-semibold transition-colors",
+        small ? "min-w-10 flex-col gap-0.5 px-2 py-1" : "gap-1.5 rounded-lg px-3 py-1.5",
+        liked ? "text-danger" : "text-ink-muted hover:text-ink",
+        !small && (liked ? "bg-danger/15" : "hover:bg-ink/[0.06]")
       )}
     >
       <span className="relative flex h-4 w-4 items-center justify-center">
@@ -54,11 +49,31 @@ export function LikeButton({ post }: { post: SocialPost }) {
         )}
         <Heart key={`heart-${taps}`} className={cn("h-4 w-4", liked && "fill-danger", taps > 0 && (liked ? "like-pop" : "like-drop"))} />
       </span>
-      <span className="overflow-hidden tabular-nums">
-        <span key={post.like_count} className={cn("block", taps > 0 && (liked ? "like-up" : "like-down"))}>
-          {post.like_count}
-        </span>
+      {/* Keeps its line when empty, so that nothing jumps */}
+      <span className="h-4 overflow-hidden leading-4 tabular-nums">
+        {(count > 0 || !small) && (
+          <span key={count} className={cn("block", taps > 0 && (liked ? "like-up" : "like-down"))}>
+            {count}
+          </span>
+        )}
       </span>
     </button>
+  );
+}
+
+export function LikeButton({ post }: { post: SocialPost }) {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  return (
+    <HeartButton
+      liked={post.liked_by_me}
+      count={post.like_count}
+      label="Like"
+      onTap={() =>
+        toggleLike(qc, post, (reaction) =>
+          apiPost<LikeResult>(`/api/v1/social/posts/${post.id}/like`, reaction ? { reaction } : undefined)
+        ).catch((err: unknown) => toast(err instanceof Error ? err.message : "Your like could not be saved", "error"))
+      }
+    />
   );
 }

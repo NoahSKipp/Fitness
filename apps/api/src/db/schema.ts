@@ -13,6 +13,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -867,9 +868,32 @@ export const postComments = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     content: text("content").notNull(),
+    /** The comment a reply stands under. Replies are one level deep and go with it. */
+    parentId: uuid("parent_id").references((): AnyPgColumn => postComments.id, { onDelete: "cascade" }),
+    /** Only when another reply was answered: that one. */
+    replyToId: uuid("reply_to_id").references((): AnyPgColumn => postComments.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index("post_comments_post_created_idx").on(table.postId, table.createdAt)]
+  (table) => [
+    index("post_comments_post_created_idx").on(table.postId, table.createdAt),
+    index("post_comments_parent_idx").on(table.parentId),
+    index("post_comments_reply_to_idx").on(table.replyToId),
+  ]
+);
+
+export const commentLikes = pgTable(
+  "comment_likes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    commentId: uuid("comment_id")
+      .notNull()
+      .references(() => postComments.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("comment_likes_uq").on(table.commentId, table.userId), index("comment_likes_user_idx").on(table.userId)]
 );
 
 
@@ -886,11 +910,12 @@ export const notifications = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     type: text("type")
       .notNull()
-      .$type<"follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "year_review" | "challenge_invite" | "challenge_result">(),
+      .$type<"follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "comment_like" | "comment_reply" | "year_review" | "challenge_invite" | "challenge_result">(),
     postId: uuid("post_id").references(() => workoutPosts.id, { onDelete: "cascade" }),
     friendshipId: uuid("friendship_id").references(() => friendships.id, { onDelete: "cascade" }),
     likeId: uuid("like_id").references(() => postLikes.id, { onDelete: "cascade" }),
     commentId: uuid("comment_id").references(() => postComments.id, { onDelete: "cascade" }),
+    commentLikeId: uuid("comment_like_id").references(() => commentLikes.id, { onDelete: "cascade" }),
     /** Only for year_review, which is announced once per year. */
     year: integer("year"),
     challengeId: uuid("challenge_id").references(() => challenges.id, { onDelete: "cascade" }),
@@ -906,6 +931,7 @@ export const notifications = pgTable(
     index("notifications_like_idx").on(table.likeId),
     index("notifications_comment_idx").on(table.commentId),
     index("notifications_post_idx").on(table.postId),
+    index("notifications_comment_like_idx").on(table.commentLikeId),
     index("notifications_challenge_idx").on(table.challengeId),
   ]
 );

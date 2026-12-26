@@ -120,6 +120,8 @@ object SocialNotifier {
         return when (n.optString("type")) {
             "like" -> Triple(CHANNEL_LIKES, "$name liked your workout", post)
             "comment" -> Triple(CHANNEL_COMMENTS, "$name commented on $post", if (n.isNull("comment")) "" else n.optString("comment"))
+            "comment_like" -> Triple(CHANNEL_LIKES, "$name liked your comment", if (n.isNull("comment")) "" else n.optString("comment"))
+            "comment_reply" -> Triple(CHANNEL_COMMENTS, "$name answered you on $post", if (n.isNull("comment")) "" else n.optString("comment"))
             "follow" -> Triple(CHANNEL_FOLLOWS, "$name follows you", "Tap to see who it is")
             "follow_request" -> Triple(CHANNEL_FOLLOWS, "$name wants to follow you", "Tap to approve or decline")
             "follow_accepted" -> Triple(CHANNEL_FOLLOWS, "$name accepted your request", "You now see their workouts in your feed")

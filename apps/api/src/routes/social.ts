@@ -9,6 +9,7 @@ import {
   friendships,
   notifications,
   personalRecords,
+  commentLikes,
   postComments,
   postLikes,
   postPhotos,
@@ -84,6 +85,21 @@ async function findVisiblePost(postId: string, viewerId: string) {
   if (post.visibility === "private" || (await isBlockedEitherWay(viewerId, post.userId))) return null;
   if (post.visibility === "public" && !isPrivate) return post;
   return (await getAcceptedFriendIds(viewerId)).includes(post.userId) ? post : null;
+}
+
+/** Without those of people hidden from the viewer, and without the replies below them. */
+function visibleComments<T extends { id: string; userId: string; parentId: string | null }>(rows: T[], blocked: Set<string>): T[] {
+  const hidden = new Set(rows.filter((r) => blocked.has(r.userId)).map((r) => r.id));
+  return rows.filter((r) => !hidden.has(r.id) && !(r.parentId && hidden.has(r.parentId)));
+}
+
+/** A comment on a post this user may see, written by someone they have not blocked. */
+async function findVisibleComment(commentId: string, viewerId: string) {
+  const [comment] = await getDb().select().from(postComments).where(eq(postComments.id, commentId)).limit(1);
+  if (!comment) return null;
+  const post = await findVisiblePost(comment.postId, viewerId);
+  if (!post || (await isBlockedEitherWay(viewerId, comment.userId))) return null;
+  return { comment, post };
 }
 
 async function countFollowers(userId: string): Promise<number> {
@@ -169,6 +185,7 @@ async function enrichPosts(
       id: postComments.id,
       postId: postComments.postId,
       userId: postComments.userId,
+      parentId: postComments.parentId,
       content: postComments.content,
       createdAt: postComments.createdAt,
       displayName: users.displayName,
@@ -191,9 +208,10 @@ async function enrichPosts(
       author: { id: string; display_name: string; username: string | null; avatar_url: string | null };
     }>
   >();
-  for (const c of commentRows) {
-    if (blockedForComments.has(c.userId)) continue;
+  for (const c of visibleComments(commentRows, blockedForComments)) {
     commentCounts.set(c.postId, (commentCounts.get(c.postId) ?? 0) + 1);
+    // Out of place without what they answer
+    if (c.parentId) continue;
     const list = recentComments.get(c.postId) ?? [];
     if (list.length < 3) {
       list.push({
@@ -862,27 +880,38 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       if (!(await findVisiblePost(request.params.id, request.auth.userId))) {
         return reply.code(404).send({ error: "not_found", message: "Post not found." });
       }
-      const blockedIds = new Set(await getBlockedPeerIds(request.auth.userId));
-      const rows = (await db
+      const me = request.auth.userId;
+      const all = await db
         .select({
           id: postComments.id,
           content: postComments.content,
           createdAt: postComments.createdAt,
+          parentId: postComments.parentId,
+          replyToId: postComments.replyToId,
           userId: postComments.userId,
           displayName: users.displayName,
           username: users.username,
           avatarUrl: users.avatarUrl,
+          likes: sql<number>`(select count(*)::int from ${commentLikes} l where l.comment_id = ${postComments.id})`,
+          liked: sql<boolean>`exists (select 1 from ${commentLikes} l where l.comment_id = ${postComments.id} and l.user_id = ${me})`,
         })
         .from(postComments)
         .innerJoin(users, eq(postComments.userId, users.id))
         .where(eq(postComments.postId, request.params.id))
-        .orderBy(postComments.createdAt)).filter((r) => !blockedIds.has(r.userId));
+        .orderBy(postComments.createdAt);
+      const rows = visibleComments(all, new Set(await getBlockedPeerIds(me)));
+      const names = new Map(rows.map((r) => [r.id, r.displayName]));
 
       return {
         comments: rows.map((r) => ({
           id: r.id,
           content: r.content,
           created_at: r.createdAt.toISOString(),
+          parent_id: r.parentId,
+          /** Who is answered, when that is another reply. */
+          reply_to: r.replyToId ? names.get(r.replyToId) ?? null : null,
+          like_count: r.likes,
+          liked_by_me: r.liked,
           author: {
             id: r.userId,
             display_name: r.displayName,
@@ -900,10 +929,10 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: [app.authenticate([], { jwtOnly: true }), limit("comment", 30, 10)],
       schema: {
         tags: ["Social"],
-        summary: "Add a comment to a workout post",
+        summary: "Add a comment to a workout post, or answer one",
         security: [{ bearerAuth: [] }],
         params: z.object({ id: z.uuid() }),
-        body: z.object({ content: z.string().min(1).max(600) }),
+        body: z.object({ content: z.string().trim().min(1).max(600), reply_to: z.uuid().optional() }),
       },
     },
     async (request, reply) => {
@@ -924,18 +953,25 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       if (!post) {
         return reply.code(404).send({ error: "not_found", message: "Post not found." });
       }
+      const answered = request.body.reply_to ? await findVisibleComment(request.body.reply_to, me) : null;
+      if (request.body.reply_to && answered?.post.id !== post.id) {
+        return reply.code(404).send({ error: "not_found", message: "The comment you answer no longer exists." });
+      }
+      const to = answered?.comment;
       const [created] = await db
         .insert(postComments)
         .values({
           postId: request.params.id,
           userId: me,
-          content: request.body.content.trim(),
+          content: request.body.content,
+          parentId: to ? to.parentId ?? to.id : null,
+          replyToId: to?.parentId ? to.id : null,
         })
         .returning();
-      await notify(
-        { userId: post.userId, actorId: me, type: "comment", postId: post.id, commentId: created.id },
-        request.log
-      );
+      const about = { actorId: me, postId: post.id, commentId: created.id };
+      // Whoever is answered hears about the answer, unless the post is closed to them by now
+      if (to && (await findVisiblePost(post.id, to.userId))) await notify({ ...about, userId: to.userId, type: "comment_reply" }, request.log);
+      if (to?.userId !== post.userId) await notify({ ...about, userId: post.userId, type: "comment" }, request.log);
 
       const [author] = await db
         .select({
@@ -953,6 +989,12 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
           id: created.id,
           content: created.content,
           created_at: created.createdAt.toISOString(),
+          parent_id: created.parentId,
+          reply_to: to?.parentId
+            ? (await db.select({ name: users.displayName }).from(users).where(eq(users.id, to.userId)).limit(1))[0]?.name ?? null
+            : null,
+          like_count: 0,
+          liked_by_me: false,
           author: author
             ? {
                 id: author.id,
@@ -966,13 +1008,47 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
     }
   );
 
+  for (const method of ["PUT", "DELETE"] as const) {
+    app.route({
+      method,
+      url: "/comments/:id/like",
+      preHandler: [app.authenticate([], { jwtOnly: true }), limit("like", 120, 10)],
+      schema: {
+        tags: ["Social"],
+        summary: method === "PUT" ? "Like a comment" : "Take back your like of a comment",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.uuid() }),
+      },
+      handler: async (request, reply) => {
+        const db = getDb();
+        const me = request.auth.userId;
+        const commentId = request.params.id;
+        const found = await findVisibleComment(commentId, me);
+        if (!found) return reply.code(404).send({ error: "not_found", message: "Comment not found." });
+        if (method === "PUT") {
+          const [like] = await db.insert(commentLikes).values({ commentId, userId: me }).onConflictDoNothing().returning({ id: commentLikes.id });
+          if (like) {
+            await notify(
+              { userId: found.comment.userId, actorId: me, type: "comment_like", postId: found.post.id, commentId, commentLikeId: like.id },
+              request.log
+            );
+          }
+        } else {
+          await db.delete(commentLikes).where(and(eq(commentLikes.commentId, commentId), eq(commentLikes.userId, me)));
+        }
+        const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(commentLikes).where(eq(commentLikes.commentId, commentId));
+        return { liked_by_me: method === "PUT", like_count: row.n };
+      },
+    });
+  }
+
   app.delete(
     "/comments/:id",
     {
       preHandler: [app.authenticate([], { jwtOnly: true })],
       schema: {
         tags: ["Social"],
-        summary: "Delete one of your comments",
+        summary: "Delete one of your comments, with its replies",
         security: [{ bearerAuth: [] }],
         params: z.object({ id: z.uuid() }),
       },

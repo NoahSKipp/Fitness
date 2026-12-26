@@ -82,6 +82,8 @@ enum SocialNotifier {
         switch item["type"] as? String {
         case "like": return ("\(name) liked your workout", post)
         case "comment": return ("\(name) commented on \(post)", item["comment"] as? String ?? "")
+        case "comment_like": return ("\(name) liked your comment", item["comment"] as? String ?? "")
+        case "comment_reply": return ("\(name) answered you on \(post)", item["comment"] as? String ?? "")
         case "follow": return ("\(name) follows you", "Tap to see who it is")
         case "follow_request": return ("\(name) wants to follow you", "Tap to approve or decline")
         case "follow_accepted": return ("\(name) accepted your request", "You now see their workouts in your feed")

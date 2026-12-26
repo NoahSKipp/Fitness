@@ -225,6 +225,13 @@
       "when": 1800100000000,
       "tag": "0031_challenge_depth",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1800200000000,
+      "tag": "0032_comment_replies",
+      "breakpoints": true
     }
   ]
 }

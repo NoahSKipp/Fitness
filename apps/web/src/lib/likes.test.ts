@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import { toggleLike, type LikeResult } from "./likes";
-import type { SocialPost } from "./types";
+import { toggleCommentLike, toggleLike, type LikeResult } from "./likes";
+import type { SocialComment, SocialPost } from "./types";
 
 function setup(liked = false, reaction: string | null = null) {
   const qc = new QueryClient();
@@ -49,6 +49,25 @@ describe("likes", () => {
     const { qc, now } = setup();
     await expect(toggleLike(qc, now(), () => Promise.reject(new Error("offline")))).rejects.toThrow("offline");
     expect(now()).toMatchObject({ liked_by_me: false, like_count: 3 });
+  });
+
+  it("likes comments the same way", async () => {
+    const qc = new QueryClient();
+    const comment = { id: "c", liked_by_me: false, like_count: 2 } as SocialComment;
+    qc.setQueryData(["social-comments", "p"], { comments: [comment] });
+    const now = () => qc.getQueryData<{ comments: SocialComment[] }>(["social-comments", "p"])!.comments[0];
+    const asked: boolean[] = [];
+    const send = async (wanted: boolean) => {
+      asked.push(wanted);
+      await Promise.resolve();
+      return { liked_by_me: wanted, like_count: wanted ? 3 : 2 };
+    };
+    const done = toggleCommentLike(qc, "p", comment, send);
+    expect(now()).toMatchObject({ liked_by_me: true, like_count: 3 });
+    void toggleCommentLike(qc, "p", comment, send);
+    await done;
+    expect(asked).toEqual([true, false]);
+    expect(now()).toMatchObject({ liked_by_me: false, like_count: 2 });
   });
 
   it("takes back other reactions, and copes with a like from another device", async () => {
