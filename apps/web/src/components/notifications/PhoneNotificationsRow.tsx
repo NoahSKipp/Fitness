@@ -3,7 +3,7 @@ import { isNativeApp } from "../../lib/platform";
 import { phoneNotificationsOn, setPhoneNotifications } from "../../lib/social-notifications";
 import { Toggle, cn, useToast } from "../ui/primitives";
 
-/** Switch for getting follows, likes and comments as phone notifications. Only exists in the app. */
+/** Switch for getting follows, likes, comments and challenges as phone notifications. Only exists in the app. */
 export function PhoneNotificationsRow({ className }: { className?: string }) {
   const { toast } = useToast();
   const [on, setOn] = useState(false);
@@ -22,7 +22,7 @@ export function PhoneNotificationsRow({ className }: { className?: string }) {
       <div className="min-w-0">
         <div className="text-sm font-semibold text-ink">Notifications on this phone</div>
         <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
-          New followers, likes and comments. While the app is closed they can take 15 minutes or longer to arrive.
+          New followers, likes, comments and challenges. While the app is closed they can take 15 minutes or longer to arrive.
         </p>
       </div>
       <Toggle

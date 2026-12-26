@@ -1,171 +1,222 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Crown, Plus, Trophy } from "lucide-react";
-import { addDaysIsoDate, formatWeight, todayIsoDate } from "@anvil/shared";
+import { Compass, Plus, Trophy } from "lucide-react";
 import { apiDelete, apiGet, apiPost } from "../../lib/api";
-import type { Challenge } from "../../lib/types";
-import { useAuthStore } from "../../stores/auth-store";
-import { UserAvatar } from "../layout/AppShell";
-import { Badge, Button, Card, EmptyState, Input, Label, Modal, SelectNative, Skeleton, cn, useToast } from "../ui/primitives";
+import type { Challenge, ChallengeSummary } from "../../lib/types";
+import { Button, Card, EmptyState, Input, SegmentedTabs, Skeleton, useToast } from "../ui/primitives";
+import { ChallengeCard } from "./ChallengeCard";
+import { ChallengeModal } from "./ChallengeModal";
+import { CreateChallengeModal } from "./CreateChallengeModal";
+import type { ReportTarget } from "./SafetyDialog";
 
-const METRIC_LABEL: Record<Challenge["metric"], string> = {
-  workouts: "Most workouts",
-  volume: "Most volume lifted",
-  sets: "Most sets",
-  active_days: "Most active days",
-};
+const URL = "/api/v1/challenges";
+const KEY = ["social-challenges"];
 
-export function ChallengesPanel() {
+export function ChallengesPanel({
+  openId,
+  onOpen,
+  onOpenProfile,
+  onReport,
+}: {
+  openId: string | null;
+  onOpen: (id: string | null) => void;
+  onOpenProfile: (id: string) => void;
+  onReport: (target: ReportTarget) => void;
+}) {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const unit = useAuthStore((s) => s.user?.weight_unit ?? "kg");
-  const [createOpen, setCreateOpen] = useState(false);
+  const [view, setView] = useState<"mine" | "discover">("mine");
+  const [creating, setCreating] = useState(false);
   const [code, setCode] = useState("");
-  const [title, setTitle] = useState("");
-  const [metric, setMetric] = useState<Challenge["metric"]>("workouts");
-  const [start, setStart] = useState(todayIsoDate());
-  const [end, setEnd] = useState(addDaysIsoDate(todayIsoDate(), 30));
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["challenges"],
-    queryFn: () => apiGet<{ challenges: Challenge[] }>("/api/v1/challenges"),
+  const mine = useQuery({
+    queryKey: [...KEY, "mine"],
+    queryFn: () => apiGet<{ challenges: Challenge[]; invites?: ChallengeSummary[] }>(URL),
+    staleTime: 0,
+  });
+  // A server from before 0.55 only knows codes and four kinds, and would drop the rest without a word
+  const oldServer = mine.data !== undefined && !mine.data.invites;
+  const discover = useQuery({
+    queryKey: [...KEY, "discover"],
+    queryFn: () => apiGet<{ challenges: ChallengeSummary[] }>(`${URL}/discover`),
+    enabled: view === "discover" && !oldServer,
+    staleTime: 0,
   });
 
-  const create = useMutation({
-    mutationFn: () => apiPost<Challenge>("/api/v1/challenges", { title, metric, start_date: start, end_date: end }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["challenges"] });
-      setCreateOpen(false);
-      setTitle("");
-      toast("Challenge created. Share the invite code to bring people in.", "success");
-    },
-    onError: (e: Error) => toast(e.message, "error"),
-  });
-  const join = useMutation({
-    mutationFn: () => apiPost<Challenge>("/api/v1/challenges/join", { code: code.trim() }),
-    onSuccess: (c) => {
-      qc.invalidateQueries({ queryKey: ["challenges"] });
-      setCode("");
-      toast(`Joined "${c.title}"`, "success");
-    },
-    onError: (e: Error) => toast(e.message, "error"),
-  });
-  const leave = useMutation({
-    mutationFn: (id: string) => apiDelete(`/api/v1/challenges/${id}/leave`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["challenges"] });
-      toast("Left challenge", "info");
-    },
-    onError: (e: Error) => toast(e.message, "error"),
+  const joined = (c: Challenge) => {
+    void qc.invalidateQueries({ queryKey: KEY });
+    setCode("");
+    setView("mine");
+    toast(`Joined "${c.title}"`, "success");
+  };
+  const failed = (e: Error) => toast(e.message, "error");
+  const joinCode = useMutation({ mutationFn: () => apiPost<Challenge>(`${URL}/join`, { code: code.trim() }), onSuccess: joined, onError: failed });
+  const join = useMutation({ mutationFn: (id: string) => apiPost<Challenge>(`${URL}/${id}/join`), onSuccess: joined, onError: failed });
+  const decline = useMutation({
+    mutationFn: (id: string) => apiDelete(`${URL}/${id}/invite`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    onError: failed,
   });
 
-  const fmtScore = (c: Challenge, n: number) =>
-    c.metric === "volume" ? `${Math.round(formatWeight(n, unit)).toLocaleString()} ${unit}` : String(n);
+  if (oldServer) {
+    return (
+      <EmptyState
+        icon={<Trophy className="h-6 w-6" />}
+        title="Your server needs an update"
+        description="Challenges in this version of the app need a server with version 0.55.0 or newer. Nothing is lost: yours are back after the update."
+      />
+    );
+  }
 
-  const challenges = data?.challenges ?? [];
+  const list = mine.data?.challenges ?? [];
+  const invites = mine.data?.invites ?? [];
+  const groups = [
+    { title: "Running", items: list.filter((c) => c.status === "active") },
+    { title: "Coming up", items: list.filter((c) => c.status === "upcoming") },
+    { title: "Finished", items: list.filter((c) => c.status === "finished") },
+  ].filter((g) => g.items.length > 0);
+  const heading = (text: string) => <h2 className="font-display text-lg font-bold text-ink">{text}</h2>;
+  const problem = (what: string, retry: () => unknown) => (
+    <Card className="space-y-3 p-6 text-center text-sm text-ink-muted">
+      <p>{what} could not be loaded.</p>
+      <Button size="sm" variant="secondary" onClick={() => void retry()}>
+        Try again
+      </Button>
+    </Card>
+  );
 
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2">
-        <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Invite code" className="flex-1 uppercase" maxLength={16} />
-        <Button variant="secondary" disabled={code.trim().length < 4 || join.isPending} onClick={() => join.mutate()}>
-          Join
-        </Button>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="w-4 h-4" /> New
+    <div className="space-y-5">
+      <div className="flex items-center gap-2">
+        <SegmentedTabs
+          className="flex-1 sm:flex-none"
+          items={[
+            { id: "mine", label: invites.length > 0 ? `Mine (${invites.length})` : "Mine" },
+            { id: "discover", label: "Discover" },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        <Button className="h-11 shrink-0" onClick={() => setCreating(true)}>
+          <Plus className="h-4 w-4" /> New
         </Button>
       </div>
 
-      {isLoading ? (
+      {view === "mine" ? (
+        mine.isLoading ? (
+          <Skeleton className="h-40 w-full rounded-2xl" />
+        ) : mine.isError ? (
+          problem("Your challenges", mine.refetch)
+        ) : (
+          <>
+            {invites.length > 0 && (
+              <section className="space-y-3">
+                {heading("Invitations")}
+                {invites.map((c) => (
+                  <ChallengeCard
+                    key={c.id}
+                    challenge={c}
+                    onOpen={() => onOpen(c.id)}
+                    footer={
+                      <>
+                        <span className="min-w-0 flex-1 self-center truncate text-sm text-ink-muted">From {c.invited_by}</span>
+                        <Button size="sm" variant="ghost" disabled={decline.isPending} onClick={() => decline.mutate(c.id)}>
+                          Decline
+                        </Button>
+                        <Button size="sm" disabled={join.isPending} onClick={() => join.mutate(c.id)}>
+                          Join
+                        </Button>
+                      </>
+                    }
+                  />
+                ))}
+              </section>
+            )}
+            {groups.map((g) => (
+              <section key={g.title} className="space-y-3">
+                {heading(g.title)}
+                {g.items.map((c) => (
+                  <ChallengeCard key={c.id} challenge={c} onOpen={() => onOpen(c.id)} />
+                ))}
+              </section>
+            ))}
+            {groups.length === 0 && invites.length === 0 && (
+              <EmptyState
+                icon={<Trophy className="h-6 w-6" />}
+                title="No challenges yet"
+                description="Join a public one, or start your own and pick what counts: workouts, volume, or the biggest 1 rep max increase."
+                action={
+                  <Button variant="secondary" onClick={() => setView("discover")}>
+                    <Compass className="h-4 w-4" /> Find a challenge
+                  </Button>
+                }
+              />
+            )}
+          </>
+        )
+      ) : discover.isLoading ? (
         <Skeleton className="h-40 w-full rounded-2xl" />
-      ) : challenges.length === 0 ? (
+      ) : discover.isError ? (
+        problem("Public challenges", discover.refetch)
+      ) : (discover.data?.challenges ?? []).length === 0 ? (
         <EmptyState
-          icon={<Trophy className="w-6 h-6" />}
-          title="No challenges yet"
-          description="Start one with friends: most workouts, volume, sets or active days over a date range. Everyone joins with an invite code."
+          icon={<Compass className="h-6 w-6" />}
+          title="No public challenges to join"
+          description="Start one yourself: public challenges show up here for everyone."
         />
       ) : (
-        challenges.map((c) => (
-          <Card key={c.id} className="p-4 space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="truncate text-base font-bold text-ink">{c.title}</h3>
-                <p className="text-xs text-ink-faint">
-                  {METRIC_LABEL[c.metric]} · {c.start_date} to {c.end_date}
-                </p>
-              </div>
-              <Badge tone={c.status === "active" ? "emerald" : c.status === "upcoming" ? "blue" : "neutral"}>{c.status}</Badge>
-            </div>
-
-            <ol className="space-y-1.5">
-              {c.standings.map((s) => (
-                <li key={s.user_id} className="flex items-center gap-3 rounded-xl bg-ink/[0.04] px-3 py-2">
-                  <span className={cn("w-5 text-center text-sm font-bold tabular-nums", s.rank === 1 ? "text-warning" : "text-ink-muted")}>
-                    {s.rank === 1 ? <Crown className="mx-auto h-4 w-4" /> : s.rank}
-                  </span>
-                  <UserAvatar name={s.display_name} avatarUrl={s.avatar_url} size="sm" />
-                  <span className="min-w-0 flex-1 truncate text-sm text-ink">{s.display_name}</span>
-                  <span className="text-sm font-bold tabular-nums text-ink">{fmtScore(c, s.score)}</span>
-                </li>
-              ))}
-            </ol>
-
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(c.invite_code);
-                  toast("Invite code copied", "success");
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-ink/[0.06] px-2.5 py-1.5 font-mono text-xs text-ink-soft cursor-pointer hover:bg-ink/10"
-              >
-                <Copy className="w-3.5 h-3.5" /> {c.invite_code}
-              </button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  if (window.confirm(c.is_owner ? "Delete this challenge for everyone?" : "Leave this challenge?")) leave.mutate(c.id);
-                }}
-              >
-                {c.is_owner ? "Delete" : "Leave"}
-              </Button>
-            </div>
-          </Card>
-        ))
+        <section className="space-y-3">
+          {discover.data?.challenges.map((c) => (
+            <ChallengeCard
+              key={c.id}
+              challenge={c}
+              onOpen={() => onOpen(c.id)}
+              footer={
+                <>
+                  <span className="min-w-0 flex-1 self-center truncate text-sm text-ink-muted">By {c.owner.display_name}</span>
+                  <Button size="sm" disabled={join.isPending} onClick={() => join.mutate(c.id)}>
+                    Join
+                  </Button>
+                </>
+              }
+            />
+          ))}
+        </section>
       )}
 
-      <Modal open={createOpen} onOpenChange={setCreateOpen} title="New challenge" maxWidth="max-w-md">
-        <div className="space-y-3">
-          <div>
-            <Label>Name</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="January grind" maxLength={60} />
-          </div>
-          <div>
-            <Label>Who wins</Label>
-            <SelectNative value={metric} onChange={(e) => setMetric(e.target.value as Challenge["metric"])}>
-              {Object.entries(METRIC_LABEL).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </SelectNative>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label>Start</Label>
-              <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-            </div>
-            <div>
-              <Label>End</Label>
-              <Input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
-            </div>
-          </div>
-          <Button className="w-full" disabled={title.trim().length < 2 || end < start || create.isPending} onClick={() => create.mutate()}>
-            Create challenge
-          </Button>
-        </div>
-      </Modal>
+      <form
+        className="flex gap-2 border-t border-ink/[0.07] pt-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (code.trim().length >= 4) joinCode.mutate();
+        }}
+      >
+        <Input
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder="Got an invite code?"
+          aria-label="Invite code"
+          autoCapitalize="characters"
+          autoComplete="off"
+          className="flex-1"
+          maxLength={16}
+        />
+        <Button type="submit" variant="secondary" disabled={code.trim().length < 4 || joinCode.isPending}>
+          Join
+        </Button>
+      </form>
+
+      <CreateChallengeModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreated={(c) => {
+          setCreating(false);
+          setView("mine");
+          void qc.invalidateQueries({ queryKey: KEY });
+          onOpen(c.id);
+        }}
+      />
+      <ChallengeModal id={openId} onClose={() => onOpen(null)} onOpenProfile={onOpenProfile} onReport={onReport} />
     </div>
   );
 }

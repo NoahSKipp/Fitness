@@ -218,6 +218,13 @@
       "when": 1800000000000,
       "tag": "0030_workout_time_zone",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1800100000000,
+      "tag": "0031_challenge_depth",
+      "breakpoints": true
     }
   ]
 }

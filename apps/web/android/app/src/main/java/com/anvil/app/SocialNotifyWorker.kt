@@ -82,6 +82,7 @@ object SocialNotifier {
     private const val CHANNEL_LIKES = "anvil_social_likes"
     private const val CHANNEL_COMMENTS = "anvil_social_comments"
     private const val CHANNEL_YEAR = "anvil_year_review"
+    private const val CHANNEL_CHALLENGES = "anvil_challenges"
 
     fun showNew(ctx: Context, body: JSONObject) {
         val list = body.optJSONArray("notifications") ?: return
@@ -115,12 +116,19 @@ object SocialNotifier {
     private fun describe(n: JSONObject): Triple<String, String, String>? {
         val name = n.optJSONObject("actor")?.optString("display_name").orEmpty().ifBlank { "Someone" }
         val post = n.optJSONObject("post")?.optString("title").orEmpty()
+        val challenge = n.optJSONObject("challenge")?.optString("title").orEmpty()
         return when (n.optString("type")) {
             "like" -> Triple(CHANNEL_LIKES, "$name liked your workout", post)
             "comment" -> Triple(CHANNEL_COMMENTS, "$name commented on $post", if (n.isNull("comment")) "" else n.optString("comment"))
             "follow" -> Triple(CHANNEL_FOLLOWS, "$name follows you", "Tap to see who it is")
             "follow_request" -> Triple(CHANNEL_FOLLOWS, "$name wants to follow you", "Tap to approve or decline")
             "follow_accepted" -> Triple(CHANNEL_FOLLOWS, "$name accepted your request", "You now see their workouts in your feed")
+            "challenge_invite" -> Triple(CHANNEL_CHALLENGES, "$name invites you to a challenge", challenge)
+            "challenge_result" -> Triple(
+                CHANNEL_CHALLENGES,
+                if (n.optInt("place") == 1) "You won $challenge" else "$challenge is over",
+                if (n.optInt("place") == 1) "First place. Tap to see the standings" else "You finished in place ${n.optInt("place")}",
+            )
             "year_review" -> Triple(CHANNEL_YEAR, "Your ${n.optInt("year")} in iron is ready", "Tap to look back on your year")
             else -> null
         }
@@ -143,6 +151,7 @@ object SocialNotifier {
         manager.createNotificationChannel(NotificationChannel(CHANNEL_FOLLOWS, "Followers", NotificationManager.IMPORTANCE_DEFAULT))
         manager.createNotificationChannel(NotificationChannel(CHANNEL_LIKES, "Likes", NotificationManager.IMPORTANCE_DEFAULT))
         manager.createNotificationChannel(NotificationChannel(CHANNEL_COMMENTS, "Comments", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_CHALLENGES, "Challenges", NotificationManager.IMPORTANCE_DEFAULT))
         manager.createNotificationChannel(NotificationChannel(CHANNEL_YEAR, "Year in review", NotificationManager.IMPORTANCE_DEFAULT))
     }
 

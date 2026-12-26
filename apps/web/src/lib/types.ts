@@ -512,7 +512,7 @@ export interface SocialPost {
 
 export interface AppNotification {
   id: string;
-  type: "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "year_review";
+  type: "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "year_review" | "challenge_invite" | "challenge_result";
   created_at: string;
   read: boolean;
   friendship_id: string | null;
@@ -520,6 +520,9 @@ export interface AppNotification {
   comment: string | null;
   /** Only for year_review. */
   year?: number | null;
+  challenge?: { id: string; title: string } | null;
+  /** Only for challenge_result: where you finished. */
+  place?: number | null;
   /** Whether you follow this person. */
   following: "accepted" | "pending" | null;
   actor: { id: string; display_name: string; username: string | null; avatar_url: string | null };
@@ -576,15 +579,29 @@ export interface ChallengeStanding {
   rank: number;
 }
 
-export interface Challenge {
+export interface ChallengeSummary {
   id: string;
   title: string;
-  metric: "workouts" | "volume" | "sets" | "active_days";
+  /** A ChallengeMetric; a newer server may send others. */
+  metric: string;
+  visibility: "public" | "private";
+  /** Empty: everything counts. */
+  exercises: Array<{ id: string; name: string }>;
+  goal: number | null;
   start_date: string;
   end_date: string;
-  invite_code: string;
+  owner: { id: string; display_name: string };
   is_owner: boolean;
+  is_member: boolean;
+  member_count: number;
   status: "upcoming" | "active" | "finished";
+  /** Only for invitations. */
+  invited_by?: string;
+}
+
+export interface Challenge extends ChallengeSummary {
+  /** Only for people who take part. */
+  invite_code: string | null;
   standings: ChallengeStanding[];
   my_rank: number | null;
 }

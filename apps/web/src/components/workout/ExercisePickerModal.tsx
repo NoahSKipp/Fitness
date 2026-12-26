@@ -49,6 +49,7 @@ export function ExercisePickerModal({
   onInspectExercise,
   multiSelect = false,
   title = "Add Exercise",
+  accepts,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -57,6 +58,8 @@ export function ExercisePickerModal({
   onInspectExercise?: (exercise: Exercise) => void;
   multiSelect?: boolean;
   title?: string;
+  /** Only offers exercises that pass, and no new ones. */
+  accepts?: (exercise: Exercise) => boolean;
 }) {
   const [search, setSearch] = useState("");
   const [muscle, setMuscle] = useState<string>("");
@@ -134,7 +137,8 @@ export function ExercisePickerModal({
     onError: (err: Error) => toast(err.message, "error"),
   });
 
-  const exercises = data?.exercises ?? [];
+  const all = data?.exercises;
+  const exercises = useMemo(() => (accepts ? all?.filter(accepts) : all) ?? [], [all, accepts]);
   const hasFilters = Boolean(search.trim() || muscle || equipment);
 
   const { recentExercises, otherExercises } = useMemo(() => {
@@ -362,13 +366,17 @@ export function ExercisePickerModal({
               Cancel
             </button>
             <h2 className="text-base font-semibold text-ink truncate px-2">{title}</h2>
-            <button
-              type="button"
-              onClick={() => setCreating(true)}
-              className="text-sm font-medium text-ink hover:text-ink cursor-pointer min-w-[56px] text-right"
-            >
-              Create
-            </button>
+            {accepts ? (
+              <span className="min-w-[56px]" />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCreating(true)}
+                className="text-sm font-medium text-ink hover:text-ink cursor-pointer min-w-[56px] text-right"
+              >
+                Create
+              </button>
+            )}
           </div>
 
           {/* Search & Filter Pills */}
@@ -439,9 +447,11 @@ export function ExercisePickerModal({
                 <div className="text-sm text-ink-muted">
                   No exercises matched your filter.
                 </div>
-                <Button variant="secondary" onClick={() => setCreating(true)}>
-                  Create Custom Exercise
-                </Button>
+                {!accepts && (
+                  <Button variant="secondary" onClick={() => setCreating(true)}>
+                    Create Custom Exercise
+                  </Button>
+                )}
               </div>
             ) : (
               <div>

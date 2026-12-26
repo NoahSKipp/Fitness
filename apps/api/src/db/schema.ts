@@ -796,14 +796,23 @@ export const challenges = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
-    /** workouts | volume | sets | active_days */
+    /** One of CHALLENGE_METRICS */
     metric: text("metric").notNull(),
+    /** Public ones are listed for everyone. Those from before 0.55 were for people with the code. */
+    visibility: text("visibility").notNull().default("private").$type<"public" | "private">(),
+    /** Only these count. Empty: everything does. */
+    exerciseIds: uuid("exercise_ids").array().notNull().default(sql`'{}'::uuid[]`),
+    /** To reach, in the unit of the scores. */
+    goal: doublePrecision("goal"),
     startDate: text("start_date").notNull(),
     endDate: text("end_date").notNull(),
     inviteCode: text("invite_code").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [uniqueIndex("challenges_invite_code_uq").on(table.inviteCode)]
+  (table) => [
+    uniqueIndex("challenges_invite_code_uq").on(table.inviteCode),
+    index("challenges_public_idx").on(table.endDate).where(sql`${table.visibility} = 'public'`),
+  ]
 );
 
 export const challengeMembers = pgTable(
@@ -816,10 +825,34 @@ export const challengeMembers = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow().notNull(),
+    /** When they were told how it ended. */
+    resultAt: timestamp("result_at", { withTimezone: true }),
   },
   (table) => [
     uniqueIndex("challenge_members_uq").on(table.challengeId, table.userId),
     index("challenge_members_user_idx").on(table.userId),
+  ]
+);
+
+/** Kept when declined, so that nobody is asked twice. Gone once they join. */
+export const challengeInvites = pgTable(
+  "challenge_invites",
+  {
+    challengeId: uuid("challenge_id")
+      .notNull()
+      .references(() => challenges.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    inviterId: uuid("inviter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    declinedAt: timestamp("declined_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("challenge_invites_uq").on(table.challengeId, table.userId),
+    index("challenge_invites_user_idx").on(table.userId),
   ]
 );
 
@@ -851,13 +884,18 @@ export const notifications = pgTable(
     actorId: uuid("actor_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    type: text("type").notNull().$type<"follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "year_review">(),
+    type: text("type")
+      .notNull()
+      .$type<"follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "year_review" | "challenge_invite" | "challenge_result">(),
     postId: uuid("post_id").references(() => workoutPosts.id, { onDelete: "cascade" }),
     friendshipId: uuid("friendship_id").references(() => friendships.id, { onDelete: "cascade" }),
     likeId: uuid("like_id").references(() => postLikes.id, { onDelete: "cascade" }),
     commentId: uuid("comment_id").references(() => postComments.id, { onDelete: "cascade" }),
     /** Only for year_review, which is announced once per year. */
     year: integer("year"),
+    challengeId: uuid("challenge_id").references(() => challenges.id, { onDelete: "cascade" }),
+    /** Only for challenge_result: where they finished. */
+    place: integer("place"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     readAt: timestamp("read_at", { withTimezone: true }),
   },
@@ -868,6 +906,7 @@ export const notifications = pgTable(
     index("notifications_like_idx").on(table.likeId),
     index("notifications_comment_idx").on(table.commentId),
     index("notifications_post_idx").on(table.postId),
+    index("notifications_challenge_idx").on(table.challengeId),
   ]
 );
 
@@ -899,7 +938,7 @@ export const contentReports = pgTable(
     reporterId: uuid("reporter_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    targetType: text("target_type").notNull().$type<"user" | "post" | "comment">(),
+    targetType: text("target_type").notNull().$type<"user" | "post" | "comment" | "challenge">(),
     targetId: uuid("target_id").notNull(),
     targetUserId: uuid("target_user_id").references(() => users.id, { onDelete: "set null" }),
     reason: text("reason").notNull(),

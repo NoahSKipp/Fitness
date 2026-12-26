@@ -77,12 +77,19 @@ enum SocialNotifier {
         let given = (item["actor"] as? [String: Any])?["display_name"] as? String ?? ""
         let name = given.isEmpty ? "Someone" : given
         let post = (item["post"] as? [String: Any])?["title"] as? String ?? ""
+        let challenge = (item["challenge"] as? [String: Any])?["title"] as? String ?? ""
+        let place = Int(AnvilStore.number(item["place"]))
         switch item["type"] as? String {
         case "like": return ("\(name) liked your workout", post)
         case "comment": return ("\(name) commented on \(post)", item["comment"] as? String ?? "")
         case "follow": return ("\(name) follows you", "Tap to see who it is")
         case "follow_request": return ("\(name) wants to follow you", "Tap to approve or decline")
         case "follow_accepted": return ("\(name) accepted your request", "You now see their workouts in your feed")
+        case "challenge_invite": return ("\(name) invites you to a challenge", challenge)
+        case "challenge_result":
+            return place == 1
+                ? ("You won \(challenge)", "First place. Tap to see the standings")
+                : ("\(challenge) is over", "You finished in place \(place)")
         case "year_review": return ("Your \(Int(AnvilStore.number(item["year"]))) in iron is ready", "Tap to look back on your year")
         default: return nil
         }

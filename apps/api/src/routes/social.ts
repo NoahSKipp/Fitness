@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq, gte, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
+  challenges,
   contentReports,
   exercises,
   friendships,
@@ -1799,10 +1800,10 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: [app.authenticate([], { jwtOnly: true }), limit("report", 20, 60)],
       schema: {
         tags: ["Social"],
-        summary: "Report a user, post or comment for review",
+        summary: "Report a user, post, comment or challenge for review",
         security: [{ bearerAuth: [] }],
         body: z.object({
-          target_type: z.enum(["user", "post", "comment"]),
+          target_type: z.enum(["user", "post", "comment", "challenge"]),
           target_id: z.uuid(),
           reason: z.enum(["spam", "harassment", "inappropriate", "impersonation", "other"]),
           details: z.string().trim().max(1000).optional(),
@@ -1824,6 +1825,9 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
           .from(workoutPosts)
           .where(eq(workoutPosts.id, target_id))
           .limit(1);
+        targetUserId = r?.userId ?? null;
+      } else if (target_type === "challenge") {
+        const [r] = await db.select({ userId: challenges.ownerId }).from(challenges).where(eq(challenges.id, target_id)).limit(1);
         targetUserId = r?.userId ?? null;
       } else {
         const [r] = await db

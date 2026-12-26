@@ -596,7 +596,7 @@ function WorkoutPostCard({
 }
 
 /** What a tapped notification leads to. */
-export type SocialTarget = { postId: string } | { profileId: string };
+export type SocialTarget = { postId: string } | { profileId: string } | { challengeId: string };
 
 export function SocialPage({
   target = null,
@@ -617,11 +617,15 @@ export function SocialPage({
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [openPostId, setOpenPostId] = useState<string | null>(null);
+  const [openChallengeId, setOpenChallengeId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!target) return;
     if ("postId" in target) setOpenPostId(target.postId);
-    else setSelectedProfileId(target.profileId);
+    else if ("challengeId" in target) {
+      setTab("challenges");
+      setOpenChallengeId(target.challengeId);
+    } else setSelectedProfileId(target.profileId);
     onTargetConsumed?.();
   }, [target, onTargetConsumed]);
 
@@ -788,7 +792,7 @@ export function SocialPage({
         }}
       />
 
-      {tab === "challenges" && <ChallengesPanel />}
+      {tab === "challenges" && <ChallengesPanel openId={openChallengeId} onOpen={setOpenChallengeId} onOpenProfile={setSelectedProfileId} onReport={setReportTarget} />}
 
       {/* FEED TAB */}
       {tab === "feed" && (
@@ -1236,6 +1240,7 @@ export function SocialPage({
         onClose={() => setReportTarget(null)}
         onBlocked={() => {
           setSelectedProfileId(null);
+          setOpenChallengeId(null);
           refreshSocial();
         }}
       />

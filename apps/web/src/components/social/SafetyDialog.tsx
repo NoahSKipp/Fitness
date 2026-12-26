@@ -8,7 +8,7 @@ import { SuspendModal, useModeration } from "../settings/ModerationCard";
 import { Button, Modal, Textarea, cn, useToast } from "../ui/primitives";
 
 export type ReportTarget = {
-  type: "user" | "post" | "comment";
+  type: "user" | "post" | "comment" | "challenge";
   id: string;
   /** Author of the reported content, offered as a block option. */
   authorId: string;
@@ -29,7 +29,7 @@ function invalidateSocial(qc: QueryClient) {
   });
 }
 
-const TARGET_LABEL = { user: "profile", post: "post", comment: "comment" } as const;
+const TARGET_LABEL = { user: "profile", post: "post", comment: "comment", challenge: "challenge" } as const;
 
 /** Report content and/or block its author. Required for apps with user-generated content. */
 export function SafetyDialog({

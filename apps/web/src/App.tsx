@@ -665,6 +665,7 @@ function AnvilApp() {
         onOpenChange={setNotificationsOpen}
         onOpenPost={(postId) => openSocialTarget({ postId })}
         onOpenProfile={(profileId) => openSocialTarget({ profileId })}
+        onOpenChallenge={(challengeId) => openSocialTarget({ challengeId })}
         onOpenYear={(year) => {
           setNotificationsOpen(false);
           openYearReview(year);

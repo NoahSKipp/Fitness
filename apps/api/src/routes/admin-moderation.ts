@@ -3,12 +3,12 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/client.js";
-import { contentReports, postComments, postPhotos, trainingBreaks, users, workoutPosts } from "../db/schema.js";
+import { challenges, contentReports, postComments, postPhotos, trainingBreaks, users, workoutPosts } from "../db/schema.js";
 import { endAllSessions } from "../services/session.js";
 import { requireAdmin } from "./admin-foods.js";
 
 const WHAT = "reports and accounts";
-const Target = z.enum(["user", "post", "comment"]);
+const Target = z.enum(["user", "post", "comment", "challenge"]);
 type Target = z.infer<typeof Target>;
 
 const serialize = (u: typeof users.$inferSelect) => ({
@@ -38,7 +38,7 @@ export const adminModerationRoutes: FastifyPluginAsync = async (fastify) => {
 
   app.get(
     "/reports",
-    { preHandler: [session], schema: schema("Admin-only: open reports, one entry per reported profile, post or comment") },
+    { preHandler: [session], schema: schema("Admin-only: open reports, one entry per reported profile, post, comment or challenge") },
     async (request, reply) => {
       if (!(await requireAdmin(request, reply, WHAT))) return;
       const db = getDb();
@@ -51,11 +51,12 @@ export const adminModerationRoutes: FastifyPluginAsync = async (fastify) => {
         .limit(300);
       const ids = (type: Target) => rows.filter((r) => r.report.targetType === type).map((r) => r.report.targetId);
       const authorIds = rows.map((r) => r.report.targetUserId).filter((id): id is string => id !== null);
-      const [posts, photos, comments, authors] = await Promise.all([
+      const [posts, photos, comments, authors, reportedChallenges] = await Promise.all([
         db.select().from(workoutPosts).where(inArray(workoutPosts.id, ids("post"))),
         db.select().from(postPhotos).where(inArray(postPhotos.postId, ids("post"))).orderBy(postPhotos.position),
         db.select().from(postComments).where(inArray(postComments.id, ids("comment"))),
         db.select().from(users).where(inArray(users.id, authorIds)),
+        db.select({ id: challenges.id, title: challenges.title }).from(challenges).where(inArray(challenges.id, ids("challenge"))),
       ]);
 
       const groups = new Map<string, ReturnType<typeof describe>>();
@@ -81,7 +82,9 @@ export const adminModerationRoutes: FastifyPluginAsync = async (fastify) => {
                 : null
               : r.targetType === "comment"
                 ? comments.filter((c) => c.id === r.targetId).map((c) => ({ text: c.content, photo_url: null }))[0] ?? null
-                : author
+                : r.targetType === "challenge"
+                  ? reportedChallenges.filter((c) => c.id === r.targetId).map((c) => ({ text: c.title, photo_url: null }))[0] ?? null
+                  : author
                   ? { text: author.bio ?? "", photo_url: author.avatarUrl }
                   : null,
           reports: [] as Array<{ reason: string; details: string | null; reporter: string; created_at: string }>,
@@ -117,7 +120,7 @@ export const adminModerationRoutes: FastifyPluginAsync = async (fastify) => {
     "/content/:type/:id",
     {
       preHandler: [session],
-      schema: { ...schema("Admin-only: remove a post or comment, or the photo and bio of a profile"), params: Params },
+      schema: { ...schema("Admin-only: remove a post, comment or challenge, or the photo and bio of a profile"), params: Params },
     },
     async (request, reply) => {
       if (!(await requireAdmin(request, reply, WHAT))) return;
@@ -128,6 +131,7 @@ export const adminModerationRoutes: FastifyPluginAsync = async (fastify) => {
         // The same words are on the profile
         if (post?.breakId) await db.update(trainingBreaks).set({ reason: null }).where(eq(trainingBreaks.id, post.breakId));
       }
+      else if (type === "challenge") await db.delete(challenges).where(eq(challenges.id, id));
       else if (type === "comment") await db.delete(postComments).where(eq(postComments.id, id));
       else {
         await db.update(users).set({ avatarUrl: null, bio: null, updatedAt: new Date() }).where(eq(users.id, id));

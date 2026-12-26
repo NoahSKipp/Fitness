@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarCheck, Heart, MessageCircle, UserCheck, UserPlus } from "lucide-react";
+import { Bell, CalendarCheck, Flag, Heart, MessageCircle, Trophy, UserCheck, UserPlus } from "lucide-react";
 import { apiDelete, apiGet, apiPost } from "../../lib/api";
 import { clearShownNotifications } from "../../lib/social-notifications";
+import { ordinal } from "../../lib/challenges";
 import { timeAgo } from "../../lib/time-ago";
 import type { AppNotification } from "../../lib/types";
 import { UserAvatar } from "../layout/AppShell";
@@ -29,8 +30,16 @@ const ABOUT: Record<AppNotification["type"], { text: string; icon: React.ReactNo
   follow: { text: "follows you", icon: <UserPlus className="h-3 w-3" /> },
   follow_request: { text: "wants to follow you", icon: <UserPlus className="h-3 w-3" /> },
   follow_accepted: { text: "accepted your follow request", icon: <UserCheck className="h-3 w-3" /> },
+  challenge_invite: { text: "invites you to", icon: <Trophy className="h-3 w-3" /> },
+  challenge_result: { text: "in", icon: <Flag className="h-3 w-3" /> },
   year_review: { text: "is ready. Take a look back.", icon: <CalendarCheck className="h-3 w-3" /> },
 };
+
+function headline(n: AppNotification): string {
+  if (n.type === "year_review") return `Your ${n.year} in Iron`;
+  if (n.type === "challenge_result") return n.place === 1 ? "You won: first place" : `You finished ${ordinal(n.place ?? 0)}`;
+  return n.actor.display_name;
+}
 
 function Row({ n, onOpen, onChanged }: { n: AppNotification; onOpen: () => void; onChanged: () => void }) {
   const { toast } = useToast();
@@ -58,8 +67,8 @@ function Row({ n, onOpen, onChanged }: { n: AppNotification; onOpen: () => void;
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm leading-snug text-ink-soft">
-            <strong className="font-semibold text-ink">{n.type === "year_review" ? `Your ${n.year} in Iron` : n.actor.display_name}</strong> {about.text}
-            {n.post && <strong className="font-semibold text-ink"> {n.post.title}</strong>}
+            <strong className="font-semibold text-ink">{headline(n)}</strong> {about.text}
+            {(n.post ?? n.challenge) && <strong className="font-semibold text-ink"> {(n.post ?? n.challenge)?.title}</strong>}
           </span>
           {n.comment && <span className="mt-1 line-clamp-2 text-sm text-ink">“{n.comment}”</span>}
           <span className="mt-0.5 block text-xs text-ink-muted">{timeAgo(n.created_at)}</span>
@@ -91,9 +100,10 @@ interface Handlers {
   onOpenPost: (id: string) => void;
   onOpenProfile: (id: string) => void;
   onOpenYear: (year: number) => void;
+  onOpenChallenge: (id: string) => void;
 }
 
-function NotificationList({ onOpenPost, onOpenProfile, onOpenYear }: Handlers) {
+function NotificationList({ onOpenPost, onOpenProfile, onOpenYear, onOpenChallenge }: Handlers) {
   const qc = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["notifications", "list"],
@@ -135,7 +145,7 @@ function NotificationList({ onOpenPost, onOpenProfile, onOpenYear }: Handlers) {
   if (list.length === 0) {
     return (
       <div className="p-4">
-        <EmptyState icon={<Bell className="h-6 w-6" />} title="Nothing yet" description="New followers, likes and comments on your workouts show up here." />
+        <EmptyState icon={<Bell className="h-6 w-6" />} title="Nothing yet" description="New followers, likes, comments and challenge invitations show up here." />
       </div>
     );
   }
@@ -145,7 +155,7 @@ function NotificationList({ onOpenPost, onOpenProfile, onOpenYear }: Handlers) {
         <Row
           key={n.id}
           n={n}
-          onOpen={() => (n.year ? onOpenYear(n.year) : n.post ? onOpenPost(n.post.id) : onOpenProfile(n.actor.id))}
+          onOpen={() => (n.year ? onOpenYear(n.year) : n.challenge ? onOpenChallenge(n.challenge.id) : n.post ? onOpenPost(n.post.id) : onOpenProfile(n.actor.id))}
           onChanged={() => {
             void refetch();
             void qc.invalidateQueries({ queryKey: ["social-friends"] });

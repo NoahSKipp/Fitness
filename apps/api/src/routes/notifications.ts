@@ -3,8 +3,9 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/client.js";
-import { friendships, notifications, postComments, users, workoutPosts } from "../db/schema.js";
+import { challenges, friendships, notifications, postComments, users, workoutPosts } from "../db/schema.js";
 import { getBlockedPeerIds } from "../services/moderation.js";
+import { announceChallengeResults } from "../services/challenges.js";
 import { announceYearReview } from "../services/year-review.js";
 
 /** Everything addressed to this user, except from people blocked in either direction. */
@@ -33,7 +34,7 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: [app.authenticate([], { jwtOnly: true })],
       schema: {
         tags: ["Notifications"],
-        summary: "Follows, follow requests, likes and comments you received, newest first",
+        summary: "Follows, follow requests, likes, comments and challenges, newest first",
         security: [{ bearerAuth: [] }],
         querystring: z.object({
           limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -44,6 +45,7 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
     async (request) => {
       const me = request.auth.userId;
       await announceYearReview(me);
+      await announceChallengeResults(me);
       const where = await mine(me);
       const rows = await getDb()
         .select({
@@ -54,6 +56,9 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
           friendshipId: notifications.friendshipId,
           postId: notifications.postId,
           year: notifications.year,
+          place: notifications.place,
+          challengeId: notifications.challengeId,
+          challengeTitle: challenges.title,
           postTitle: workoutPosts.title,
           comment: postComments.content,
           actorId: users.id,
@@ -64,6 +69,7 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
         .from(notifications)
         .innerJoin(users, eq(notifications.actorId, users.id))
         .leftJoin(workoutPosts, eq(notifications.postId, workoutPosts.id))
+        .leftJoin(challenges, eq(notifications.challengeId, challenges.id))
         .leftJoin(postComments, eq(notifications.commentId, postComments.id))
         .where(request.query.unread === "true" ? and(where, isNull(notifications.readAt)) : where)
         .orderBy(desc(notifications.createdAt))
@@ -92,6 +98,8 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
           post: r.postId ? { id: r.postId, title: r.postTitle ?? "Workout" } : null,
           comment: r.comment,
           year: r.year,
+          challenge: r.challengeId ? { id: r.challengeId, title: r.challengeTitle ?? "Challenge" } : null,
+          place: r.place,
           /** Whether you follow this person: accepted, pending or not at all. */
           following: following.get(r.actorId) ?? null,
           actor: { id: r.actorId, display_name: r.displayName, username: r.username, avatar_url: r.avatarUrl },
@@ -112,6 +120,7 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request) => {
       await announceYearReview(request.auth.userId);
+      await announceChallengeResults(request.auth.userId);
       return { unread_count: await countUnread(await mine(request.auth.userId)) };
     }
   );

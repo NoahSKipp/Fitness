@@ -13,7 +13,7 @@ interface Account {
   suspended_reason: string | null;
 }
 interface ReportedItem {
-  target_type: "user" | "post" | "comment";
+  target_type: "user" | "post" | "comment" | "challenge";
   target_id: string;
   author: Account | null;
   content: { text: string; photo_url: string | null; photo_urls?: string[] } | null;
@@ -21,7 +21,7 @@ interface ReportedItem {
 }
 
 const BASE = "/api/v1/admin/moderation";
-const NAME = { user: "Profile", post: "Post", comment: "Comment" } as const;
+const NAME = { user: "Profile", post: "Post", comment: "Comment", challenge: "Challenge" } as const;
 const REASON: Record<string, string> = {
   spam: "Spam or scam",
   harassment: "Harassment or hate",
