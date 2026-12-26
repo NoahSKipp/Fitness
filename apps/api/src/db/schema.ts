@@ -562,6 +562,8 @@ export const workouts = pgTable(
     status: workoutStatusEnum("status").notNull().default("in_progress"),
     startTime: timestamp("start_time", { withTimezone: true }).defaultNow().notNull(),
     endTime: timestamp("end_time", { withTimezone: true }),
+    /** Where it took place, so it stays on its day. Null: unknown, counted in UTC. */
+    timeZone: text("time_zone"),
     durationSeconds: integer("duration_seconds").notNull().default(0),
     totalVolumeKg: doublePrecision("total_volume_kg").notNull().default(0),
     totalSets: integer("total_sets").notNull().default(0),

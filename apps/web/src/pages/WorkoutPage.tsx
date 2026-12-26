@@ -66,6 +66,7 @@ import { ShareCardModal } from "../components/social/ShareCardModal";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../lib/api";
 import type { Exercise, Routine, RoutineFolder, Workout } from "../lib/types";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
+import { workoutTime } from "../lib/local-day";
 import { useAuthStore } from "../stores/auth-store";
 import { HeartRateTimelineChart } from "../components/workout/HeartRateTimelineChart";
 import {
@@ -830,7 +831,7 @@ export function WorkoutPage({
                           )}
                         </div>
                         <div className="text-xs text-ink-faint">
-                          {new Date(w.end_time ?? w.start_time).toLocaleString()}
+                          {workoutTime(w.end_time ?? w.start_time, w)}
                         </div>
                         {w.description && (
                           <p className="text-xs text-ink-muted mt-1 whitespace-pre-line">{w.description}</p>

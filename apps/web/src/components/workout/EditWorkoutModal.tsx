@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { formatWeight, toKg, type SetType } from "@anvil/shared";
 import { apiPut } from "../../lib/api";
+import { deviceTimeZone } from "../../lib/local-day";
 import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";
 import { Button, Input, Label, Modal, Textarea, cn, useToast } from "../ui/primitives";
@@ -268,6 +269,9 @@ export function EditWorkoutModal({
                   <Input type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} />
                 </div>
               </div>
+              {workout?.time_zone && workout.time_zone !== deviceTimeZone() && (
+                <p className="text-xs text-ink-muted">Shown in the time where you are now.</p>
+              )}
             </div>
 
             {items.map((ex, ei) => {

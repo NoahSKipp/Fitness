@@ -88,13 +88,20 @@ enum AnvilStore {
 
         var month = snapshot.calendar ?? .init()
         if let list = workoutBody?["workouts"] as? [[String: Any]] {
+            // The day it was where the workout took place, if the server knows
+            func day(_ workout: [String: Any]) -> DateComponents? {
+                guard let start = parseDate(workout["start_time"] as? String) else { return nil }
+                var there = calendar
+                if let name = workout["time_zone"] as? String, let zone = TimeZone(identifier: name) { there.timeZone = zone }
+                return there.dateComponents([.year, .month, .day], from: start)
+            }
             let inMonth = list.filter {
-                guard let start = parseDate($0["start_time"] as? String) else { return false }
-                return start >= first && start < next
+                guard let date = day($0) else { return false }
+                return date.year == parts.year && date.month == parts.month
             }
             month.year = parts.year ?? 0
             month.month = parts.month ?? 0
-            month.workoutDays = Set(inMonth.compactMap { parseDate($0["start_time"] as? String) }.map { calendar.component(.day, from: $0) }).sorted()
+            month.workoutDays = Set(inMonth.compactMap { day($0)?.day }).sorted()
             month.workoutCount = inMonth.count
             month.totalDurationSeconds = inMonth.reduce(0) { $0 + number($1["duration_seconds"]) }
             month.totalVolumeKg = inMonth.reduce(0) { $0 + number($1["total_volume_kg"]) }
@@ -128,6 +135,7 @@ enum AnvilStore {
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)
         f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = .autoupdatingCurrent
         f.dateFormat = "yyyy-MM-dd"
         return f
     }()

@@ -45,7 +45,6 @@ import {
   formatDuration,
   formatWeight,
   mlToOz,
-  todayIsoDate,
   type MuscleGroup,
 } from "@anvil/shared";
 import { apiGet, apiPost, apiPut } from "../lib/api";
@@ -63,6 +62,7 @@ import type {
   SocialPost,
   Workout,
 } from "../lib/types";
+import { useToday } from "../lib/local-day";
 import { useAuthStore } from "../stores/auth-store";
 import { useActiveWorkoutStore } from "../stores/active-workout-store";
 import { Badge, Button, Card, Modal, Skeleton, cn, useToast } from "../components/ui/primitives";
@@ -226,7 +226,7 @@ export function DashboardPage({
   const updatePreferences = useAuthStore((s) => s.updatePreferences);
   const weightUnit = user?.weight_unit ?? "kg";
   const waterUnit = user?.water_unit ?? "ml";
-  const today = todayIsoDate();
+  const today = useToday();
   const myBreak = useMyBreak().data?.break;
   const queryClient = useQueryClient();
   const { toast } = useToast();

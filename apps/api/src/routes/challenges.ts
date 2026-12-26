@@ -4,17 +4,12 @@ import { randomBytes } from "node:crypto";
 import { and, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { challengeMembers, challenges, users, workouts } from "../db/schema.js";
+import { daySpan, localToday, userTimeZone, workoutDay } from "../services/local-day.js";
 import { limit } from "../services/rate-limit.js";
 import { getDb } from "../db/client.js";
 
 const METRICS = ["workouts", "volume", "sets", "active_days"] as const;
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-
-function addDays(iso: string, n: number): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 
 async function standings(challenge: typeof challenges.$inferSelect) {
   const db = getDb();
@@ -24,26 +19,29 @@ async function standings(challenge: typeof challenges.$inferSelect) {
     .innerJoin(users, eq(users.id, challengeMembers.userId))
     .where(and(eq(challengeMembers.challengeId, challenge.id), isNull(users.suspendedAt)));
   const ids = members.map((m) => m.userId);
-  const from = new Date(`${challenge.startDate}T00:00:00Z`);
-  const to = new Date(`${addDays(challenge.endDate, 1)}T00:00:00Z`);
+  const span = daySpan(challenge.startDate, challenge.endDate);
   const rows = ids.length
     ? await db
         .select({
           userId: workouts.userId,
           volume: workouts.totalVolumeKg,
           sets: workouts.totalSets,
-          day: sql<string>`to_char(${workouts.startTime} at time zone 'UTC', 'YYYY-MM-DD')`,
+          startTime: workouts.startTime,
+          endTime: workouts.endTime,
+          timeZone: workouts.timeZone,
         })
         .from(workouts)
-        .where(and(inArray(workouts.userId, ids), eq(workouts.status, "completed"), gte(workouts.startTime, from), lt(workouts.startTime, to)))
+        .where(and(inArray(workouts.userId, ids), eq(workouts.status, "completed"), gte(workouts.startTime, span.gte), lt(workouts.startTime, span.lt)))
     : [];
   const byUser = new Map<string, { workouts: number; volume: number; sets: number; days: Set<string> }>();
   for (const r of rows) {
+    const day = workoutDay(r);
+    if (day < challenge.startDate || day > challenge.endDate) continue;
     const e = byUser.get(r.userId) ?? { workouts: 0, volume: 0, sets: 0, days: new Set<string>() };
     e.workouts += 1;
     e.volume += r.volume;
     e.sets += r.sets;
-    e.days.add(r.day);
+    e.days.add(day);
     byUser.set(r.userId, e);
   }
   const score = (e?: { workouts: number; volume: number; sets: number; days: Set<string> }) => {
@@ -65,8 +63,8 @@ async function standings(challenge: typeof challenges.$inferSelect) {
     .map((m, i) => ({ ...m, rank: i + 1 }));
 }
 
-function serialize(c: typeof challenges.$inferSelect, me: string, board: Awaited<ReturnType<typeof standings>>) {
-  const today = new Date().toISOString().slice(0, 10);
+function serialize(c: typeof challenges.$inferSelect, me: string, board: Awaited<ReturnType<typeof standings>>, zone: string) {
+  const today = localToday(zone);
   return {
     id: c.id,
     title: c.title,
@@ -95,8 +93,9 @@ export const challengeRoutes: FastifyPluginAsync = async (fastify) => {
         .from(challengeMembers)
         .innerJoin(challenges, eq(challenges.id, challengeMembers.challengeId))
         .where(eq(challengeMembers.userId, me));
+      const zone = await userTimeZone(me);
       const out = [];
-      for (const { c } of mine) out.push(serialize(c, me, await standings(c)));
+      for (const { c } of mine) out.push(serialize(c, me, await standings(c), zone));
       out.sort((a, b) => b.start_date.localeCompare(a.start_date));
       return { challenges: out };
     }
@@ -125,7 +124,7 @@ export const challengeRoutes: FastifyPluginAsync = async (fastify) => {
         .values({ ownerId: me, title: b.title, metric: b.metric, startDate: b.start_date, endDate: b.end_date, inviteCode: randomBytes(4).toString("hex").toUpperCase() })
         .returning();
       await db.insert(challengeMembers).values({ challengeId: c.id, userId: me });
-      return reply.code(201).send(serialize(c, me, await standings(c)));
+      return reply.code(201).send(serialize(c, me, await standings(c), await userTimeZone(me)));
     }
   );
 
@@ -141,7 +140,7 @@ export const challengeRoutes: FastifyPluginAsync = async (fastify) => {
       const [c] = await db.select().from(challenges).where(eq(challenges.inviteCode, request.body.code.toUpperCase())).limit(1);
       if (!c) return reply.code(404).send({ error: "not_found", message: "No challenge with that code." });
       await db.insert(challengeMembers).values({ challengeId: c.id, userId: me }).onConflictDoNothing();
-      return serialize(c, me, await standings(c));
+      return serialize(c, me, await standings(c), await userTimeZone(me));
     }
   );
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Calculator,
@@ -25,12 +25,12 @@ import {
   mlToOz,
   ozToMl,
   toKg,
-  todayIsoDate,
   type MealSlot,
 } from "@anvil/shared";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../lib/api";
 import { maybeAutoWriteHydration, maybeAutoWriteWeight } from "../lib/health-connect";
 import type { BodyMetric, DayNutrition, FoodItem, NutritionLogEntry } from "../lib/types";
+import { useToday } from "../lib/local-day";
 import { useAuthStore } from "../stores/auth-store";
 import {
   Badge,
@@ -115,7 +115,15 @@ export function NutritionPage({
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const [date, setDate] = useState(todayIsoDate());
+  const today = useToday();
+  const [date, setDate] = useState(today);
+  // Left open over midnight or a flight: move on, unless another day was picked
+  const lastToday = useRef(today);
+  useEffect(() => {
+    const before = lastToday.current;
+    lastToday.current = today;
+    setDate((d) => (d === before ? today : d));
+  }, [today]);
   const [searchModal, setSearchModal] = useState<{ open: boolean; slot: MealSlot }>({
     open: false,
     slot: "breakfast",
@@ -158,6 +166,7 @@ export function NutritionPage({
   const [editingQty, setEditingQty] = useState("1");
   const [editingGrams, setEditingGrams] = useState("");
   const [editingByGrams, setEditingByGrams] = useState(false);
+  const [editingDate, setEditingDate] = useState("");
   const [editingSlot, setEditingSlot] = useState<MealSlot>("lunch");
   const [copyingYesterday, setCopyingYesterday] = useState(false);
   const canGrams = Boolean(
@@ -490,6 +499,7 @@ export function NutritionPage({
                               setEditingGrams(String(Math.round(entry.quantity * entry.serving_size * 10) / 10));
                               setEditingByGrams(["g", "ml"].includes(entry.serving_unit.toLowerCase()) && entry.serving_size > 0);
                               setEditingSlot(entry.meal_slot);
+                              setEditingDate(entry.logged_date);
                             }}
                             className="underline decoration-dotted hover:text-ink cursor-pointer"
                           >
@@ -513,6 +523,7 @@ export function NutritionPage({
                               setEditingGrams(String(Math.round(entry.quantity * entry.serving_size * 10) / 10));
                               setEditingByGrams(["g", "ml"].includes(entry.serving_unit.toLowerCase()) && entry.serving_size > 0);
                             setEditingSlot(entry.meal_slot);
+                              setEditingDate(entry.logged_date);
                           }}
                           className="p-1 text-ink-faint hover:text-ink cursor-pointer"
                         >
@@ -574,8 +585,8 @@ export function NutritionPage({
           <Button size="icon" variant="ghost" onClick={() => setDate(addDaysIsoDate(date, 1))}>
             <ChevronRight className="w-4 h-4" />
           </Button>
-          {date !== todayIsoDate() && (
-            <Button size="sm" variant="ghost" onClick={() => setDate(todayIsoDate())}>
+          {date !== today && (
+            <Button size="sm" variant="ghost" onClick={() => setDate(today)}>
               Today
             </Button>
           )}
@@ -682,6 +693,7 @@ export function NutritionPage({
               await apiPatch(`/api/v1/nutrition/logs/${editingEntry.id}`, {
                 quantity: q,
                 meal_slot: editingSlot,
+                logged_date: editingDate,
               });
               queryClient.invalidateQueries({ queryKey: ["nutrition"] });
               toast("Updated log entry", "success");
@@ -703,6 +715,10 @@ export function NutritionPage({
                 </option>
               ))}
             </SelectNative>
+          </div>
+          <div>
+            <Label>Day</Label>
+            <Input type="date" required value={editingDate} onChange={(e) => setEditingDate(e.target.value)} />
           </div>
           {canGrams && (
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-well p-1 border border-ink/[0.06]">

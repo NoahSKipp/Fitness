@@ -2,14 +2,10 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { todayIsoDate } from "@anvil/shared";
 import { apiGet } from "../../lib/api";
+import { workoutStartDay } from "../../lib/local-day";
 import { resolveRotation, type RotationState } from "../../lib/rotation";
 import type { Routine, RoutineRotation, Workout } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";
-
-function localDate(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 export function useRotation() {
   const rotation = useAuthStore((s) => s.user?.routine_rotation ?? null) as RoutineRotation | null;
@@ -31,7 +27,7 @@ export function useRotation() {
   const state: RotationState | null = useMemo(() => {
     if (!rotation) return null;
     const trained = new Set(
-      (workoutsData?.workouts ?? []).filter((w) => w.status === "completed").map((w) => localDate(w.start_time))
+      (workoutsData?.workouts ?? []).filter((w) => w.status === "completed").map((w) => workoutStartDay(w))
     );
     return resolveRotation(rotation, trained, today);
   }, [rotation, workoutsData, today]);

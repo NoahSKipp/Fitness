@@ -40,12 +40,17 @@ function localClock(timeZone: string) {
 
 /** All finished workouts with their local date, oldest first. */
 async function finishedWorkouts(userId: string, timeZone: string) {
-  const clock = localClock(timeZone);
+  const clocks = new Map<string, ReturnType<typeof localClock>>();
+  const clockOf = (zone: string) => {
+    if (!clocks.has(zone)) clocks.set(zone, localClock(zone));
+    return clocks.get(zone)!;
+  };
   const rows = await getDb()
     .select({
       id: workouts.id,
       title: workouts.title,
       start: workouts.startTime,
+      timeZone: workouts.timeZone,
       seconds: workouts.durationSeconds,
       volumeKg: workouts.totalVolumeKg,
       kcal: workouts.activeCaloriesKcal,
@@ -53,7 +58,7 @@ async function finishedWorkouts(userId: string, timeZone: string) {
     .from(workouts)
     .where(and(eq(workouts.userId, userId), eq(workouts.status, "completed")))
     .orderBy(workouts.startTime);
-  return rows.map((w) => ({ ...w, ...clock(w.start) }));
+  return rows.map((w) => ({ ...w, ...clockOf(w.timeZone ?? timeZone)(w.start) }));
 }
 
 function countYears(list: Array<{ year: number }>) {

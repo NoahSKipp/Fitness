@@ -1,3 +1,4 @@
+import { workoutTime } from "./local-day";
 import { formatDuration, formatWeight, type MuscleGroup, type PrRecordType } from "@anvil/shared";
 import type { SocialPost, Workout } from "./types";
 
@@ -127,7 +128,7 @@ function musclesOf(list: Array<{ muscle: string; sets: number }>): ShareCardData
 export function cardFromWorkout(w: Workout, unit: "kg" | "lb"): ShareCardData {
   return {
     title: w.title,
-    subtitle: new Date(w.end_time ?? w.start_time).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }),
+    subtitle: workoutTime(w.end_time ?? w.start_time, w, { weekday: "long", day: "numeric", month: "long" }),
     time: formatDuration(w.duration_seconds),
     volume: volumeOf(w.total_volume_kg, unit),
     sets: w.total_sets,

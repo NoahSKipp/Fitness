@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Pencil, Plus, Star, Utensils } from "lucide-react";
-import type { MealSlot } from "@anvil/shared";
+import { todayIsoDate, type MealSlot } from "@anvil/shared";
 import { apiGet, apiPost, apiPut } from "../../lib/api";
 import { maybeAutoWriteNutrition } from "../../lib/health-connect";
 import type { FoodItem } from "../../lib/types";
@@ -167,7 +167,7 @@ export function FoodDetailModal({
     setLogging(true);
     try {
       await apiPost("/api/v1/nutrition/logs", {
-        logged_date: loggedDate ?? new Date().toISOString().slice(0, 10),
+        logged_date: loggedDate ?? todayIsoDate(),
         meal_slot: slot,
         entry_type: "food",
         food_id: food.id,

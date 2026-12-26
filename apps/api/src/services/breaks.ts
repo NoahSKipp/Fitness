@@ -7,16 +7,6 @@ export type TrainingBreak = typeof trainingBreaks.$inferSelect;
 type Range = Pick<TrainingBreak, "startDate" | "endDate">;
 type Db = Pick<ReturnType<typeof getDb>, "select">;
 
-/** Today's date where the user is; UTC when the time zone is unknown. */
-export function localToday(timeZone: string, now = new Date()): string {
-  const options = { year: "numeric", month: "2-digit", day: "2-digit" } as const;
-  try {
-    return new Intl.DateTimeFormat("en-CA", { ...options, timeZone }).format(now);
-  } catch {
-    return now.toISOString().slice(0, 10);
-  }
-}
-
 /** The break someone is on, or has planned. There is at most one. */
 export async function currentBreak(userId: string, today: string, db: Db = getDb()): Promise<TrainingBreak | null> {
   const [row] = await db

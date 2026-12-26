@@ -1,5 +1,6 @@
 import { registerPlugin } from "@capacitor/core";
 import { todayIsoDate } from "@anvil/shared";
+import { workoutStartDay } from "./local-day";
 import { apiGet, getStoredToken } from "./api";
 import { getPublicBaseUrl, isNativeApp } from "./platform";
 import type { DayNutrition, User, Workout } from "./types";
@@ -79,10 +80,10 @@ export async function syncAndroidWidgets(user: User | null | undefined): Promise
 
   if (workoutsRes.status === "fulfilled") {
     for (const w of workoutsRes.value.workouts ?? []) {
-      const start = new Date(w.start_time);
-      if (Number.isNaN(start.getTime())) continue;
-      if (start.getFullYear() === year && start.getMonth() + 1 === month) {
-        workoutDaysSet.add(start.getDate());
+      if (Number.isNaN(Date.parse(w.start_time))) continue;
+      const [y, m, d] = workoutStartDay(w).split("-").map(Number);
+      if (y === year && m === month) {
+        workoutDaysSet.add(d);
         workoutCount++;
         totalDurationSeconds += Number(w.duration_seconds ?? 0);
         totalVolumeKg += Number(w.total_volume_kg ?? 0);

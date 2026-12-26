@@ -13,7 +13,7 @@ import {
   SwitchCamera,
   Utensils,
 } from "lucide-react";
-import type { MealSlot } from "@anvil/shared";
+import { todayIsoDate, type MealSlot } from "@anvil/shared";
 import { MealSlotChips } from "./MealSlotChips";
 import { ApiError, apiGet, apiPost } from "../../lib/api";
 import { CommunityFoodModal } from "./CommunityFoodModal";
@@ -459,7 +459,7 @@ export function BarcodeScannerModal({
 
     try {
       await apiPost("/api/v1/nutrition/logs", {
-        logged_date: loggedDate ?? new Date().toISOString().slice(0, 10),
+        logged_date: loggedDate ?? todayIsoDate(),
         meal_slot: mealSlot,
         entry_type: "food",
         food_id: foundFood.id,

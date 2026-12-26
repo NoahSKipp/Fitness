@@ -2,7 +2,8 @@ import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
-import { IsoDateSchema, addDaysIsoDate, todayIsoDate } from "@anvil/shared";
+import { IsoDateSchema, addDaysIsoDate } from "@anvil/shared";
+import { userToday } from "../services/local-day.js";
 import { getDb } from "../db/client.js";
 import { bodyMetrics, healthConnectDaily } from "../db/schema.js";
 
@@ -153,7 +154,7 @@ export const healthConnectRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request) => {
       const db = getDb();
-      const today = todayIsoDate();
+      const today = await userToday(request.auth.userId);
       const fromDate = addDaysIsoDate(today, -(request.query.days - 1));
 
       const rows = await db

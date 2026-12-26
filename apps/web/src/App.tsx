@@ -9,6 +9,7 @@ import { MEAL_SLOTS, type MealSlot, addDaysIsoDate, mlToOz, toKg, todayIsoDate }
 import { useAuthStore } from "./stores/auth-store";
 import { useActiveWorkoutStore } from "./stores/active-workout-store";
 import { apiGet, apiPost } from "./lib/api";
+import { deviceTimeZone, onAppActive, useToday } from "./lib/local-day";
 import { useBackHandler } from "./lib/back-navigation";
 import {
   HealthConnectNative,
@@ -392,6 +393,32 @@ function AnvilApp() {
       setSyncingHealth(false);
     }
   };
+
+  useToday(); // draws everything again on a new day
+
+  // The server sorts workouts into days by this time zone
+  const signedInAs = user?.id;
+  useEffect(() => {
+    if (!signedInAs) return;
+    let saving = false;
+    let refused = "";
+    const send = async () => {
+      const timezone = deviceTimeZone();
+      if (saving || timezone === refused || timezone === useAuthStore.getState().user?.timezone) return;
+      saving = true;
+      try {
+        const saved = await useAuthStore.getState().updatePreferences({ timezone });
+        if (saved.timezone !== timezone) refused = timezone;
+        await qc.invalidateQueries();
+      } catch {
+        // offline: tried again in a minute
+      } finally {
+        saving = false;
+      }
+    };
+    void send();
+    return onAppActive(() => void send());
+  }, [signedInAs, qc]);
 
   // Automatic health sync: on launch, whenever the app returns to the foreground,
   // and every few minutes while it stays open.

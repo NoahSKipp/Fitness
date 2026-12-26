@@ -228,8 +228,14 @@ object WidgetDataStore {
                     val w = arr.optJSONObject(i) ?: continue
                     val startIso = w.optString("start_time", "")
                     if (startIso.isBlank()) continue
+                    // Where the workout took place, if the server knows
+                    val workoutZone = try {
+                        ZoneId.of(w.optString("time_zone", ""))
+                    } catch (_: Exception) {
+                        zone
+                    }
                     val localDate = try {
-                        Instant.parse(startIso).atZone(zone).toLocalDate()
+                        Instant.parse(startIso).atZone(workoutZone).toLocalDate()
                     } catch (_: Exception) {
                         continue
                     }

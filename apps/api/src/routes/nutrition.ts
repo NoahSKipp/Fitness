@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, asc, desc, eq, gte, inArray, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, lte, or } from "drizzle-orm";
 import { z } from "zod";
 import {
   AiParseTextSchema,
@@ -15,7 +15,6 @@ import {
   addDaysIsoDate,
   round1,
   round2,
-  todayIsoDate,
   type ActiveDayType,
   type MealSlot,
 } from "@anvil/shared";
@@ -32,6 +31,7 @@ import {
 } from "../db/schema.js";
 import { getConfig } from "../config.js";
 import { hit, limit } from "../services/rate-limit.js";
+import { daySpan, userToday, workoutDay } from "../services/local-day.js";
 import { getBlockedPeerIds } from "../services/moderation.js";
 import { languageName, parseMealWithAi, resolveUserAiConfig } from "../services/ai-meal-parser.js";
 
@@ -139,21 +139,19 @@ async function resolveBaseGoal(db: Database, userId: string, date: string) {
     effectiveDayType = override.dayType;
     source = "override";
   } else {
-    const startTs = new Date(`${date}T00:00:00.000Z`);
-    const endTs = new Date(`${date}T23:59:59.999Z`);
-    const [workoutToday] = await db
-      .select({ id: workouts.id })
+    const span = daySpan(date, date);
+    const near = await db
+      .select({ startTime: workouts.startTime, endTime: workouts.endTime, timeZone: workouts.timeZone })
       .from(workouts)
       .where(
         and(
           eq(workouts.userId, userId),
           eq(workouts.status, "completed"),
-          gte(workouts.startTime, startTs),
-          lte(workouts.startTime, endTs)
+          gte(workouts.startTime, span.gte),
+          lt(workouts.startTime, span.lt)
         )
-      )
-      .limit(1);
-    if (workoutToday) {
+      );
+    if (near.some((w) => workoutDay(w) === date)) {
       effectiveDayType = "training";
       source = "auto_workout";
     } else {
@@ -277,7 +275,7 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request) => {
       const db = getDb();
-      const date = request.query.date ?? todayIsoDate();
+      const date = request.query.date ?? (await userToday(request.auth.userId));
       const friends = await sharingFriends(db, request.auth.userId);
       const out = [];
       for (const f of friends) {
@@ -316,7 +314,7 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
           message: "This friend doesn't share their nutrition with you.",
         });
       }
-      const date = request.query.date ?? todayIsoDate();
+      const date = request.query.date ?? (await userToday(request.auth.userId));
       const day = await friendNutritionDay(db, f.id, date);
       return reply.send({
         user: { id: f.id, display_name: f.displayName, username: f.username, avatar_url: f.avatarUrl },
@@ -448,7 +446,7 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request) => {
       const db = getDb();
-      const today = todayIsoDate();
+      const today = await userToday(request.auth.userId);
       const from = request.query.from ?? today;
       const to = request.query.to ?? from;
 
@@ -601,6 +599,7 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
 
       const b = request.body;
       const updates: Partial<typeof nutritionLogs.$inferInsert> = {};
+      if (b.logged_date !== undefined) updates.loggedDate = b.logged_date;
       if (b.meal_slot !== undefined) updates.mealSlot = b.meal_slot;
       if (b.name !== undefined) updates.name = b.name.trim();
       if (b.notes !== undefined) updates.notes = b.notes;
@@ -676,7 +675,7 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
     async (request) => {
       const db = getDb();
       const days = request.query.days;
-      const endDate = todayIsoDate();
+      const endDate = await userToday(request.auth.userId);
       const startDate = addDaysIsoDate(endDate, -(days - 1));
 
       const logRows = await db
@@ -837,7 +836,7 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request) => {
       const db = getDb();
-      const date = request.query.date ?? todayIsoDate();
+      const date = request.query.date ?? (await userToday(request.auth.userId));
       const rows = await db
         .select()
         .from(waterLogs)
@@ -930,7 +929,7 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
       let text: string | undefined;
       const images: Array<{ base64: string; mimeType: string }> = [];
       let mealSlot: MealSlot = "lunch";
-      let loggedDate = todayIsoDate();
+      let loggedDate = await userToday(request.auth.userId);
       let autoLog = false;
 
       if (request.isMultipart()) {
@@ -971,7 +970,7 @@ export const nutritionRoutes: FastifyPluginAsync = async (fastify) => {
         }
         for (const i of parsed.data.images ?? []) images.push({ base64: i.base64, mimeType: i.mime_type });
         mealSlot = parsed.data.meal_slot;
-        loggedDate = parsed.data.logged_date ?? todayIsoDate();
+        loggedDate = parsed.data.logged_date ?? loggedDate;
         autoLog = parsed.data.auto_log;
       }
 

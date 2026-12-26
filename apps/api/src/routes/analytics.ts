@@ -2,7 +2,8 @@ import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
-import { addDaysIsoDate, round1, todayIsoDate } from "@anvil/shared";
+import { addDaysIsoDate, round1 } from "@anvil/shared";
+import { daySpan, userToday, workoutDay } from "../services/local-day.js";
 import { getDb } from "../db/client.js";
 import { buildYearReview, MIN_WORKOUTS, reviewSeason, reviewYears } from "../services/year-review.js";
 import {
@@ -76,9 +77,9 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
     async (request) => {
       const db = getDb();
       const days = request.query.days;
-      const endDate = todayIsoDate();
+      const endDate = await userToday(request.auth.userId);
       const startDate = addDaysIsoDate(endDate, -(days - 1));
-      const startTs = new Date(`${startDate}T00:00:00.000Z`);
+      const startTs = daySpan(startDate, endDate).gte;
 
       const [nutRows, metricRows, workoutRows] = await Promise.all([
         db
@@ -141,7 +142,7 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
             )
           );
         const wDateMap = new Map(
-          workoutRows.map((w) => [w.id, (w.endTime ?? w.startTime).toISOString().slice(0, 10)])
+          workoutRows.map((w) => [w.id, workoutDay(w)])
         );
         for (const s of setRows) {
           if (!s.isCompleted || s.setType === "warmup" || !s.estimated1rmKg) continue;
@@ -169,7 +170,7 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
 
       const volByDate = new Map<string, number>();
       for (const w of workoutRows) {
-        const d = (w.endTime ?? w.startTime).toISOString().slice(0, 10);
+        const d = workoutDay(w);
         volByDate.set(d, (volByDate.get(d) ?? 0) + w.totalVolumeKg);
       }
 

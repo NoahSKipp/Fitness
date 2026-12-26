@@ -22,10 +22,11 @@ import {
   workouts,
   workoutSets,
 } from "../db/schema.js";
-import { addDaysIsoDate, PhotoDataUrlSchema, todayIsoDate } from "@anvil/shared";
+import { addDaysIsoDate, PhotoDataUrlSchema } from "@anvil/shared";
 import { getDb } from "../db/client.js";
 import { limit } from "../services/rate-limit.js";
-import { currentBreak, localToday, serializeBreak } from "../services/breaks.js";
+import { currentBreak, serializeBreak } from "../services/breaks.js";
+import { daySpan, localToday, userToday, workoutDay } from "../services/local-day.js";
 import { notify } from "../services/notifications.js";
 import { buildExerciseTimeline } from "../services/workout-telemetry.js";
 import { computeRanks } from "../services/ranks.js";
@@ -96,26 +97,22 @@ async function countFollowers(userId: string): Promise<number> {
 /** Training hours per week for the last `weeks` weeks, oldest first (Monday-based weeks). */
 async function getWeeklyHours(userId: string, weeks: number) {
   const db = getDb();
-  const since = new Date(Date.now() - weeks * 7 * 86400_000);
+  const today = await userToday(userId);
+  const mondayOf = (day: string) => addDaysIsoDate(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+  const first = addDaysIsoDate(mondayOf(today), -(weeks - 1) * 7);
   const rows = await db
-    .select({
-      week: sql<string>`to_char(date_trunc('week', ${workouts.startTime}), 'YYYY-MM-DD')`,
-      seconds: sql<number>`coalesce(sum(${workouts.durationSeconds}), 0)::int`,
-    })
+    .select({ startTime: workouts.startTime, endTime: workouts.endTime, timeZone: workouts.timeZone, seconds: workouts.durationSeconds })
     .from(workouts)
-    .where(and(eq(workouts.userId, userId), eq(workouts.status, "completed"), gte(workouts.startTime, since)))
-    .groupBy(sql`date_trunc('week', ${workouts.startTime})`);
-  const map = new Map(rows.map((r) => [r.week, r.seconds]));
-  const out: Array<{ week_start: string; hours: number }> = [];
-  const now = new Date();
-  const day = (now.getUTCDay() + 6) % 7; // Monday = 0
-  const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - day));
-  for (let i = weeks - 1; i >= 0; i--) {
-    const d = new Date(monday.getTime() - i * 7 * 86400_000);
-    const key = d.toISOString().slice(0, 10);
-    out.push({ week_start: key, hours: Math.round(((map.get(key) ?? 0) / 3600) * 10) / 10 });
+    .where(and(eq(workouts.userId, userId), eq(workouts.status, "completed"), gte(workouts.startTime, daySpan(first, first).gte)));
+  const seconds = new Map<string, number>();
+  for (const r of rows) {
+    const week = mondayOf(workoutDay(r));
+    seconds.set(week, (seconds.get(week) ?? 0) + r.seconds);
   }
-  return out;
+  return Array.from({ length: weeks }, (_, i) => {
+    const week = addDaysIsoDate(first, i * 7);
+    return { week_start: week, hours: Math.round(((seconds.get(week) ?? 0) / 3600) * 10) / 10 };
+  });
 }
 
 async function enrichPosts(
@@ -1577,7 +1574,7 @@ export const socialRoutes: FastifyPluginAsync = async (fastify) => {
             return enrichPosts(postRows, me);
           })();
 
-      const today = todayIsoDate();
+      const today = await userToday(request.auth.userId);
       const timeOff = profileLocked ? null : await currentBreak(targetId, today);
 
       let badges: Array<{ lift: string; tier: string }> = [];

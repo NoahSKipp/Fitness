@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Crown, Plus, Trophy } from "lucide-react";
-import { formatWeight } from "@anvil/shared";
+import { addDaysIsoDate, formatWeight, todayIsoDate } from "@anvil/shared";
 import { apiDelete, apiGet, apiPost } from "../../lib/api";
 import type { Challenge } from "../../lib/types";
 import { useAuthStore } from "../../stores/auth-store";
@@ -15,10 +15,6 @@ const METRIC_LABEL: Record<Challenge["metric"], string> = {
   active_days: "Most active days",
 };
 
-function iso(d: Date) {
-  return d.toISOString().slice(0, 10);
-}
-
 export function ChallengesPanel() {
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -27,8 +23,8 @@ export function ChallengesPanel() {
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
   const [metric, setMetric] = useState<Challenge["metric"]>("workouts");
-  const [start, setStart] = useState(iso(new Date()));
-  const [end, setEnd] = useState(iso(new Date(Date.now() + 30 * 86400000)));
+  const [start, setStart] = useState(todayIsoDate());
+  const [end, setEnd] = useState(addDaysIsoDate(todayIsoDate(), 30));
 
   const { data, isLoading } = useQuery({
     queryKey: ["challenges"],

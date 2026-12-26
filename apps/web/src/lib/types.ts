@@ -211,6 +211,8 @@ export interface Workout {
   status: "in_progress" | "completed" | "discarded";
   start_time: string;
   end_time: string | null;
+  /** Where it took place. A server before 0.54.2 leaves it out. */
+  time_zone?: string | null;
   duration_seconds: number;
   total_volume_kg: number;
   total_sets: number;

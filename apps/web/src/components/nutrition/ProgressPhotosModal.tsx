@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Columns2, Trash2 } from "lucide-react";
 import { apiDelete, apiGet, apiPost } from "../../lib/api";
 import { useAuthStore } from "../../stores/auth-store";
-import { formatWeight, toKg } from "@anvil/shared";
+import { formatWeight, toKg, todayIsoDate } from "@anvil/shared";
 import { resizePhotoDataUrl } from "../social/AvatarUploader";
 import { Button, Input, Label, Modal, SegmentedTabs, Textarea, cn, useToast } from "../ui/primitives";
 
@@ -24,7 +24,6 @@ const POSES: Array<{ id: Pose; label: string }> = [
   { id: "other", label: "Other" },
 ];
 
-const today = () => new Date().toISOString().slice(0, 10);
 const prettyDate = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
@@ -42,7 +41,7 @@ export function ProgressPhotosModal({
 
   const [draft, setDraft] = useState<string | null>(null);
   const [pose, setPose] = useState<Pose>("front");
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(todayIsoDate());
   const [weight, setWeight] = useState("");
   const [note, setNote] = useState("");
   const [viewing, setViewing] = useState<Photo | null>(null);
@@ -134,7 +133,7 @@ export function ProgressPhotosModal({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Date</Label>
-              <Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
+              <Input type="date" value={date} max={todayIsoDate()} onChange={(e) => setDate(e.target.value)} />
             </div>
             <div className="space-y-1">
               <Label>Weight ({unit}, optional)</Label>

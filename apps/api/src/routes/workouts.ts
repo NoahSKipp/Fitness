@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   ConvertWorkoutToRoutineSchema,
@@ -14,7 +14,6 @@ import {
   UpdateCompletedWorkoutSchema,
   WorkoutStatusSchema,
   addDaysIsoDate,
-  todayIsoDate,
   type WorkoutExerciseInput,
 } from "@anvil/shared";
 import { getDb, type Database } from "../db/client.js";
@@ -30,6 +29,7 @@ import {
   workouts,
 } from "../db/schema.js";
 import { dayStreaks, listBreaks } from "../services/breaks.js";
+import { daySpan, localToday, startOfDay, userTimeZone, userToday, workoutDay, zoneForWorkout } from "../services/local-day.js";
 import {
   detectAndSavePersonalRecords,
   calcSetMetrics,
@@ -268,6 +268,7 @@ export async function hydrateWorkouts(
       status: w.status,
       start_time: w.startTime.toISOString(),
       end_time: w.endTime?.toISOString() ?? null,
+      time_zone: w.timeZone ?? null,
       duration_seconds: w.durationSeconds,
       total_volume_kg: w.totalVolumeKg,
       total_sets: w.totalSets,
@@ -511,10 +512,9 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request) => {
       const db = getDb();
-      const endDate = request.query.end ?? todayIsoDate();
+      const endDate = request.query.end ?? (await userToday(request.auth.userId));
       const startDate = addDaysIsoDate(endDate, -(request.query.days - 1));
-      const startTs = new Date(`${startDate}T00:00:00.000Z`);
-      const endTs = new Date(`${endDate}T23:59:59.999Z`);
+      const span = daySpan(startDate, endDate);
 
       const rows = await db
         .select({
@@ -524,6 +524,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
           volumeKg: workoutSets.setVolumeKg,
           startTime: workouts.startTime,
           endTime: workouts.endTime,
+          timeZone: workouts.timeZone,
           primaryMuscle: exercises.primaryMuscle,
           secondaryMuscles: exercises.secondaryMuscles,
           setType: workoutSets.setType,
@@ -537,8 +538,8 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
             eq(workouts.userId, request.auth.userId),
             eq(workouts.status, "completed"),
             eq(workoutSets.isCompleted, true),
-            gte(workouts.startTime, startTs),
-            lte(workouts.startTime, endTs)
+            gte(workouts.startTime, span.gte),
+            lt(workouts.startTime, span.lt)
           )
         );
 
@@ -546,7 +547,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
       for (let i = 0; i < request.query.days; i++) byDay.set(addDaysIsoDate(startDate, i), {});
       for (const r of rows) {
         if (r.setType === "warmup") continue;
-        const day = (r.endTime ?? r.startTime).toISOString().slice(0, 10);
+        const day = workoutDay(r);
         const bucket = byDay.get(day);
         if (!bucket) continue;
         bucket[r.primaryMuscle] = (bucket[r.primaryMuscle] ?? 0) + 1;
@@ -562,8 +563,8 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         .where(
           and(
             eq(personalRecords.userId, request.auth.userId),
-            gte(workouts.startTime, startTs),
-            lte(workouts.startTime, endTs)
+            gte(workouts.startTime, span.gte),
+            lt(workouts.startTime, span.lt)
           )
         )
         .groupBy(personalRecords.workoutId, personalRecords.exerciseId);
@@ -575,7 +576,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         { date: string; workout_id: string; exercise_id: string; sets: number; volume_kg: number; records: number }
       >();
       for (const r of rows) {
-        const date = (r.endTime ?? r.startTime).toISOString().slice(0, 10);
+        const date = workoutDay(r);
         if (r.setType === "warmup" || !byDay.has(date)) continue;
         exerciseInfo[r.exerciseId] = { name: r.exerciseName, primary: r.primaryMuscle, secondary: r.secondaryMuscles };
         const key = `${r.workoutId}:${r.exerciseId}`;
@@ -616,31 +617,33 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
     async (request) => {
       const db = getDb();
       const days = request.query.days;
-      const endDate = todayIsoDate();
+      const zone = await userTimeZone(request.auth.userId);
+      const endDate = localToday(zone);
       const startDate = addDaysIsoDate(endDate, -(days - 1));
-      const startTs = new Date(`${startDate}T00:00:00.000Z`);
+      const startTs = startOfDay(startDate, zone);
 
-      const completedWorkouts = await db
+      const recentWorkouts = await db
         .select()
         .from(workouts)
         .where(
           and(
             eq(workouts.userId, request.auth.userId),
             eq(workouts.status, "completed"),
-            gte(workouts.startTime, startTs)
+            gte(workouts.startTime, daySpan(startDate, endDate).gte)
           )
         )
         .orderBy(asc(workouts.startTime));
+      const completedWorkouts = recentWorkouts.filter((w) => workoutDay(w) >= startDate);
 
       const allCompletedDatesRows = await db
-        .select({ startTime: workouts.startTime, endTime: workouts.endTime })
+        .select({ startTime: workouts.startTime, endTime: workouts.endTime, timeZone: workouts.timeZone })
         .from(workouts)
         .where(and(eq(workouts.userId, request.auth.userId), eq(workouts.status, "completed")))
         .orderBy(desc(workouts.startTime));
 
       const activeDateSet = new Set<string>();
       for (const row of allCompletedDatesRows) {
-        activeDateSet.add((row.endTime ?? row.startTime).toISOString().slice(0, 10));
+        activeDateSet.add(workoutDay(row));
       }
 
       const streaks = dayStreaks(activeDateSet, endDate, await listBreaks(request.auth.userId));
@@ -730,7 +733,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
       for (let i = 0; i < days; i++) {
         const date = addDaysIsoDate(startDate, i);
         const dayWorkouts = completedWorkouts.filter(
-          (w) => (w.endTime ?? w.startTime).toISOString().slice(0, 10) === date
+          (w) => workoutDay(w) === date
         );
         calendarActivity.push({
           date,
@@ -749,14 +752,9 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         }))
         .sort((a, b) => b.sets_logged - a.sets_logged);
 
-      const [firstRow] = await db
-        .select({ first: sql<string | null>`to_char(min(${workouts.startTime}), 'YYYY-MM-DD')` })
-        .from(workouts)
-        .where(and(eq(workouts.userId, request.auth.userId), eq(workouts.status, "completed")));
-
       return {
         range_days: days,
-        first_workout_date: firstRow?.first ?? null,
+        first_workout_date: [...activeDateSet].sort()[0] ?? null,
         start_date: startDate,
         end_date: endDate,
         total_workouts: completedWorkouts.length,
@@ -774,7 +772,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         volume_series: completedWorkouts.map((w) => ({
           workout_id: w.id,
           title: w.title,
-          date: (w.endTime ?? w.startTime).toISOString().slice(0, 10),
+          date: workoutDay(w),
           volume_kg: w.totalVolumeKg,
           duration_seconds: w.durationSeconds,
           total_sets: w.totalSets,
@@ -846,6 +844,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       const b = request.body;
+      const zone = await zoneForWorkout(request.auth.userId);
       const created = await db.transaction(async (tx) => {
         let title = b.title?.trim() || "New Workout";
         let routineId: string | null = null;
@@ -873,6 +872,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
             title,
             status: "in_progress",
             startTime: new Date(),
+            timeZone: zone,
           })
           .returning();
 
@@ -1294,6 +1294,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         min: b.min_heart_rate_bpm,
       });
 
+      const zone = await zoneForWorkout(request.auth.userId);
       const created = await db.transaction(async (tx) => {
         const [workout] = await tx
           .insert(workouts)
@@ -1305,6 +1306,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
             status: "completed",
             startTime,
             endTime,
+            timeZone: zone,
             durationSeconds,
             avgHeartRateBpm: hrSummary.avgHeartRateBpm,
             maxHeartRateBpm: hrSummary.maxHeartRateBpm,
@@ -1468,6 +1470,10 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(400).send({ error: "bad_request", message: "End time is before the start time." });
       }
       const timesChanged = b.start_time !== undefined || b.end_time !== undefined;
+      // The form has minutes only. New times were typed in where the user is now.
+      const minute = (d: Date) => Math.floor(d.getTime() / 60_000);
+      const moved = minute(startTime) !== minute(existing.startTime);
+      const zone = (timesChanged && !existing.timeZone) || moved ? await zoneForWorkout(request.auth.userId) : existing.timeZone;
       const durationSeconds =
         b.duration_seconds ??
         (timesChanged
@@ -1478,6 +1484,7 @@ export const workoutsRoutes: FastifyPluginAsync = async (fastify) => {
         const updates: Partial<typeof workouts.$inferInsert> = {
           startTime,
           endTime,
+          timeZone: zone,
           durationSeconds,
           updatedAt: new Date(),
         };

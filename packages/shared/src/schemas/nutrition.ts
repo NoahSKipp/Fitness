@@ -132,6 +132,7 @@ export const CreateNutritionLogsSchema = z.union([
 ]);
 
 export const UpdateNutritionLogSchema = z.object({
+  logged_date: IsoDateSchema.optional(),
   meal_slot: MealSlotSchema.optional(),
   quantity: z.number().positive().optional(),
   name: z.string().min(1).max(255).optional(),
